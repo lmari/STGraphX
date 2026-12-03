@@ -18,6 +18,10 @@
     const menuCommands = Array.isArray(options.menuCommands) ? options.menuCommands : [];
     const contextMenu = options.contextMenu || null;
     const isCompactLayout = typeof options.isCompactLayout === "function" ? options.isCompactLayout : () => false;
+    const isTouchLayout = typeof options.isTouchLayout === "function" ? options.isTouchLayout : () => false;
+    const usesFloatingTopMenu = typeof options.usesFloatingTopMenu === "function"
+      ? options.usesFloatingTopMenu
+      : isCompactLayout;
     const touchClickSuppressions = new WeakMap();
 
     function suppressSyntheticClick(element) {
@@ -68,12 +72,21 @@
     }
 
     function positionCompactTopMenu(root) {
-      if (!root || !isCompactLayout()) {
+      if (!root) {
         return;
       }
       const panel = root.querySelector(".menu-panel");
       const title = root.querySelector(".menu-title");
       if (!panel || !title) {
+        return;
+      }
+      if (!usesFloatingTopMenu()) {
+        panel.style.position = "";
+        panel.style.left = "";
+        panel.style.right = "";
+        panel.style.top = "";
+        panel.style.maxHeight = "";
+        panel.style.width = "";
         return;
       }
       const titleRect = title.getBoundingClientRect();
@@ -260,25 +273,19 @@
           }
         };
         title.addEventListener("touchstart", (event) => {
-          suppressSyntheticClick(title);
-          openCompactMenu(event);
-        }, { passive: false });
-        title.addEventListener("pointerdown", (event) => {
-          if (!isCompactLayout() || event.pointerType === "touch") {
+          if (!isTouchLayout()) {
             return;
           }
           suppressSyntheticClick(title);
           openCompactMenu(event);
-        });
+        }, { passive: false });
         title.addEventListener("click", (event) => {
-          if (isCompactLayout()) {
+          if (isTouchLayout()) {
             if (consumeSyntheticClick(title)) {
               event.preventDefault();
               event.stopPropagation();
               return;
             }
-            openCompactMenu(event);
-            return;
           }
           event.stopPropagation();
           hideContextMenu();

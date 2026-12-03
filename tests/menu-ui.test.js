@@ -21,7 +21,7 @@ function element() {
     appendChild(item) { children.push(item); },
     setAttribute() {},
     addEventListener(name, listener) { (listeners[name] ||= []).push(listener); },
-    fire(name) { (listeners[name] || []).forEach((listener) => listener({ stopPropagation() {} })); },
+    fire(name, event = { stopPropagation() {} }) { (listeners[name] || []).forEach((listener) => listener(event)); },
     querySelectorAll(selector) {
       const required = selector.slice(1).split(".");
       return children.flatMap((child) => [
@@ -76,6 +76,64 @@ widgets.fire("pointerenter");
 widgets.children[1].children[0].fire("click");
 assert(selected);
 assert(menu.classList.contains("hidden"));
+delete global.document;
+delete global.window;
+
+// A desktop header can wrap while its scrollable menu row clips absolute panels.
+// It must use a fixed panel even though this is not the tablet layout.
+const compactClasses = new Set();
+const compactListeners = {};
+const compactPanel = { style: {}, setAttribute() {} };
+const compactTitle = {
+  setAttribute() {},
+  closest: () => compactRoot,
+  addEventListener(name, listener) { (compactListeners[name] ||= []).push(listener); },
+  fire(name, event) { (compactListeners[name] || []).forEach((listener) => listener(event)); },
+  getBoundingClientRect: () => ({ left: 20, bottom: 40 }),
+};
+const compactRoot = {
+  classList: {
+    contains: (name) => compactClasses.has(name),
+    toggle: (name, force) => {
+      if (force === undefined ? !compactClasses.has(name) : force) compactClasses.add(name);
+      else compactClasses.delete(name);
+    },
+  },
+  addEventListener() {},
+  querySelector: (selector) => selector === ".menu-title" ? compactTitle : compactPanel,
+};
+global.window = {
+  innerWidth: 900,
+  innerHeight: 700,
+  requestAnimationFrame: (callback) => callback(),
+  setTimeout: () => 1,
+  clearTimeout() {},
+};
+global.document = { querySelectorAll: () => [] };
+const compactUi = createMenuUi({
+  menuRoots: [compactRoot],
+  menuTitles: [compactTitle],
+  isCompactLayout: () => false,
+  isTouchLayout: () => false,
+  usesFloatingTopMenu: () => true,
+});
+compactUi.bindInteractions();
+let pointerDownPrevented = false;
+compactTitle.fire("pointerdown", {
+  pointerType: "mouse",
+  preventDefault() { pointerDownPrevented = true; },
+  stopPropagation() {},
+});
+assert.equal(pointerDownPrevented, false, "mouse pointerdown must not consume a compact menu click");
+let touchStartPrevented = false;
+compactTitle.fire("touchstart", {
+  preventDefault() { touchStartPrevented = true; },
+  stopPropagation() {},
+});
+assert.equal(touchStartPrevented, false, "a zoomed desktop layout must not use touch event suppression");
+compactTitle.fire("click", { preventDefault() {}, stopPropagation() {} });
+assert(compactClasses.has("open"), "a compact menu must open with a mouse click");
+assert.equal(compactPanel.style.position, "fixed", "a wrapped desktop menu must escape the scrollable menu row");
 delete global.document;
 delete global.window;
 console.log("menu-ui.test.js: ok");

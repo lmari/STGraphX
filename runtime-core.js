@@ -185,7 +185,10 @@
       if (!context || !String(expression || "").trim()) return {};
       try {
         const expressionAst = semantics.parseExpressionAst(expression);
-        const targetUnit = context.declarations.get(node.name) || context.units.get(node.name) || unitAnalysis.unknown();
+        // An inferred unit describes dependencies, not the output convention
+        // requested for this node. Using it as a target would discard scale:
+        // for example kW*h / h would incorrectly remain 1 W.
+        const targetUnit = context.declarations.get(node.name) || unitAnalysis.unknown();
         return {
           hooks: unitAnalysis.createEvaluationHooks({
             expressionAst,
@@ -224,6 +227,7 @@
             y: Number.isFinite(Number(n.y)) ? Number(n.y) : 200,
             width: clamp(Number(n.width) || 120, 40, 500),
             height: clamp(Number(n.height) || 70, 30, 500),
+            unit: String(n.unit ?? ""),
             range: {
               min: Number.isFinite(Number(n?.range?.min)) ? Number(n.range.min) : null,
               max: Number.isFinite(Number(n?.range?.max)) ? Number(n.range.max) : null,
@@ -298,6 +302,14 @@
         localFunctions: Array.isArray(data?.localFunctions)
           ? data.localFunctions.map((definition) => sanitizeLocalFunctionDefinition(definition))
           : [],
+        unitDefinitions: Array.isArray(data?.unitDefinitions)
+          ? data.unitDefinitions.map((definition) => ({
+            symbol: String(definition?.symbol ?? ""),
+            expression: String(definition?.expression ?? ""),
+            singular: String(definition?.singular ?? ""),
+            plural: String(definition?.plural ?? ""),
+          }))
+          : [],
         debug: {
           watches: Array.isArray(data?.debug?.watches) ? data.debug.watches.map((name) => String(name ?? "")) : [],
           breakpointEnabled: Boolean(data?.debug?.breakpointEnabled),
@@ -318,6 +330,7 @@
           strictDefinitions: execCfg.strictDefinitions,
           stopOnRuntimeError: execCfg.stopOnRuntimeError,
           checkRanges: execCfg.checkRanges,
+          timeUnit: String(data?.execution?.timeUnit ?? "s"),
           randomSeed: execCfg.randomSeed,
           randomState: execCfg.randomSeed,
           currentTime: null,

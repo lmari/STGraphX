@@ -3732,11 +3732,7 @@ function independentNodesForUnitAnalysis() {
 }
 
 function canDeclareNodeUnit(node) {
-  if (!node || isDraftNode(node) || isSubmodelNode(node)) return false;
-  if (node.shape === "diamond" || node.input) return true;
-  if (!isStateNode(node)) return false;
-  const nodeNames = new Set(graph.nodes.map((item) => String(item?.name || "")).filter(Boolean));
-  return ![...expressionReferencesForAnalysis(node, "initial")].some((name) => nodeNames.has(name));
+  return Boolean(node && !isDraftNode(node) && !isSubmodelNode(node));
 }
 
 function normalizeNodeRange(raw) {
@@ -7462,10 +7458,18 @@ function displayFileName() {
 
 function isCompactTabletLayout() {
   const narrowViewport = window.matchMedia("(max-width: 1100px)").matches;
-  const coarsePrimaryPointer = window.matchMedia("(pointer: coarse)").matches;
-  const noPrimaryHover = window.matchMedia("(hover: none)").matches;
-  const touchPrimaryDevice = coarsePrimaryPointer && noPrimaryHover;
-  return narrowViewport || touchPrimaryDevice;
+  return narrowViewport || isTouchPrimaryDevice();
+}
+
+function isTouchPrimaryDevice() {
+  return window.matchMedia("(pointer: coarse)").matches
+    && window.matchMedia("(hover: none)").matches;
+}
+
+function usesFloatingTopMenu() {
+  // Below this breakpoint menu roots live in a horizontally scrollable row.
+  // A fixed panel escapes that row instead of being clipped by its overflow.
+  return window.matchMedia("(max-width: 1450px)").matches || isCompactTabletLayout();
 }
 
 function nodeEdgePortPosition(node) {
@@ -10015,6 +10019,8 @@ function getMenuUi() {
     menuCommands,
     contextMenu,
     isCompactLayout: isCompactTabletLayout,
+    isTouchLayout: isTouchPrimaryDevice,
+    usesFloatingTopMenu,
   });
   return menuUi;
 }

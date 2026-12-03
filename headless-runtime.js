@@ -10,6 +10,9 @@
   if (typeof require === "function" && !global.STGraphXReadDataCore) {
     require("./read-data-core.js");
   }
+  if (typeof require === "function" && !global.STGraphXUnitAnalysisCore) {
+    global.STGraphXUnitAnalysisCore = require("./unit-analysis-core.js");
+  }
   const NODE_RUNTIME_FILES = [
     "i18n-inline.js",
     "graph-functions.js",
@@ -402,6 +405,7 @@
       this._core = runtimeCoreApi.createRuntimeCore({
         t: this.t.bind(this),
         semantics: semanticsApi,
+        unitAnalysis: global.STGraphXUnitAnalysisCore,
         normalizeExecutionConfig: this._shared.normalizeExecutionConfig,
         deserializeNodeType: this._shared.deserializeNodeType,
         normalizeNodeDescriptionProperty: this._shared.normalizeNodeDescriptionProperty,

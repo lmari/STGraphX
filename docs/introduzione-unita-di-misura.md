@@ -208,13 +208,21 @@ flowchart LR
 ## Unità inferite e unità dichiarate
 
 Un'unità può essere **dichiarata** dal modellista oppure **inferita** da
-STGraphX. Una dichiarazione esplicita è utile per le grandezze indipendenti e
-per i nodi il cui significato deve restare ben documentato. L'inferenza è
-particolarmente utile per risultati intermedi e variabili algebriche.
+STGraphX. Il campo **Unità** è disponibile per ogni variabile ordinaria:
+parametro, input, variabile algebrica, uscita o stato. Sono esclusi solo nodi
+bozza e nodi di sottomodello, perché non hanno una formula locale.
 
-Se l'unità di una variabile dipendente viene inferita, il campo corrispondente
-nell'interfaccia appare in sola lettura. Per modificarne il significato occorre
-intervenire sulle unità delle variabili da cui dipende oppure sulla formula.
+Un'unità dichiarata ha due effetti: documenta il significato della variabile e
+stabilisce la **scala di rappresentazione** del suo valore. STGraphX inferisce
+comunque l'unità della formula e verifica che sia compatibile con quella
+dichiarata. Se non viene dichiarata alcuna unità, viene invece usata l'unità
+inferita.
+
+Per esempio, se `u1` vale `1 kW*h` e `u2` vale `1/h`, il prodotto ha la
+dimensione della potenza. Senza una dichiarazione per `y`, STGraphX lo mostra
+come `1000 W`; dichiarando `kW` per `y`, lo stesso valore viene mostrato come
+`1 kW`. Il calcolo fisico resta identico: cambia solo l'unità scelta per
+presentare il risultato.
 
 L'inferenza non determina automaticamente il significato fisico o economico di
 una grandezza. Se un'espressione moltiplica due valori adimensionali, il
