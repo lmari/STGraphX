@@ -7931,6 +7931,7 @@ function refreshWorkspaceTabBar() {
 function closeDocumentTransientUi() {
   closeTopMenus();
   hideContextMenu();
+  closeScenarioManager();
   closeExpressionEditor();
   closeTextEditor();
   closeFunctionsHelp();
@@ -8027,6 +8028,9 @@ async function closeWorkspaceTab(tabId) {
     return false;
   }
   const activeTabWillClose = tabsToClose.includes(workspace.activeTabId);
+  if (activeTabWillClose) {
+    closeDocumentTransientUi();
+  }
   workspace.tabs = workspace.tabs.filter((entry) => !tabsToClose.includes(entry.id));
   if (workspace.tabs.length === 0) {
     resetGraphToEmptyModel();
@@ -8168,6 +8172,7 @@ function normalizeScenarios(entries) {
   return Array.isArray(entries) ? entries.map((entry) => ({
     id: String(entry?.id || createScenarioId()),
     name: String(entry?.name ?? "").trim().slice(0, 120),
+    description: String(entry?.description ?? "").trim().slice(0, 500),
     values: Array.isArray(entry?.values) ? entry.values.map((value) => ({
       name: String(value?.name ?? "").trim(),
       valueExpression: String(value?.valueExpression ?? ""),
@@ -8262,7 +8267,17 @@ function applyScenario(scenario) {
   void resetExecution();
 }
 
+function closeScenarioEditor() {
+  document.querySelectorAll(".scenario-editor-backdrop").forEach((backdrop) => backdrop.remove());
+}
+
+function closeScenarioManager() {
+  closeScenarioEditor();
+  document.querySelectorAll(".scenario-manager-backdrop").forEach((backdrop) => backdrop.remove());
+}
+
 function openScenarioEditor(initialScenario, onSave) {
+  closeScenarioEditor();
   const scenario = initialScenario || { id: "", name: "", values: currentScenarioValues(), execution: currentScenarioExecution() };
   const saved = new Map((scenario.values || []).map((value) => [String(value.name), value]));
   const backdrop = document.createElement("div");
@@ -8284,7 +8299,7 @@ function openScenarioEditor(initialScenario, onSave) {
   const body = document.createElement("div");
   body.className = "scenario-editor-body";
   const nameLabel = document.createElement("label");
-  nameLabel.className = "compact-field";
+  nameLabel.className = "compact-field scenario-name-field";
   const nameCaption = document.createElement("span");
   nameCaption.textContent = t("scenarios.name");
   const nameInput = document.createElement("input");
@@ -8294,6 +8309,16 @@ function openScenarioEditor(initialScenario, onSave) {
   nameInput.placeholder = t("scenarios.namePlaceholder");
   nameLabel.append(nameCaption, nameInput);
   body.appendChild(nameLabel);
+  const descriptionLabel = document.createElement("label");
+  descriptionLabel.className = "compact-field scenario-description-field";
+  const descriptionCaption = document.createElement("span");
+  descriptionCaption.textContent = t("scenarios.description");
+  const descriptionInput = document.createElement("input");
+  descriptionInput.type = "text";
+  descriptionInput.maxLength = 500;
+  descriptionInput.value = String(scenario.description ?? "");
+  descriptionLabel.append(descriptionCaption, descriptionInput);
+  body.appendChild(descriptionLabel);
   const executionTitle = document.createElement("h4");
   executionTitle.className = "scenario-execution-title";
   executionTitle.textContent = t("scenarios.timeBase");
@@ -8306,6 +8331,7 @@ function openScenarioEditor(initialScenario, onSave) {
   ].forEach(([key, labelText]) => {
     const label = document.createElement("label");
     label.className = "compact-field";
+    setTooltipText(label, t(`tooltip.model.${key}`));
     const caption = document.createElement("span");
     caption.textContent = labelText;
     const input = document.createElement("input");
@@ -8318,6 +8344,7 @@ function openScenarioEditor(initialScenario, onSave) {
   });
   const integratorLabel = document.createElement("label");
   integratorLabel.className = "compact-field";
+  setTooltipText(integratorLabel, t("tooltip.model.integrator"));
   const integratorCaption = document.createElement("span");
   integratorCaption.textContent = t("label.integrator");
   const integrator = document.createElement("select");
@@ -8336,6 +8363,7 @@ function openScenarioEditor(initialScenario, onSave) {
     const stored = saved.get(node.name);
     const label = document.createElement("label");
     label.className = "compact-field";
+    setTooltipText(label, getNodeDescription(node));
     const caption = document.createElement("span");
     caption.textContent = node.name;
     const input = document.createElement("input");
@@ -8379,16 +8407,24 @@ function openScenarioEditor(initialScenario, onSave) {
       scenarioExecution[key] = key === "integrator" ? String(input.value) : Number(String(input.value ?? "").replace(",", "."));
     });
     if (![scenarioExecution.t0, scenarioExecution.dt, scenarioExecution.t1].every(Number.isFinite)) return;
-    onSave({ id: scenario.id || createScenarioId(), name, values, execution: scenarioExecution });
+    onSave({
+      id: scenario.id || createScenarioId(),
+      name,
+      description: String(descriptionInput.value ?? "").trim(),
+      values,
+      execution: scenarioExecution,
+    });
     dismiss();
   });
   card.append(head, body, actions);
   backdrop.appendChild(card);
   document.body.appendChild(backdrop);
+  bindModalDragHandle(backdrop, ".scenario-editor-card", { allowCompactTouch: true });
   window.setTimeout(() => nameInput.focus(), 0);
 }
 
 function openScenarioManager() {
+  closeScenarioManager();
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop modal-modeless scenario-manager-backdrop";
   const card = document.createElement("div");
@@ -8413,7 +8449,7 @@ function openScenarioManager() {
   saveCurrent.type = "button";
   saveCurrent.textContent = t("scenarios.saveCurrent");
   actions.appendChild(saveCurrent);
-  const dismiss = () => backdrop.remove();
+  const dismiss = closeScenarioManager;
   close.addEventListener("click", dismiss);
   backdrop.addEventListener("pointerdown", (event) => { if (event.target === backdrop) dismiss(); });
   const renderList = () => {
@@ -8430,6 +8466,7 @@ function openScenarioManager() {
       row.className = "scenario-manager-row";
       const name = document.createElement("strong");
       name.textContent = scenario.name;
+      setTooltipText(name, scenario.description);
       const buttons = document.createElement("div");
       buttons.className = "scenario-manager-actions";
       const add = (key, callback) => {

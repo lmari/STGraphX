@@ -1677,8 +1677,8 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
 
 .scenario-manager-card,
 .scenario-editor-card { width: min(560px, calc(100vw - 32px)); max-height: min(680px, calc(100vh - 32px)); overflow: auto; }
-.scenario-manager-backdrop { z-index: 1510; }
-.scenario-editor-backdrop { z-index: 1520; }
+.modal-backdrop.scenario-manager-backdrop { z-index: 1510; }
+.modal-backdrop.scenario-editor-backdrop { z-index: 1520; }
 .scenario-manager-list { display: grid; gap: 8px; }
 .scenario-editor-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .scenario-manager-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border: 1px solid #dbe4ec; border-radius: 7px; }
@@ -1687,10 +1687,14 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
 .scenario-manager-actions button { padding: 4px 7px; font-size: 0.8rem; }
 .scenario-editor-body .compact-field { display: grid; grid-template-columns: minmax(0, auto) minmax(90px, 1fr); gap: 6px; align-items: center; font-size: 0.8rem; color: #4e6072; }
 .scenario-editor-body .compact-field:first-child { grid-column: 1 / -1; }
+.scenario-editor-body .compact-field.scenario-name-field { grid-column: span 1; }
+.scenario-editor-body .compact-field.scenario-description-field { grid-column: span 2; }
 .scenario-execution-title { grid-column: 1 / -1; margin: 5px 0 0; font-size: 0.84rem; font-weight: 400; color: #4e6072; }
 
 @media (max-width: 620px) {
   .scenario-editor-body { grid-template-columns: minmax(0, 1fr); }
+  .scenario-editor-body .compact-field.scenario-name-field,
+  .scenario-editor-body .compact-field.scenario-description-field { grid-column: 1 / -1; }
   .scenario-manager-actions { justify-content: flex-start; }
 }
 
