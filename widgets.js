@@ -4531,7 +4531,11 @@ function buildNodeTooltipText(node) {
     ? String(node?.interfaceCache?.modelTitle ?? "").trim()
     : "";
   const analysisIssue = String(
-    node.analysisIssue?.message || node.unitAnalysisError || node._definitionIssueMessage || "",
+    node.analysisIssue?.message
+      || node.unitAnalysisError
+      || node._definitionIssueMessage
+      || node._rangeViolationMessage
+      || "",
   ).trim();
   const prefix = [
     submodelTitle ? t("text.submodelTooltipTitle", { title: submodelTitle }) : "",

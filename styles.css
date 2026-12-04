@@ -431,6 +431,21 @@ body {
   justify-self: start;
 }
 
+/* Safari/WebKit can hide unconstrained native checkboxes in grid labels. */
+.menu-check input[type="checkbox"] {
+  -webkit-appearance: checkbox;
+  appearance: auto;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 15px;
+  min-width: 15px;
+  height: 15px;
+  min-height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: #2e6f9a;
+}
+
 .menu-check span {
   white-space: nowrap;
   justify-self: start;
@@ -2935,6 +2950,38 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
 
 .presentation-group-item input[type="text"] {
   min-width: 0;
+}
+
+/* WebKit may collapse native checkbox controls inside auto-sized grid cells. */
+.presentation-group-item .menu-check.compact-bool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.presentation-group-item .menu-check.compact-bool input[type="checkbox"] {
+  -webkit-appearance: checkbox;
+  appearance: auto;
+  display: inline-block;
+  box-sizing: border-box;
+  flex: 0 0 15px;
+  width: 15px;
+  min-width: 15px;
+  height: 15px;
+  min-height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: #2e6f9a;
+}
+
+.presentation-group-item .menu-check.compact-bool span {
+  justify-self: auto;
+  white-space: nowrap;
 }
 
 .presentation-group-members {

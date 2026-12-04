@@ -1161,6 +1161,9 @@ const ui = {
   loadingModel: false,
   activeChartPairByWidgetId: new Map(),
   sidebarNodeId: null,
+  // Node ids restart when a model is created or loaded. Keep a distinct
+  // revision for sidebar fields whose DOM survives a model replacement.
+  rangeInputsRevision: 0,
   lastNodeActivate: null,
   lastTextActivate: null,
   textDrag: null,
@@ -3752,24 +3755,62 @@ function serializedNodeRange(node) {
   return range.min == null && range.max == null ? null : range;
 }
 
+function rangeInputOwnerKey(node) {
+  return `${ui.rangeInputsRevision}:${String(node?.id ?? "")}`;
+}
+
+function invalidateNodeRangeInputBindings() {
+  ui.rangeInputsRevision += 1;
+  [nodeRangeMinInput, nodeRangeMaxInput, expressionNodeRangeMinInput, expressionNodeRangeMaxInput]
+    .forEach((input) => {
+      if (!input) return;
+      input.value = "";
+      delete input.dataset.rangeNodeId;
+      delete input.dataset.rangeOwnerKey;
+    });
+  nodeRangeRow?.classList.add("hidden");
+  expressionNodeRangeRow?.classList.add("hidden");
+}
+
 function syncNodeRangeInputs(node, { expressionEditor = false } = {}) {
   const range = normalizeNodeRange(node?.range);
   const minInput = expressionEditor ? expressionNodeRangeMinInput : nodeRangeMinInput;
   const maxInput = expressionEditor ? expressionNodeRangeMaxInput : nodeRangeMaxInput;
   const row = expressionEditor ? expressionNodeRangeRow : nodeRangeRow;
+  // Keep a value being typed only while the same variable owns the field.
+  // The DOM owner is also used by the event handlers: a change event can be
+  // delivered after a canvas click has selected another variable.
+  const ownerKey = rangeInputOwnerKey(node);
+  const nodeChanged = minInput?.dataset.rangeOwnerKey !== ownerKey;
   const visible = Boolean(
     node
     && !isDraftNode(node)
     && !isSubmodelNode(node)
-    && (node.shape === "diamond" || node.input || node.output || isStateNode(node)),
   );
   row?.classList.toggle("hidden", !visible);
-  if (!visible) return;
-  if (minInput && document.activeElement !== minInput) minInput.value = range.min == null ? "" : String(range.min);
-  if (maxInput && document.activeElement !== maxInput) maxInput.value = range.max == null ? "" : String(range.max);
+  if (!visible) {
+    [minInput, maxInput].forEach((input) => {
+      if (input) delete input.dataset.rangeNodeId;
+      if (input) delete input.dataset.rangeOwnerKey;
+    });
+    return;
+  }
+  if (minInput && (nodeChanged || document.activeElement !== minInput)) minInput.value = range.min == null ? "" : String(range.min);
+  if (maxInput && (nodeChanged || document.activeElement !== maxInput)) maxInput.value = range.max == null ? "" : String(range.max);
   [minInput, maxInput].forEach((input) => {
-    if (input) input.disabled = isEditingUiLocked();
+    if (!input) return;
+    input.disabled = isEditingUiLocked();
+    input.dataset.rangeNodeId = String(node.id);
+    input.dataset.rangeOwnerKey = ownerKey;
   });
+}
+
+function rangeInputOwner(input) {
+  const nodeId = input?.dataset?.rangeNodeId;
+  if (input?.dataset?.rangeOwnerKey !== rangeInputOwnerKey({ id: nodeId })) {
+    return null;
+  }
+  return graph.nodes.find((node) => String(node.id) === String(nodeId ?? "")) || null;
 }
 
 function commitNodeRangeInput(node, input, bound) {
@@ -3782,10 +3823,14 @@ function commitNodeRangeInput(node, input, bound) {
   const next = normalizeNodeRange(node.range);
   next[bound] = raw ? Number(raw.replace(",", ".")) : null;
   node.range = next;
+  const rangeViolation = validateDeclaredNodeRanges();
   input.classList.remove("invalid");
   syncNodeRangeInputs(node);
   syncNodeRangeInputs(node, { expressionEditor: true });
   scheduleFileStatusRefresh();
+  if (rangeViolation) {
+    setStatusKey("warning.rangeViolation", rangeViolation);
+  }
   render();
 }
 
@@ -4034,6 +4079,7 @@ function syncExpressionEditorToSelectedNode() {
     expressionFormulaNotesInput.value = getNodeFormulaNotes(selectedNode);
   }
   syncExpressionEditorFormulaNotes();
+  syncExpressionEditorNodeIdentity(selectedNode);
   refreshExpressionEditorValidation();
 }
 
@@ -7315,9 +7361,12 @@ function recalculateAfterNodeDefinitionChange() {
   clearSimulationOutputHistory();
   graph.execution.currentTime = null;
   initializeStateNodes(timeValue);
-  evaluateAtTime(timeValue);
+  const evaluationResult = evaluateAtTime(timeValue);
   // This is a preview of the revised definition, not an execution step.
   graph.execution.currentTime = null;
+  if (evaluationResult?.rangeViolation) {
+    setStatusKey("warning.rangeViolation", evaluationResult.rangeViolation);
+  }
   refreshRuntimeView();
 }
 
@@ -7931,16 +7980,24 @@ function refreshWorkspaceTabBar() {
 function closeDocumentTransientUi() {
   closeTopMenus();
   hideContextMenu();
+  closeNodeFinder();
+  closeFeedbackLoops();
+  closeSensitivityAnalysis();
   closeScenarioManager();
   closeExpressionEditor();
   closeTextEditor();
+  closeModelNotes();
+  closeUnitDefinitions();
+  closeEightTuple();
   closeFunctionsHelp();
   closeAboutApp();
   closeModelAnalysis();
   closeModelAnalysisChecksHelp();
   closeWatchDebugger();
+  closeSemanticBreakpointMessage();
   closeLocalFunctionsEditor();
   closePresentationGroupsEditor();
+  closeDashboardPageRenameEditor();
 }
 
 function switchWorkspaceTab(tabId) {
@@ -8562,6 +8619,8 @@ function renderUnitDefinitionsEditor() {
       graph.unitDefinitions[index].expression = String(expression.value ?? "").trim();
       graph.unitDefinitions[index].singular = String(singular.value ?? "").trim();
       graph.unitDefinitions[index].plural = String(plural.value ?? "").trim();
+      // Unit definitions are part of the cached execution context.
+      invalidateExecutionPlan();
       analyzeModelStaticIssues();
       scheduleFileStatusRefresh();
     };
@@ -8577,6 +8636,7 @@ function renderUnitDefinitionsEditor() {
     remove.title = t("action.delete");
     remove.addEventListener("click", () => {
       graph.unitDefinitions.splice(index, 1);
+      invalidateExecutionPlan();
       analyzeModelStaticIssues();
       scheduleFileStatusRefresh();
       renderUnitDefinitionsEditor();
@@ -10686,6 +10746,7 @@ function hasUnsavedChanges() {
 }
 
 function applyGraphData(data) {
+  invalidateNodeRangeInputBindings();
   ui.feedbackLoopSelection = null;
   ui.feedbackLoopFocus = null;
   stopTimedExecution(false);
@@ -13150,9 +13211,12 @@ function render(options = {}) {
       value: definitionIssueMessage,
       writable: true,
     });
+    const rangeIssue = graph.execution.checkRanges && node.rangeViolation
+      ? { severity: "warning", message: String(node._rangeViolationMessage || "") }
+      : null;
     const visualIssue = node.analysisIssue || (definitionIssueMessage
       ? { severity: "error", message: definitionIssueMessage }
-      : null);
+      : rangeIssue);
     const g = document.createElementNS(SVG_NS, "g");
     g.classList.add("node");
     if (isDraftNode(node)) {
@@ -13212,7 +13276,7 @@ function render(options = {}) {
     if (graph.execution.strictDefinitions && ui.checkUnits !== false && node.unitAnalysisError) {
       g.classList.add("invalid-unit");
     }
-    if (graph.execution.strictDefinitions && visualIssue) {
+    if ((graph.execution.strictDefinitions && visualIssue) || rangeIssue) {
       g.classList.add(`analysis-${visualIssue.severity}`);
     }
     if (ui.edgeCreate && ui.edgeCreateHoverId === node.id && node.id !== ui.edgeCreate.fromId) {
@@ -13499,7 +13563,7 @@ function render(options = {}) {
     }
 
     let analysisIssueMarker = null;
-    if (graph.execution.strictDefinitions && visualIssue) {
+    if ((graph.execution.strictDefinitions && visualIssue) || rangeIssue) {
       analysisIssueMarker = document.createElementNS(SVG_NS, "text");
       analysisIssueMarker.classList.add("node-analysis-issue-marker", visualIssue.severity);
       analysisIssueMarker.setAttribute("x", node.x + node.width / 2 + 3);
@@ -13892,6 +13956,8 @@ function importGraphData(data) {
   if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
     throw new Error(t("error.invalidJson"));
   }
+
+  invalidateNodeRangeInputBindings();
 
   const nodes = data.nodes
     .filter((n) => Number.isInteger(n.id))
@@ -14325,6 +14391,7 @@ function derivedDirectoryHandleDisplayName(handle) {
 }
 
 function loadGraphFromJsonText(jsonText, sourceName = "", fileHandle = null, directoryHandle = null, preserveSubmodelCache = false) {
+  closeDocumentTransientUi();
   stopTimedExecution(false);
   ui.loadingModel = true;
   try {
@@ -14901,6 +14968,7 @@ async function openGraphJson() {
 }
 
 function resetGraphToEmptyModel() {
+  invalidateNodeRangeInputBindings();
   graph.modelTitle = "";
   graph.notes = { markdown: "" };
   graph.properties = [];
@@ -15102,9 +15170,7 @@ const runtimeSession = globalThis.STGraphXRuntimeSession?.createRuntimeSession({
     updateXYWidgetsFromComputedValues(timeValue, nodeMap);
     recordSimulationOutputSnapshot(timeValue);
     syncSubmodelWorkspaceTabsFromActiveParent();
-    if (rangeViolation) {
-      setStatusKey("warning.rangeViolation", rangeViolation);
-    }
+    return { rangeViolation };
   },
 });
 
@@ -15236,8 +15302,12 @@ function firstDeclaredRangeViolation(value, range, path = "") {
 }
 
 function validateDeclaredNodeRanges() {
-  graph.nodes.forEach((node) => { delete node.rangeViolation; });
+  graph.nodes.forEach((node) => {
+    delete node.rangeViolation;
+    delete node._rangeViolationMessage;
+  });
   if (!graph.execution.checkRanges) return null;
+  let firstViolation = null;
   for (const node of graph.nodes) {
     if (isDraftNode(node) || isSubmodelNode(node) || node.computedError) continue;
     const range = serializedNodeRange(node);
@@ -15245,14 +15315,21 @@ function validateDeclaredNodeRanges() {
     const violation = firstDeclaredRangeViolation(node.computedValue, range);
     if (!violation) continue;
     node.rangeViolation = violation;
-    return {
+    const details = {
       node: node.name,
       value: formatNumberValue(violation.value),
       min: range.min == null ? "-∞" : formatNumberValue(range.min),
       max: range.max == null ? "+∞" : formatNumberValue(range.max),
     };
+    Object.defineProperty(node, "_rangeViolationMessage", {
+      configurable: true,
+      enumerable: false,
+      value: t("warning.rangeViolation", details),
+      writable: true,
+    });
+    if (!firstViolation) firstViolation = details;
   }
-  return null;
+  return firstViolation;
 }
 
 function recordSimulationOutputSnapshot(timeValue) {
@@ -15831,13 +15908,18 @@ async function executeModelWithRustEngine() {
     result.snapshots.forEach((snapshot) => applyRustEngineSnapshot(snapshot, nodeMap));
     const finalSnapshot = result.snapshots[result.snapshots.length - 1];
     graph.execution.currentTime = Number(finalSnapshot.time);
+    const rangeViolation = validateDeclaredNodeRanges();
     refreshRuntimeView();
     updateExecutionProgress(finalSnapshot.time);
-    setStatusKey("status.rustEvalDoneTime", {
-      count: result.nodeCount,
-      steps: result.snapshots.length,
-      duration: formatExecutionDuration(performance.now() - startedAt),
-    });
+    if (rangeViolation) {
+      setStatusKey("warning.rangeViolation", rangeViolation);
+    } else {
+      setStatusKey("status.rustEvalDoneTime", {
+        count: result.nodeCount,
+        steps: result.snapshots.length,
+        duration: formatExecutionDuration(performance.now() - startedAt),
+      });
+    }
   } catch (error) {
     const message = typeof error === "string"
       ? error
@@ -16914,9 +16996,10 @@ function commitExecutionInput(inputEl, key) {
 
 timeStartInput.addEventListener("change", () => commitExecutionInput(timeStartInput, "t0"));
 timeStepInput.addEventListener("change", () => commitExecutionInput(timeStepInput, "dt"));
-timeUnitInput?.addEventListener("change", () => { graph.execution.timeUnit = String(timeUnitInput.value ?? "").trim() || "s"; timeUnitInput.value = graph.execution.timeUnit; analyzeModelStaticIssues(); scheduleFileStatusRefresh(); });
+timeUnitInput?.addEventListener("change", () => { graph.execution.timeUnit = String(timeUnitInput.value ?? "").trim() || "s"; timeUnitInput.value = graph.execution.timeUnit; invalidateExecutionPlan(); analyzeModelStaticIssues(); scheduleFileStatusRefresh(); });
 addUnitDefinitionBtn?.addEventListener("click", () => {
   graph.unitDefinitions.push({ symbol: "", expression: "", singular: "", plural: "" });
+  invalidateExecutionPlan();
   scheduleFileStatusRefresh();
   renderUnitDefinitionsEditor();
   unitDefinitionsList?.querySelector(".unit-definition-row:last-child input")?.focus();
@@ -17025,7 +17108,10 @@ if (runStopOnRuntimeErrorInput) {
 if (runCheckRangesInput) {
   runCheckRangesInput.addEventListener("change", () => {
     graph.execution.checkRanges = Boolean(runCheckRangesInput.checked);
-    graph.nodes.forEach((node) => { delete node.rangeViolation; });
+    const rangeViolation = validateDeclaredNodeRanges();
+    if (rangeViolation) {
+      setStatusKey("warning.rangeViolation", rangeViolation);
+    }
     scheduleFileStatusRefresh();
     render();
   });
@@ -17105,15 +17191,21 @@ nodeUnitInput?.addEventListener("input", () => {
   if (!node || isSubmodelNode(node)) return;
   node.unit = String(nodeUnitInput.value ?? "").trim();
   analyzeModelStaticIssues();
-  render();
+  scheduleNodeDefinitionRecalculation();
   scheduleFileStatusRefresh();
 });
 
+nodeRangeMinInput?.addEventListener("input", () => {
+  commitNodeRangeInput(rangeInputOwner(nodeRangeMinInput), nodeRangeMinInput, "min");
+});
 nodeRangeMinInput?.addEventListener("change", () => {
-  commitNodeRangeInput(selectedNodeForSidebar(), nodeRangeMinInput, "min");
+  commitNodeRangeInput(rangeInputOwner(nodeRangeMinInput), nodeRangeMinInput, "min");
+});
+nodeRangeMaxInput?.addEventListener("input", () => {
+  commitNodeRangeInput(rangeInputOwner(nodeRangeMaxInput), nodeRangeMaxInput, "max");
 });
 nodeRangeMaxInput?.addEventListener("change", () => {
-  commitNodeRangeInput(selectedNodeForSidebar(), nodeRangeMaxInput, "max");
+  commitNodeRangeInput(rangeInputOwner(nodeRangeMaxInput), nodeRangeMaxInput, "max");
 });
 
 nodeNameInput.addEventListener("focus", () => {
@@ -17546,11 +17638,17 @@ expressionNodeUnitInput?.addEventListener("input", () => {
   render();
 });
 
+expressionNodeRangeMinInput?.addEventListener("input", () => {
+  commitNodeRangeInput(rangeInputOwner(expressionNodeRangeMinInput), expressionNodeRangeMinInput, "min");
+});
 expressionNodeRangeMinInput?.addEventListener("change", () => {
-  commitNodeRangeInput(expressionEditorCurrentNode(), expressionNodeRangeMinInput, "min");
+  commitNodeRangeInput(rangeInputOwner(expressionNodeRangeMinInput), expressionNodeRangeMinInput, "min");
+});
+expressionNodeRangeMaxInput?.addEventListener("input", () => {
+  commitNodeRangeInput(rangeInputOwner(expressionNodeRangeMaxInput), expressionNodeRangeMaxInput, "max");
 });
 expressionNodeRangeMaxInput?.addEventListener("change", () => {
-  commitNodeRangeInput(expressionEditorCurrentNode(), expressionNodeRangeMaxInput, "max");
+  commitNodeRangeInput(rangeInputOwner(expressionNodeRangeMaxInput), expressionNodeRangeMaxInput, "max");
 });
 
 if (nodeFillColorInput) {

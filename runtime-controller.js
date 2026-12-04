@@ -267,6 +267,8 @@
           reason: stepResult.firstErrorMessage || evalReasonText?.(stepResult.firstErrorReason),
           time: formatNumberValue?.(Number(nextTime)),
         });
+      } else if (stepResult.rangeViolation) {
+        setStatusKey?.("warning.rangeViolation", stepResult.rangeViolation);
       } else if (completed) {
         setStatusKey?.("status.evalDone", {
           count: stepResult.successCount,
@@ -350,6 +352,7 @@
         let firstErrorReason = null;
         let firstErrorMessage = "";
         let firstErrorTime = null;
+        let firstRangeViolation = null;
         let lastTime = timeValues[timeValues.length - 1];
         let breakpointHit = false;
         let breakpointHitResult = null;
@@ -361,6 +364,9 @@
             session.promotePending();
           }
           const stepResult = session.evaluateAtTime(timeValue, evaluationEnv());
+          if (!firstRangeViolation && stepResult.rangeViolation) {
+            firstRangeViolation = stepResult.rangeViolation;
+          }
           successCount = stepResult.successCount;
           totalErrorCount += stepResult.errorCount;
           if (!firstErrorNode && stepResult.firstErrorNode) {
@@ -412,6 +418,8 @@
             reason: firstErrorMessage || evalReasonText?.(firstErrorReason),
             time: formatNumberValue?.(Number(firstErrorTime)),
           });
+        } else if (firstRangeViolation) {
+          setStatusKey?.("warning.rangeViolation", firstRangeViolation);
         } else {
           setStatusKey?.("status.evalDoneTime", {
             count: successCount,

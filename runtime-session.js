@@ -94,10 +94,15 @@
           beforeEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore });
         }
         const result = core.evaluateModelAtTimeRecursive(targetModel, timeValue, effectiveEnv, optionsForCore);
+        let postEvaluation = null;
         if (typeof afterEvaluate === "function") {
-          afterEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore, result });
+          postEvaluation = afterEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore, result });
         }
-        return result;
+        // UI-level validators may add warnings without changing the semantic
+        // outcome of the step. Preserve them for the execution controller.
+        return postEvaluation && typeof postEvaluation === "object"
+          ? { ...result, ...postEvaluation }
+          : result;
       },
     };
 

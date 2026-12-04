@@ -54,26 +54,20 @@ fn engine_info_value() -> JsonValue {
 
 fn execute_model(source: &str) -> Result<String, String> {
     let model = compile_json(source).map_err(|error| error.to_string())?;
-    let snapshots = if model.has_state_nodes() {
-        model
-            .simulate()
-            .map_err(|error| error.to_string())?
-            .snapshots()
-            .iter()
-            .map(|snapshot| {
-                json!({
-                    "time": snapshot.time(),
-                    "values": evaluation_json(snapshot.evaluation()),
-                })
+    // A complete execution spans the configured time base even when there are
+    // no state nodes: algebraic expressions may still depend on `time`.
+    let snapshots = model
+        .simulate()
+        .map_err(|error| error.to_string())?
+        .snapshots()
+        .iter()
+        .map(|snapshot| {
+            json!({
+                "time": snapshot.time(),
+                "values": evaluation_json(snapshot.evaluation()),
             })
-            .collect::<Vec<_>>()
-    } else {
-        let evaluation = model.evaluate().map_err(|error| error.to_string())?;
-        vec![json!({
-            "time": model.execution().t0,
-            "values": evaluation_json(&evaluation),
-        })]
-    };
+        })
+        .collect::<Vec<_>>();
 
     serde_json::to_string(&json!({
         "schemaVersion": 1,
@@ -123,20 +117,21 @@ mod tests {
     }
 
     #[test]
-    fn returns_one_snapshot_for_a_model_without_state_nodes() {
+    fn simulates_the_full_time_base_for_a_model_without_state_nodes() {
         let source = r#"{
             "version": 1,
-            "execution": {"t0": 3},
+            "execution": {"t0": 3, "dt": 2, "t1": 7},
             "nodes": [
-                {"id": 1, "name": "answer", "type": "parameter", "valueExpression": "42"}
+                {"id": 1, "name": "timeValue", "type": "algebraic", "valueExpression": "time"}
             ]
         }"#;
         let result = execute_model(source).expect("model should execute");
         let payload: JsonValue = serde_json::from_str(&result).expect("result should be JSON");
 
-        assert_eq!(payload["snapshots"].as_array().map(Vec::len), Some(1));
+        assert_eq!(payload["snapshots"].as_array().map(Vec::len), Some(3));
         assert_eq!(payload["snapshots"][0]["time"], 3.0);
-        assert_eq!(payload["snapshots"][0]["values"]["answer"], 42.0);
+        assert_eq!(payload["snapshots"][2]["time"], 7.0);
+        assert_eq!(payload["snapshots"][2]["values"]["timeValue"], 7.0);
     }
 
     #[test]

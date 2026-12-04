@@ -34,6 +34,23 @@ assert.equal(session.hasInitializedStateSnapshot(), true, "an initialized null s
 model.nodes = [];
 assert.equal(session.hasInitializedStateSnapshot(), false, "a replaced model must not retain the old initialization snapshot");
 
+const warningSession = globalThis.STGraphXRuntimeSession.createRuntimeSession({
+  model: { nodes: [] },
+  isStateNode: () => false,
+  core: {
+    initializeStateNodesForModel: () => {},
+    promotePendingStateNodesForModel: () => {},
+    clearRuntimeSubmodelState: () => {},
+    evaluateModelAtTimeRecursive: () => ({ successCount: 1, errorCount: 0 }),
+  },
+  afterEvaluate: () => ({ rangeViolation: { node: "y", value: "2", min: "0", max: "1" } }),
+});
+assert.deepEqual(
+  warningSession.evaluateAtTime(0).rangeViolation,
+  { node: "y", value: "2", min: "0", max: "1" },
+  "post-evaluation warnings remain available to the execution controller",
+);
+
 async function verifyManualStepsWithNullState() {
   const stepModel = {
     nodes: [{ id: 1, shape: "rect", computedValue: null, computedError: "" }],

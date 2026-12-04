@@ -35,6 +35,15 @@ assert.equal(result.schemaVersion, 1);
 assert.equal(result.snapshots.length, 11);
 assert.ok(Math.abs(result.snapshots.at(-1).values.decay - Math.exp(-1)) < 1e-6);
 
+const timeOnlyResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 10, randomSeed: 0 },
+  nodes: [{ id: 1, name: "n1", type: "algebraic", valueExpression: "time" }],
+  edges: [],
+})));
+assert.equal(timeOnlyResult.snapshots.length, 11);
+assert.equal(timeOnlyResult.snapshots.at(-1).values.n1, 10);
+
 const generatedArraysFixture = fs.readFileSync(
   new URL("../rust/stgraphx-engine/tests/fixtures/generated-arrays.json", import.meta.url),
   "utf8",

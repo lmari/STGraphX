@@ -188,6 +188,44 @@ async function run() {
     vars: { node: "occupiedN", reason: "neighbors expects a matrix", time: "0" },
   });
 
+  const rangeStatuses = [];
+  const rangeExecution = { t0: 0, dt: 1, t1: 1, currentTime: null };
+  const rangeController = globalThis.STGraphXRuntimeController.createRuntimeController({
+    session: {
+      hasInitializedStateSnapshot: () => false,
+      clearSubmodelState: () => {},
+      initializeAt: () => {},
+      promotePending: () => {},
+      evaluateAtTime: () => ({
+        successCount: 1,
+        errorCount: 0,
+        rangeViolation: { node: "y", value: "2", min: "0", max: "1" },
+      }),
+    },
+    getExecution: () => rangeExecution,
+    timedState: {},
+    t: (key) => key,
+    enforceStrictDefinitions: () => true,
+    ensureBreakpointReady: () => true,
+    prepareForExecution: async () => true,
+    isExecutionEnded: () => false,
+    refreshRuntimeView: () => {},
+    render: () => {},
+    updateEditingLockUi: () => {},
+    setStatusKey: (key, vars) => rangeStatuses.push({ key, vars }),
+    setStatus: () => {},
+    formatNumberValue: (value) => String(value),
+    evaluateBreakpointConditionAtTime: () => ({ hit: false, invalid: false }),
+    clearVisualHistory: () => {},
+    clearSimulationHistory: () => {},
+  });
+  const rangeOutcome = await rangeController.executeOneStep();
+  assert.equal(rangeOutcome.ok, true, "a declared-range warning does not turn into a runtime error");
+  assert.deepEqual(rangeStatuses.at(-1), {
+    key: "warning.rangeViolation",
+    vars: { node: "y", value: "2", min: "0", max: "1" },
+  });
+
   let semanticMessage = "";
   let watchOpened = false;
   const semanticExecution = {

@@ -37,8 +37,8 @@
       "en": "T: set of times"
     },
     "K": {
-      "it": "K: costanti di input",
-      "en": "K: input constants"
+      "it": "K: parametri",
+      "en": "K: parameters"
     },
     "U": {
       "it": "U: range delle variabili di input",
@@ -57,7 +57,7 @@
       "en": "X: ranges of state variables"
     },
     "phi": {
-      "it": "φ: funzione locale di transizione di stato",
+      "it": "φ: funzione di transizione di stato locale",
       "en": "φ: local state transition function"
     },
     "eta": {

@@ -7,7 +7,7 @@
 
 window.STGraphXAppMeta = {
   author: "Luca Mari",
-  releaseDate: "2026.12.03",
+  releaseDate: "2026.12.04",
   license: "MPL-2.0",
   copyright: "Copyright (c) 2026 Luca Mari",
 };
@@ -241,6 +241,7 @@ window.STGraphXI18nBundles = {
     "menu.run.strictDefinitions": "Definizioni rigorose",
     "menu.run.stopOnRuntimeError": "Arresta al primo errore",
     "menu.run.checkRanges": "Controlla limiti dichiarati",
+    "menu.run.checkUnits": "Controlla unità di misura",
     "menu.run.timedToggle": "Temporizzato",
     "menu.run.playToggle": "Playmode",
     "menu.run.watch": "Watch / breakpoint",
@@ -396,7 +397,6 @@ window.STGraphXI18nBundles = {
     "viewOptions.canvas": "Canvas",
     "viewOptions.interface": "Interfaccia e valori",
     "viewOptions.language": "Lingua dell'interfaccia",
-    "viewOptions.unitChecks": "Controlla unità di misura",
     "viewOptions.title": "Opzioni di visualizzazione",
 
     // Expression editor
@@ -1147,8 +1147,8 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.view.findNode": "Apre l'elenco alfabetico dei nodi e porta la vista sul nodo selezionato.",
     "tooltip.menu.view.gridStep": "Imposta la distanza tra le linee della griglia.",
     "tooltip.menu.view.highlightNodeEdges": "Evidenzia con colori diversi le frecce entranti e uscenti del nodo selezionato.",
-    "tooltip.menu.view.options": "Apre le preferenze per griglia, valori delle variabili, unità, tooltip e formattazione numerica.",
-    "tooltip.view.unitChecks": "Segnala incompatibilità tra unità di misura e le usa per il blocco delle definizioni rigorose.",
+    "tooltip.menu.view.options": "Apre le preferenze per griglia, valori delle variabili, tooltip e formattazione numerica.",
+    "tooltip.menu.run.checkUnits": "Segnala incompatibilità tra unità di misura e le usa per il blocco delle definizioni rigorose.",
     "tooltip.menu.view.modelNotes": "Apre gli appunti Markdown associati al modello.",
     "tooltip.menu.tools.modelNotes": "Apre gli appunti Markdown associati al modello.",
     "tooltip.menu.tools.unitDefinitions": "Mostra le unità SI e consente di definire nuove unità per il modello.",
@@ -1875,6 +1875,7 @@ window.STGraphXI18nBundles = {
     "menu.run.strictDefinitions": "Strict definitions",
     "menu.run.stopOnRuntimeError": "Stop on first error",
     "menu.run.checkRanges": "Check declared ranges",
+    "menu.run.checkUnits": "Check measurement units",
     "menu.run.timedToggle": "Timed",
     "menu.run.playToggle": "Playmode",
     "menu.run.watch": "Watch / breakpoint",
@@ -2030,7 +2031,6 @@ window.STGraphXI18nBundles = {
     "viewOptions.canvas": "Canvas",
     "viewOptions.interface": "Interface and values",
     "viewOptions.language": "Interface language",
-    "viewOptions.unitChecks": "Check measurement units",
     "viewOptions.title": "View options",
 
     // Expression editor
@@ -2781,8 +2781,8 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.view.findNode": "Opens an alphabetical node list and centers the selected node in the graph.",
     "tooltip.menu.view.gridStep": "Sets the spacing between grid lines.",
     "tooltip.menu.view.highlightNodeEdges": "Highlights incoming and outgoing edges of the selected node with different colors.",
-    "tooltip.menu.view.options": "Opens preferences for the grid, variable values, units, tooltips, and numeric formatting.",
-    "tooltip.view.unitChecks": "Reports incompatible measurement units and uses them to block strict definitions.",
+    "tooltip.menu.view.options": "Opens preferences for the grid, variable values, tooltips, and numeric formatting.",
+    "tooltip.menu.run.checkUnits": "Reports incompatible measurement units and uses them to block strict definitions.",
     "tooltip.menu.view.modelNotes": "Opens the Markdown notes associated with the model.",
     "tooltip.menu.tools.modelNotes": "Opens the Markdown notes associated with the model.",
     "tooltip.menu.tools.unitDefinitions": "Shows SI units and lets you define further units for the model.",
