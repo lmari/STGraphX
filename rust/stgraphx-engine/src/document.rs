@@ -3,6 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Copyright (c) 2026 Luca Mari
 
+use std::collections::HashMap;
+
 use serde::Deserialize;
 
 fn default_model_version() -> u32 {
@@ -35,6 +37,8 @@ pub struct ExecutionDocument {
     pub integrator: String,
     #[serde(default)]
     pub random_seed: Option<f64>,
+    #[serde(default, rename = "timeUnit")]
+    pub time_unit: String,
 }
 
 impl Default for ExecutionDocument {
@@ -45,6 +49,7 @@ impl Default for ExecutionDocument {
             t1: default_end_time(),
             integrator: default_integrator(),
             random_seed: None,
+            time_unit: String::new(),
         }
     }
 }
@@ -62,6 +67,26 @@ pub struct ModelDocument {
     pub local_functions: Vec<LocalFunctionDocument>,
     #[serde(default)]
     pub execution: ExecutionDocument,
+    #[serde(default, rename = "unitDefinitions")]
+    pub unit_definitions: Vec<UnitDefinitionDocument>,
+    /// Documents of submodels already resolved by the caller. Keys are model
+    /// paths relative to the root model. Keeping resolution outside the core
+    /// preserves its platform independence.
+    #[serde(default)]
+    pub submodels: HashMap<String, ModelDocument>,
+    /// Numeric workbook cells resolved by the caller. The core deliberately
+    /// receives no paths or XLSX bytes and therefore remains platform-neutral.
+    #[serde(default, rename = "readDataCache")]
+    pub read_data_cache: HashMap<String, HashMap<String, HashMap<String, f64>>>,
+}
+
+/// Named unit equation declared by a model.
+#[derive(Debug, Clone, Deserialize)]
+pub struct UnitDefinitionDocument {
+    #[serde(default)]
+    pub symbol: String,
+    #[serde(default)]
+    pub expression: String,
 }
 
 /// Reusable expression function stored at model level.
@@ -87,11 +112,25 @@ pub struct NodeDocument {
     #[serde(default)]
     pub global: bool,
     #[serde(default)]
+    pub input: bool,
+    #[serde(default)]
+    pub output: bool,
+    #[serde(default)]
     pub value_expression: String,
     #[serde(default)]
     pub initial_state: String,
     #[serde(default)]
     pub state_transition: String,
+    #[serde(default)]
+    pub model_path: String,
+    #[serde(default)]
+    pub input_bindings: HashMap<String, String>,
+    #[serde(default)]
+    pub unit: String,
+    /// Internal marker used after flattening a submodel bundle. It is not part
+    /// of the persisted STGraphX document format.
+    #[serde(skip)]
+    pub hidden: bool,
 }
 
 /// Directed dependency stored in an STGraphX model document.

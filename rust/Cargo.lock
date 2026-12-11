@@ -97,6 +97,7 @@ dependencies = [
 name = "stgraphx-cli"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "stgraphx-engine",
 ]
 

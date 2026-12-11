@@ -1028,9 +1028,9 @@ body.sidebar-hidden .sidebar {
 }
 
 .led-widget-lamp.is-on {
-  border-color: #6da46f;
-  background: radial-gradient(circle at 35% 35%, #f5fff2 0%, #73d86a 38%, #3f9d3d 100%);
-  box-shadow: 0 0 16px rgba(90, 192, 88, 0.45), inset 0 1px 4px rgba(255, 255, 255, 0.35);
+  border-color: var(--led-on-border, #6da46f);
+  background: radial-gradient(circle at 35% 35%, var(--led-on-highlight, #f5fff2) 0%, var(--led-on-color, #73d86a) 38%, var(--led-on-shadow, #3f9d3d) 100%);
+  box-shadow: 0 0 16px var(--led-on-glow, rgba(90, 192, 88, 0.45)), inset 0 1px 4px rgba(255, 255, 255, 0.35);
 }
 
 .led-widget-lamp.is-off {
@@ -1310,6 +1310,11 @@ h4 {
   border-color: #bccbd7;
 }
 
+.panel.execution-frozen .model-section {
+  background: transparent;
+  border-color: transparent;
+}
+
 .panel.execution-frozen input,
 .panel.execution-frozen select,
 .panel.execution-frozen textarea,
@@ -1327,7 +1332,7 @@ body.full-execution-running * {
   margin-top: 10px;
   padding: 4px;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 #globalPanel.hidden {
@@ -1381,12 +1386,15 @@ body.full-execution-running * {
 
 .model-section {
   display: grid;
-  gap: 4px;
-  padding: 6px;
-  border: 1px solid #dbe4ec;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.model-section + .model-section {
+  margin-top: 1px;
 }
 
 #globalPanel h3 {
@@ -1642,6 +1650,24 @@ button:disabled {
   gap: 6px;
 }
 
+#nodePanel {
+  gap: 0;
+}
+
+/* Node sections remain structural: their visibility and compact tablet layout
+   are still controlled independently, without looking like separate cards. */
+#nodePanel .panel-section {
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#nodePanel .panel-section + .panel-section {
+  margin-top: 0;
+}
+
 #nodePanel.hidden,
 #widgetPanel.hidden {
   display: none;
@@ -1655,7 +1681,7 @@ button:disabled {
 }
 
 .node-formula-section {
-  padding-top: 3px;
+  padding-top: 0;
 }
 
 input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
@@ -1848,6 +1874,37 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
   box-shadow: inset 3px 0 0 #ba1f36;
 }
 
+/* Computed values are read-only display fields, not editable form controls. */
+.static-value-output {
+  margin: 0;
+  min-height: 26px;
+  padding: 4px 6px;
+  border: 0;
+  border-left: 3px solid #aebdca;
+  border-radius: 3px;
+  background: #edf2f6;
+  color: #435a6d;
+  box-shadow: none;
+}
+
+.static-value-output.ok {
+  border-color: #5d9bc3;
+  background: #edf7fc;
+  box-shadow: none;
+}
+
+.static-value-output.error {
+  border-color: #c87886;
+  background: #fff3f5;
+  box-shadow: none;
+}
+
+#globalPanel .static-value-output {
+  margin: 0;
+  min-height: 26px;
+  padding: 4px 6px;
+}
+
 .props-list {
   display: flex;
   flex-direction: column;
@@ -1906,6 +1963,10 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
   display: grid;
   gap: 6px;
   margin-top: 6px;
+}
+
+.submodel-bindings.hidden {
+  display: none;
 }
 
 .submodel-bindings-note {
@@ -5986,10 +6047,14 @@ body.tablet-sidebar-layout .menu-run-btn {
     font-size: 0.76rem;
   }
 
-  .panel-section,
-  .model-section {
+  .panel-section {
     gap: 3px;
     padding: 4px;
+  }
+
+  .model-section {
+    gap: 3px;
+    padding: 0;
   }
 
   .panel label,

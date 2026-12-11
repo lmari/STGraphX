@@ -9,4 +9,5 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+serde_json = "1"
 stgraphx-engine = { path = "../stgraphx-engine" }

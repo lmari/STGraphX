@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-11-23T08:58:16.114Z
+ * Generated: 2026-12-11T18:22:56.618Z
  */
 
 /* --- i18n-inline.js --- */
@@ -13,7 +13,7 @@
 
 window.STGraphXAppMeta = {
   author: "Luca Mari",
-  releaseDate: "2026.11.22",
+  releaseDate: "2026.12.11",
   license: "MPL-2.0",
   copyright: "Copyright (c) 2026 Luca Mari",
 };
@@ -30,14 +30,16 @@ window.STGraphXI18nBundles = {
     "widget.xyCursorCoordinates": "X: {x} · Y: {y}",
     "mathSource.new": "Nuovo modello da sorgente…",
     "mathSource.label": "Sorgente (.stgx)",
-    "mathSource.load": "Importa file…",
+    "mathSource.load": "Importa",
+    "mathSource.insertTemplate": "Template",
+    "mathSource.insertModel": "Modello",
     "mathSource.save": "Salva sorgente…",
-    "mathSource.create": "Crea in una nuova scheda",
+    "mathSource.create": "Crea",
     "mathSource.saved": "Sorgente esportato.",
     "mathSource.saveFailed": "Impossibile esportare il sorgente.",
     "mathSource.created": "Modello creato dal sorgente; salva il nuovo modello in JSON.",
     "mathSource.valid": "Sorgente valido. Pronto per creare il modello.",
-    "mathSource.goToError": "Vai all’errore",
+    "mathSource.goToError": "Errore",
     "mathSource.hint": "Tab / Maiusc+Tab: indenta / riduci rientro. Ctrl+Spazio: completamenti e guida. Ctrl+Invio: crea il modello. Clic destro: taglia, copia, incolla. Una formula definisce una variabile; due formule separate da ; definiscono stato iniziale e stato prossimo. Qualificatori facoltativi: parameter, input, output, global. Funzioni: function f(x) = espressione. Unità personalizzate: @unitDefinition. Commenti: # oppure //. Per formule su più righe usa le parentesi. Il sorgente conserva tempi, unità, integratore e seme casuale; non include presentazione, intervalli, scenari o controlli di esecuzione. Sottomodelli, nodi bozza e accessi a file o proprietà non sono ancora supportati.",
     "mathSource.error.location": "Riga {line}, colonna {column} — {name}\n{message} {detail}",
     "mathSource.error.brackets": "Parentesi non corrispondenti.",
@@ -245,6 +247,7 @@ window.STGraphXI18nBundles = {
     "menu.run.strictDefinitions": "Definizioni rigorose",
     "menu.run.stopOnRuntimeError": "Arresta al primo errore",
     "menu.run.checkRanges": "Controlla limiti dichiarati",
+    "menu.run.checkUnits": "Controlla unità di misura",
     "menu.run.timedToggle": "Temporizzato",
     "menu.run.playToggle": "Playmode",
     "menu.run.watch": "Watch / breakpoint",
@@ -400,7 +403,6 @@ window.STGraphXI18nBundles = {
     "viewOptions.canvas": "Canvas",
     "viewOptions.interface": "Interfaccia e valori",
     "viewOptions.language": "Lingua dell'interfaccia",
-    "viewOptions.unitChecks": "Controlla unità di misura",
     "viewOptions.title": "Opzioni di visualizzazione",
 
     // Expression editor
@@ -816,6 +818,7 @@ window.STGraphXI18nBundles = {
     "widget.fontSize": "Font",
     "widget.fillArea": "Area",
     "widget.ledInvalid": "Valore non booleano",
+    "widget.ledOnColor": "Colore acceso",
     "widget.ledSourceLabel": "Variabile",
     "widget.ledState.off": "Spento",
     "widget.ledState.on": "Acceso",
@@ -1151,8 +1154,8 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.view.findNode": "Apre l'elenco alfabetico dei nodi e porta la vista sul nodo selezionato.",
     "tooltip.menu.view.gridStep": "Imposta la distanza tra le linee della griglia.",
     "tooltip.menu.view.highlightNodeEdges": "Evidenzia con colori diversi le frecce entranti e uscenti del nodo selezionato.",
-    "tooltip.menu.view.options": "Apre le preferenze per griglia, valori delle variabili, unità, tooltip e formattazione numerica.",
-    "tooltip.view.unitChecks": "Segnala incompatibilità tra unità di misura e le usa per il blocco delle definizioni rigorose.",
+    "tooltip.menu.view.options": "Apre le preferenze per griglia, valori delle variabili, tooltip e formattazione numerica.",
+    "tooltip.menu.run.checkUnits": "Segnala incompatibilità tra unità di misura e le usa per il blocco delle definizioni rigorose.",
     "tooltip.menu.view.modelNotes": "Apre gli appunti Markdown associati al modello.",
     "tooltip.menu.tools.modelNotes": "Apre gli appunti Markdown associati al modello.",
     "tooltip.menu.tools.unitDefinitions": "Mostra le unità SI e consente di definire nuove unità per il modello.",
@@ -1160,6 +1163,7 @@ window.STGraphXI18nBundles = {
     "scenarios.apply": "Applica",
     "scenarios.cancel": "Annulla",
     "scenarios.duplicate": "Duplica",
+    "scenarios.description": "Descrizione",
     "scenarios.edit": "Modifica",
     "scenarios.editorTitle": "Scenario",
     "scenarios.empty": "Non ci sono ancora scenari salvati.",
@@ -1233,7 +1237,7 @@ window.STGraphXI18nBundles = {
     "configHelp.widget.select.title": "Widget selettore",
     "configHelp.widget.select.body": "Il selettore assegna a una variabile di input uno dei valori presenti nell'elenco delle **opzioni**. Scegli la variabile e modifica liberamente le opzioni.\n\nUsalo per parametri discreti, scenari o modalità di comportamento.",
     "configHelp.widget.led.title": "Widget LED",
-    "configHelp.widget.led.body": "Il LED visualizza lo stato booleano della variabile scelta. Puoi definire i testi opzionali per spento e acceso e personalizzare la presentazione.\n\nÈ un widget di output: osserva il valore ma non lo modifica.",
+    "configHelp.widget.led.body": "Il LED visualizza lo stato booleano della variabile scelta. Puoi definire i testi opzionali per spento e acceso e scegliere il colore della lampada accesa.\n\nÈ un widget di output: osserva il valore ma non lo modifica.",
     "configHelp.widget.matrix.title": "Widget matrice",
     "configHelp.widget.matrix.body": "Il widget matrice visualizza una variabile matriciale come griglia o come superficie. Scegli la **variabile**, la dimensione delle celle, gli indici, i valori e la scala di colori.\n\nNella vista superficie puoi regolare tessitura, altezza, azimut ed elevazione; minimo e massimo fissano la scala cromatica quando non sono automatici.",
     "configHelp.widget.table.title": "Widget tabella",
@@ -1285,6 +1289,11 @@ window.STGraphXI18nBundles = {
     "tooltip.property.key": "Nome della proprietà descrittiva.",
     "tooltip.property.value": "Valore testuale associato alla proprietà.",
     "tooltip.property.remove": "Elimina questa proprietà.",
+    "tooltip.mathSource.create": "Crea il modello nel sorgente in una nuova scheda.",
+    "tooltip.mathSource.goToError": "Porta il cursore alla posizione del primo errore rilevato.",
+    "tooltip.mathSource.insertModel": "Inserisce il sorgente del modello attivo alla posizione del cursore.",
+    "tooltip.mathSource.insertTemplate": "Inserisce un esempio commentato con tempi, unità, funzione, input e stato.",
+    "tooltip.mathSource.load": "Importa un sorgente STGraphX da un file .stgx o di testo.",
     "tooltip.text.width": "Larghezza dell'oggetto di testo sul canvas, in pixel.",
     "tooltip.text.height": "Altezza dell'oggetto di testo sul canvas, in pixel.",
     "tooltip.text.fillColor": "Colore o trasparenza dello sfondo dell'oggetto di testo.",
@@ -1331,6 +1340,7 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.customTitle": "Titolo visualizzato nel widget. Se vuoto, viene generato dal tipo di widget e dalla variabile selezionata.",
     "tooltip.widget.expandNonScalarValues": "Mostra vettori e matrici distribuendone i valori in celle separate. Alternativo alla serie storica.",
     "tooltip.widget.fontSize": "Dimensione del testo visualizzato dal widget, in pixel.",
+    "tooltip.widget.ledOnColor": "Colore della lampada quando la variabile vale 1 o vero.",
     "tooltip.widget.inputSource": "Variabile di input controllata da questo widget. Una variabile può essere associata a un solo widget di input.",
     "tooltip.widget.numericDimensions": "Numero di righe e colonne del valore: 1 x 1 produce uno scalare, n x 1 un vettore, n x m una matrice.",
     "tooltip.widget.legendPosition": "Posizione della legenda del grafico, oppure nessuna legenda.",
@@ -1605,6 +1615,7 @@ window.STGraphXI18nBundles = {
     "error.rustEngineBreakpoint": "Il comando Rust sperimentale non gestisce ancora i breakpoint.",
     "error.rustEngineFailed": "Esecuzione con il motore Rust non riuscita: {message}",
     "error.rustEngineUnsupportedNode": "Il motore Rust non supporta ancora la variabile {name} di tipo {type}.",
+    "error.rustEngineSubmodelUnavailable": "Il sottomodello Rust {path} non è disponibile.",
     "error.functionNodeName": "Nome variabile non valido: coincide con il nome di una funzione disponibile.",
     "error.invalidJson": "Formato JSON non valido.",
     "error.invalidNodeName": "Nome variabile non valido: usa solo lettere, numeri e underscore, senza iniziare con un numero.",
@@ -1656,14 +1667,16 @@ window.STGraphXI18nBundles = {
     "widget.xyCursorCoordinates": "X: {x} · Y: {y}",
     "mathSource.new": "New model from source…",
     "mathSource.label": "Source (.stgx)",
-    "mathSource.load": "Import file…",
+    "mathSource.load": "Import",
+    "mathSource.insertTemplate": "Template",
+    "mathSource.insertModel": "Model",
     "mathSource.save": "Save source…",
-    "mathSource.create": "Create in a new tab",
+    "mathSource.create": "Create",
     "mathSource.saved": "Source exported.",
     "mathSource.saveFailed": "Unable to export source.",
     "mathSource.created": "Model created from source; save the new model as JSON.",
     "mathSource.valid": "Valid source. Ready to create the model.",
-    "mathSource.goToError": "Go to error",
+    "mathSource.goToError": "Error",
     "mathSource.hint": "Tab / Shift+Tab: indent / outdent. Ctrl+Space: completions and help. Ctrl+Enter: create the model. Right-click: cut, copy, paste. One expression defines a variable; two expressions separated by ; define initial and next state. Optional qualifiers: parameter, input, output, global. Functions: function f(x) = expression. Custom units: @unitDefinition. Comments: # or //. Enclose multiline expressions in parentheses. Source preserves times, units, integrator and random seed; it excludes presentation, ranges, scenarios and execution controls. Submodels, draft nodes and file or property access are not supported yet.",
     "mathSource.error.location": "Line {line}, column {column} — {name}\n{message} {detail}",
     "mathSource.error.brackets": "Mismatched brackets.",
@@ -1871,6 +1884,7 @@ window.STGraphXI18nBundles = {
     "menu.run.strictDefinitions": "Strict definitions",
     "menu.run.stopOnRuntimeError": "Stop on first error",
     "menu.run.checkRanges": "Check declared ranges",
+    "menu.run.checkUnits": "Check measurement units",
     "menu.run.timedToggle": "Timed",
     "menu.run.playToggle": "Playmode",
     "menu.run.watch": "Watch / breakpoint",
@@ -2026,7 +2040,6 @@ window.STGraphXI18nBundles = {
     "viewOptions.canvas": "Canvas",
     "viewOptions.interface": "Interface and values",
     "viewOptions.language": "Interface language",
-    "viewOptions.unitChecks": "Check measurement units",
     "viewOptions.title": "View options",
 
     // Expression editor
@@ -2442,6 +2455,7 @@ window.STGraphXI18nBundles = {
     "widget.fontSize": "Font",
     "widget.fillArea": "Area",
     "widget.ledInvalid": "Non-boolean value",
+    "widget.ledOnColor": "On color",
     "widget.ledSourceLabel": "Variable",
     "widget.ledState.off": "Off",
     "widget.ledState.on": "On",
@@ -2777,8 +2791,8 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.view.findNode": "Opens an alphabetical node list and centers the selected node in the graph.",
     "tooltip.menu.view.gridStep": "Sets the spacing between grid lines.",
     "tooltip.menu.view.highlightNodeEdges": "Highlights incoming and outgoing edges of the selected node with different colors.",
-    "tooltip.menu.view.options": "Opens preferences for the grid, variable values, units, tooltips, and numeric formatting.",
-    "tooltip.view.unitChecks": "Reports incompatible measurement units and uses them to block strict definitions.",
+    "tooltip.menu.view.options": "Opens preferences for the grid, variable values, tooltips, and numeric formatting.",
+    "tooltip.menu.run.checkUnits": "Reports incompatible measurement units and uses them to block strict definitions.",
     "tooltip.menu.view.modelNotes": "Opens the Markdown notes associated with the model.",
     "tooltip.menu.tools.modelNotes": "Opens the Markdown notes associated with the model.",
     "tooltip.menu.tools.unitDefinitions": "Shows SI units and lets you define further units for the model.",
@@ -2786,6 +2800,7 @@ window.STGraphXI18nBundles = {
     "scenarios.apply": "Apply",
     "scenarios.cancel": "Cancel",
     "scenarios.duplicate": "Duplicate",
+    "scenarios.description": "Description",
     "scenarios.edit": "Edit",
     "scenarios.editorTitle": "Scenario",
     "scenarios.empty": "There are no saved scenarios yet.",
@@ -2859,7 +2874,7 @@ window.STGraphXI18nBundles = {
     "configHelp.widget.select.title": "Selector widget",
     "configHelp.widget.select.body": "The selector assigns an input variable one of the values in the **options** list. Choose the variable and edit the options freely.\n\nUse it for discrete parameters, scenarios, or behavior modes.",
     "configHelp.widget.led.title": "LED widget",
-    "configHelp.widget.led.body": "The LED displays the Boolean state of the selected variable. You can define optional labels for off and on states and customize its presentation.\n\nIt is an output widget: it observes the value but does not modify it.",
+    "configHelp.widget.led.body": "The LED displays the Boolean state of the selected variable. You can define optional labels for off and on states and choose the color of the lit lamp.\n\nIt is an output widget: it observes the value but does not modify it.",
     "configHelp.widget.matrix.title": "Matrix widget",
     "configHelp.widget.matrix.body": "The matrix widget shows a matrix variable as a grid or surface. Choose the **variable**, cell size, indices, values, and color scale.\n\nIn surface view you can adjust texture, height, azimuth, and elevation; minimum and maximum fix the color scale when they are not automatic.",
     "configHelp.widget.table.title": "Table widget",
@@ -2911,6 +2926,11 @@ window.STGraphXI18nBundles = {
     "tooltip.property.key": "Name of the descriptive property.",
     "tooltip.property.value": "Text value associated with the property.",
     "tooltip.property.remove": "Deletes this property.",
+    "tooltip.mathSource.create": "Creates the model described by the source in a new tab.",
+    "tooltip.mathSource.goToError": "Moves the cursor to the first detected error.",
+    "tooltip.mathSource.insertModel": "Inserts the exported source of the active model at the cursor position.",
+    "tooltip.mathSource.insertTemplate": "Inserts a commented example with times, units, a function, input, and state.",
+    "tooltip.mathSource.load": "Imports a STGraphX source from a .stgx or text file.",
     "tooltip.text.width": "Width of the text item on the canvas, in pixels.",
     "tooltip.text.height": "Height of the text item on the canvas, in pixels.",
     "tooltip.text.fillColor": "Color or transparency of the text item background.",
@@ -2957,6 +2977,7 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.customTitle": "Title displayed by the widget. If empty, it is generated from the widget type and selected variable.",
     "tooltip.widget.expandNonScalarValues": "Shows vectors and matrices in separate cells. Alternative to history series.",
     "tooltip.widget.fontSize": "Size of the text displayed by the widget, in pixels.",
+    "tooltip.widget.ledOnColor": "Color of the lamp when the variable is 1 or true.",
     "tooltip.widget.inputSource": "Input variable controlled by this widget. A variable can be associated with one input widget only.",
     "tooltip.widget.numericDimensions": "Number of rows and columns: 1 x 1 produces a scalar, n x 1 a vector, n x m a matrix.",
     "tooltip.widget.legendPosition": "Chart legend position, or no legend.",
@@ -3231,6 +3252,7 @@ window.STGraphXI18nBundles = {
     "error.rustEngineBreakpoint": "The experimental Rust command does not support breakpoints yet.",
     "error.rustEngineFailed": "Rust engine execution failed: {message}",
     "error.rustEngineUnsupportedNode": "The Rust engine does not support variable {name} of type {type} yet.",
+    "error.rustEngineSubmodelUnavailable": "Rust submodel {path} is unavailable.",
     "error.functionNodeName": "Invalid variable name: it matches an available function name.",
     "error.invalidJson": "Invalid JSON format.",
     "error.invalidNodeName": "Invalid variable name: use letters, digits and underscore, and do not start with a digit.",
@@ -10057,7 +10079,10 @@ window.STGraphXI18nBundles = {
       if (!context || !String(expression || "").trim()) return {};
       try {
         const expressionAst = semantics.parseExpressionAst(expression);
-        const targetUnit = context.declarations.get(node.name) || context.units.get(node.name) || unitAnalysis.unknown();
+        // An inferred unit describes dependencies, not the output convention
+        // requested for this node. Using it as a target would discard scale:
+        // for example kW*h / h would incorrectly remain 1 W.
+        const targetUnit = context.declarations.get(node.name) || unitAnalysis.unknown();
         return {
           hooks: unitAnalysis.createEvaluationHooks({
             expressionAst,
@@ -10096,6 +10121,7 @@ window.STGraphXI18nBundles = {
             y: Number.isFinite(Number(n.y)) ? Number(n.y) : 200,
             width: clamp(Number(n.width) || 120, 40, 500),
             height: clamp(Number(n.height) || 70, 30, 500),
+            unit: String(n.unit ?? ""),
             range: {
               min: Number.isFinite(Number(n?.range?.min)) ? Number(n.range.min) : null,
               max: Number.isFinite(Number(n?.range?.max)) ? Number(n.range.max) : null,
@@ -10170,6 +10196,14 @@ window.STGraphXI18nBundles = {
         localFunctions: Array.isArray(data?.localFunctions)
           ? data.localFunctions.map((definition) => sanitizeLocalFunctionDefinition(definition))
           : [],
+        unitDefinitions: Array.isArray(data?.unitDefinitions)
+          ? data.unitDefinitions.map((definition) => ({
+            symbol: String(definition?.symbol ?? ""),
+            expression: String(definition?.expression ?? ""),
+            singular: String(definition?.singular ?? ""),
+            plural: String(definition?.plural ?? ""),
+          }))
+          : [],
         debug: {
           watches: Array.isArray(data?.debug?.watches) ? data.debug.watches.map((name) => String(name ?? "")) : [],
           breakpointEnabled: Boolean(data?.debug?.breakpointEnabled),
@@ -10190,6 +10224,7 @@ window.STGraphXI18nBundles = {
           strictDefinitions: execCfg.strictDefinitions,
           stopOnRuntimeError: execCfg.stopOnRuntimeError,
           checkRanges: execCfg.checkRanges,
+          timeUnit: String(data?.execution?.timeUnit ?? "s"),
           randomSeed: execCfg.randomSeed,
           randomState: execCfg.randomSeed,
           currentTime: null,
@@ -11449,10 +11484,15 @@ window.STGraphXI18nBundles = {
           beforeEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore });
         }
         const result = core.evaluateModelAtTimeRecursive(targetModel, timeValue, effectiveEnv, optionsForCore);
+        let postEvaluation = null;
         if (typeof afterEvaluate === "function") {
-          afterEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore, result });
+          postEvaluation = afterEvaluate({ session: this, model: targetModel, timeValue, env: effectiveEnv, options: optionsForCore, result });
         }
-        return result;
+        // UI-level validators may add warnings without changing the semantic
+        // outcome of the step. Preserve them for the execution controller.
+        return postEvaluation && typeof postEvaluation === "object"
+          ? { ...result, ...postEvaluation }
+          : result;
       },
     };
 
@@ -11735,6 +11775,8 @@ window.STGraphXI18nBundles = {
           reason: stepResult.firstErrorMessage || evalReasonText?.(stepResult.firstErrorReason),
           time: formatNumberValue?.(Number(nextTime)),
         });
+      } else if (stepResult.rangeViolation) {
+        setStatusKey?.("warning.rangeViolation", stepResult.rangeViolation);
       } else if (completed) {
         setStatusKey?.("status.evalDone", {
           count: stepResult.successCount,
@@ -11818,6 +11860,7 @@ window.STGraphXI18nBundles = {
         let firstErrorReason = null;
         let firstErrorMessage = "";
         let firstErrorTime = null;
+        let firstRangeViolation = null;
         let lastTime = timeValues[timeValues.length - 1];
         let breakpointHit = false;
         let breakpointHitResult = null;
@@ -11829,6 +11872,9 @@ window.STGraphXI18nBundles = {
             session.promotePending();
           }
           const stepResult = session.evaluateAtTime(timeValue, evaluationEnv());
+          if (!firstRangeViolation && stepResult.rangeViolation) {
+            firstRangeViolation = stepResult.rangeViolation;
+          }
           successCount = stepResult.successCount;
           totalErrorCount += stepResult.errorCount;
           if (!firstErrorNode && stepResult.firstErrorNode) {
@@ -11880,6 +11926,8 @@ window.STGraphXI18nBundles = {
             reason: firstErrorMessage || evalReasonText?.(firstErrorReason),
             time: formatNumberValue?.(Number(firstErrorTime)),
           });
+        } else if (firstRangeViolation) {
+          setStatusKey?.("warning.rangeViolation", firstRangeViolation);
         } else {
           setStatusKey?.("status.evalDoneTime", {
             count: successCount,
@@ -12923,6 +12971,9 @@ window.STGraphXI18nBundles = {
   if (typeof require === "function" && !global.STGraphXReadDataCore) {
     require("./read-data-core.js");
   }
+  if (typeof require === "function" && !global.STGraphXUnitAnalysisCore) {
+    global.STGraphXUnitAnalysisCore = require("./unit-analysis-core.js");
+  }
   const NODE_RUNTIME_FILES = [
     "i18n-inline.js",
     "graph-functions.js",
@@ -13315,6 +13366,7 @@ window.STGraphXI18nBundles = {
       this._core = runtimeCoreApi.createRuntimeCore({
         t: this.t.bind(this),
         semantics: semanticsApi,
+        unitAnalysis: global.STGraphXUnitAnalysisCore,
         normalizeExecutionConfig: this._shared.normalizeExecutionConfig,
         deserializeNodeType: this._shared.deserializeNodeType,
         normalizeNodeDescriptionProperty: this._shared.normalizeNodeDescriptionProperty,
@@ -14472,6 +14524,37 @@ window.STGraphXI18nBundles = {
       }
     }
     return { ok: false, value: false };
+  }
+
+  const DEFAULT_LED_ON_COLOR = "#42b772";
+
+  function normalizeLedOnColor(value) {
+    const color = String(value ?? "").trim();
+    return /^#[0-9a-f]{6}$/iu.test(color) ? color.toLowerCase() : DEFAULT_LED_ON_COLOR;
+  }
+
+  function ledOnColorChannels(color) {
+    const normalized = normalizeLedOnColor(color);
+    return [
+      Number.parseInt(normalized.slice(1, 3), 16),
+      Number.parseInt(normalized.slice(3, 5), 16),
+      Number.parseInt(normalized.slice(5, 7), 16),
+    ];
+  }
+
+  function mixLedOnColor(color, target, amount) {
+    const channels = ledOnColorChannels(color);
+    const mixed = channels.map((channel, index) => Math.round(channel + ((target[index] - channel) * amount)));
+    return `rgb(${mixed.join(", ")})`;
+  }
+
+  function applyLedOnColor(led, color) {
+    const normalized = normalizeLedOnColor(color);
+    led.style.setProperty("--led-on-highlight", mixLedOnColor(normalized, [255, 255, 255], 0.82));
+    led.style.setProperty("--led-on-color", mixLedOnColor(normalized, [255, 255, 255], 0.22));
+    led.style.setProperty("--led-on-border", mixLedOnColor(normalized, [0, 0, 0], 0.24));
+    led.style.setProperty("--led-on-shadow", mixLedOnColor(normalized, [0, 0, 0], 0.44));
+    led.style.setProperty("--led-on-glow", `rgba(${ledOnColorChannels(normalized).join(", ")}, 0.48)`);
   }
 
   function textWidgetMappedLabel(widget, rawValue) {
@@ -15747,9 +15830,9 @@ window.STGraphXI18nBundles = {
             box-shadow: inset 0 1px 3px rgba(0,0,0,0.12);
           }
           .led.on {
-            border-color: #6da46f;
-            background: radial-gradient(circle at 35% 35%, #f5fff2 0%, #73d86a 38%, #3f9d3d 100%);
-            box-shadow: 0 0 16px rgba(90, 192, 88, 0.45), inset 0 1px 4px rgba(255,255,255,0.35);
+            border-color: var(--led-on-border, #6da46f);
+            background: radial-gradient(circle at 35% 35%, var(--led-on-highlight, #f5fff2) 0%, var(--led-on-color, #73d86a) 38%, var(--led-on-shadow, #3f9d3d) 100%);
+            box-shadow: 0 0 16px var(--led-on-glow, rgba(90, 192, 88, 0.45)), inset 0 1px 4px rgba(255,255,255,0.35);
           }
           .led.off {
             border-color: #b7c4d0;
@@ -17720,6 +17803,9 @@ window.STGraphXI18nBundles = {
           if (coerced.ok) {
             led.classList.toggle("on", coerced.value);
             led.classList.toggle("off", !coerced.value);
+            if (coerced.value) {
+              applyLedOnColor(led, widget.onColor);
+            }
             overlayText = widgetBinaryStateLabel(widget, coerced.value, this.t.bind(this));
           } else {
             led.classList.add("invalid");

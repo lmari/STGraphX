@@ -10633,6 +10633,7 @@ function exportGraphData() {
       initialValue: w.type === "button" ? Boolean(w.initialValue ?? w.value) : undefined,
       falseLabel: String(w.falseLabel ?? ""),
       trueLabel: String(w.trueLabel ?? ""),
+      onColor: w.type === "led" ? String(w.onColor ?? "#42b772") : undefined,
       options: Array.isArray(w.options)
         ? w.options.map((option) => ({
           label: String(option?.label ?? ""),
@@ -10939,6 +10940,7 @@ function applyGraphData(data) {
           : undefined,
         falseLabel: String(w.falseLabel ?? ""),
         trueLabel: String(w.trueLabel ?? ""),
+        onColor: w.type === "led" ? String(w.onColor ?? "#42b772") : undefined,
         options: Array.isArray(w.options)
           ? w.options.map((option) => ({
             label: String(option?.label ?? ""),
@@ -14136,6 +14138,7 @@ function importGraphData(data) {
           : undefined,
         falseLabel: String(w.falseLabel ?? ""),
         trueLabel: String(w.trueLabel ?? ""),
+        onColor: w.type === "led" ? String(w.onColor ?? "#42b772") : undefined,
         options: Array.isArray(w.options)
           ? w.options.map((option) => ({
             label: String(option?.label ?? ""),
@@ -15829,10 +15832,23 @@ function rustEngineNumericExpression(value, path = "input") {
   throw new Error(`Rust engine requires a finite numeric value at ${path}`);
 }
 
-function buildRustEngineModelDocument() {
+async function buildRustEngineModelDocument() {
   applyWidgetDrivenNodeValues();
   const modelDocument = exportGraphData();
-  const supportedTypes = new Set(["parameter", "algebraic", "state"]);
+  const readDataCache = {};
+  Object.entries(graph.__readDataCache || {}).forEach(([path, workbook]) => {
+    const sheets = {};
+    Object.entries(workbook?.sheets || {}).forEach(([sheetName, sheet]) => {
+      const cells = {};
+      Object.entries(sheet?.cells || {}).forEach(([address, value]) => {
+        if (typeof value === "number" && Number.isFinite(value)) cells[address] = value;
+      });
+      sheets[sheetName] = cells;
+    });
+    readDataCache[path] = sheets;
+  });
+  modelDocument.readDataCache = readDataCache;
+  const supportedTypes = new Set(["parameter", "algebraic", "state", "submodel"]);
   const unsupportedNode = modelDocument.nodes.find((node) => !supportedTypes.has(String(node?.type ?? "")));
   if (unsupportedNode) {
     throw new Error(t("error.rustEngineUnsupportedNode", {
@@ -15852,6 +15868,36 @@ function buildRustEngineModelDocument() {
       `node ${runtimeNode.name}`,
     );
   });
+  const submodelDocuments = {};
+  const collectSubmodels = (document, stack = new Set()) => {
+    (document?.nodes || []).forEach((node) => {
+      if (String(node?.type ?? "") !== "submodel") return;
+      const modelPath = normalizeSubmodelPath(node.modelPath);
+      if (!modelPath || stack.has(modelPath) || submodelDocuments[modelPath]) return;
+      const source = submodelSourceCache.get(modelPath);
+      if (!source) {
+        throw new Error(t("error.rustEngineSubmodelUnavailable", { path: modelPath }));
+      }
+      let child;
+      try {
+        child = JSON.parse(source);
+      } catch (_error) {
+        throw new Error(t("error.rustEngineSubmodelUnavailable", { path: modelPath }));
+      }
+      submodelDocuments[modelPath] = child;
+      const nextStack = new Set(stack);
+      nextStack.add(modelPath);
+      collectSubmodels(child, nextStack);
+    });
+  };
+  if (modelDocument.nodes.some((node) => String(node?.type ?? "") === "submodel")) {
+    const ready = await ensureSubmodelTemplatesReady({ allowPrompt: true });
+    if (!ready) {
+      throw new Error(t("error.rustEngineSubmodelUnavailable", { path: "" }));
+    }
+    collectSubmodels(modelDocument);
+    modelDocument.submodels = submodelDocuments;
+  }
   return modelDocument;
 }
 
@@ -15896,7 +15942,7 @@ async function executeModelWithRustEngine() {
   setStatusKey("status.rustEngineLoading");
   try {
     await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
-    const modelDocument = buildRustEngineModelDocument();
+    const modelDocument = await buildRustEngineModelDocument();
     await rustEngineAdapter.load();
     const startedAt = performance.now();
     const result = await rustEngineAdapter.executeModel(modelDocument);

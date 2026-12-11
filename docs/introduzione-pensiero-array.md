@@ -4,35 +4,19 @@ Molti modelli non descrivono un solo valore alla volta. Possono riguardare le
 temperature in molte celle di una griglia, le caratteristiche di una
 popolazione di agenti, le osservazioni di una serie di dati o le grandezze
 misurate in piu' punti dello spazio. In questi casi e' utile pensare non a un
-numero isolato, ma a un *array*: una raccolta ordinata di valori su cui si puo'
-calcolare nel suo insieme.
+numero isolato, ma a un *array*: una raccolta ordinata di valori su cui si può calcolare nel suo insieme.
 
-STGraphX usa gli array come valori ordinari delle espressioni. Un nodo puo'
+`STGraphX` usa gli array come valori ordinari delle espressioni. Un nodo puo'
 quindi contenere uno scalare, un vettore o una matrice; le funzioni e gli
 operatori lavorano, quando ha senso, elemento per elemento. Questo permette di
 scrivere modelli compatti e di avvicinare la struttura dell'espressione alla
 struttura del fenomeno rappresentato.
 
-## Scalare, vettore, matrice
+## Scalari, vettori, matrici
 
-Uno *scalare* e' un singolo valore:
+Uno _scalare_ è un singolo valore, come `123`; un _vettore_ è una successione di valori, come `[10, 20, 30]`; una *matrice* è una successione di vettori in righe e colonne, come `[[1, 2, 3], [4, 5, 6]]`.
 
-```text
-12
-```
 
-Un *vettore* e' una sequenza ordinata di valori:
-
-```text
-[10, 20, 30]
-```
-
-Una *matrice* e' una raccolta organizzata in righe e colonne:
-
-```text
-[[1, 2, 3],
- [4, 5, 6]]
-```
 
 La funzione `size()` rende esplicita la forma di un valore:
 
@@ -50,37 +34,10 @@ griglia, oppure una tabella di osservazioni?
 
 ## Calcolare elemento per elemento
 
-Le operazioni aritmetiche applicate a un array vengono normalmente eseguite su
-ogni suo elemento. Per esempio:
+Le operazioni aritmetiche applicate a un array vengono normalmente eseguite su ogni suo elemento. Per esempio, `[10, 20, 30]*1.1` produce `[11, 22, 33]`. Lo stesso vale per molte funzioni matematiche. Per esempio, `sqrt([1, 4, 9, 16])` produce `[1, 2, 3, 4]`.  
+Se le forme sono compatibili, due array possono essere combinati elemento per elemento, come nel caso `[2, 4, 6] + [1, 3, 5]`, che produce `[3, 7, 11]`.
 
-```text
-[10, 20, 30] * 1.1
-```
-
-restituisce:
-
-```text
-[11, 22, 33]
-```
-
-Lo stesso vale per molte funzioni matematiche:
-
-```text
-sqrt([1, 4, 9, 16])
-```
-
-restituisce `[1, 2, 3, 4]`. Se le forme sono compatibili, anche due array
-possono essere combinati elemento per elemento:
-
-```text
-[2, 4, 6] + [1, 3, 5]
-```
-
-restituisce `[3, 7, 11]`.
-
-Questa proprieta' e' spesso preferibile a una serie di nodi ripetuti. Se un
-modello deve aumentare del 5% il prezzo di cento prodotti, un solo nodo con
-`prezzi * 1.05` esprime direttamente la regola per tutti i prodotti.
+Questa proprietà è spesso preferibile a una serie di nodi ripetuti. Se un modello deve aumentare del 5% il prezzo di cento prodotti, un solo nodo con `prezzi * 1.05` esprime direttamente la regola per tutti i prodotti.
 
 Quando si combinano due array, occorre controllare che descrivano insiemi di
 elementi corrispondenti. Sommare due vettori della stessa lunghezza ha un
@@ -152,67 +109,17 @@ intermedio o riorganizzare la matrice.
 
 ## Costruire array con `array()`
 
-La funzione `array()` costruisce vettori e matrici calcolando un'espressione
-per ogni posizione. La forma generale e':
+La funzione `array()` costruisce vettori e matrici calcolando un'espressione per ogni posizione. La forma generale è `array(n0[, n1, ...], espressione)`, in cui ogni argomento numerico prima dell'ultimo stabilisce la dimensione di un asse dell'array. Per esempio, `array(2,3,0)` produce la matrice `[[0, 0, 0], [0, 0, 0]]` a `2` righe e `3` colonne, i cui elementi sono tutti `0`.  
+Quando usate all'interno della funzione `array`, le variabili di sistema `$0` e `$1` sono gli indici correnti degli assi, a partire da zero. Per esempio, `array(5, $0)` produce il vettore `[0, 1, 2, 3, 4]`, e `array(2, 3, $0+$1)` produce la matrice `[[0, 1, 2], [1, 2, 3]]`.
 
-```text
-array(n0[, n1, ...], espressione)
-```
-
-Ogni argomento numerico prima dell'ultimo definisce la dimensione di un asse.
-Le variabili di sistema `$0`, `$1`, e cosi' via sono gli indici correnti degli
-assi, sempre a partire da zero.
-
-```text
-array(5, $0)
-```
-
-produce il vettore:
-
-```text
-[0, 1, 2, 3, 4]
-```
-
-Per costruire una matrice di tre righe e quattro colonne:
-
-```text
-array(3, 4, $0 + $1)
-```
-
-Il primo indice, `$0`, identifica la riga; il secondo, `$1`, la colonna. Il
-risultato e':
-
-```text
-[[0, 1, 2, 3],
- [1, 2, 3, 4],
- [2, 3, 4, 5]]
-```
-
-Se si desidera un intervallo di coordinate diverso da `0, 1, ...`, lo si puo'
-esprimere direttamente nella formula. Per esempio:
-
-```text
-array(5, ($0 - 2)^2)
-```
-
-produce `[4, 1, 0, 1, 4]`. Un'altra strategia, utile quando le coordinate sono
-gia' disponibili nel modello, e' costruire prima un vettore e usarne gli
-elementi:
+Se si desidera un intervallo di coordinate diverso da `0, 1, ...`, lo si può esprimere direttamente nella formula. Per esempio, `array(5, ($0 - 2)^2)` produce `[4, 1, 0, 1, 4]`.  
+Un'altra strategia, utile quando le coordinate sono
+gia' disponibili nel modello, è di costruire un vettore e di usarne poi gli elementi:
 
 ```text
 x = range(-2, 3)
 array(size(x), x[$0]^2)
 ```
-
-In molti casi e' ancora piu' semplice sfruttare il calcolo vettoriale:
-
-```text
-x ^ 2
-```
-
-Le tre forme sono equivalenti nel risultato, ma la scelta migliore dipende da
-cio' che il lettore del modello deve capire: una griglia di indici, coordinate
-gia' definite oppure una trasformazione diretta di un vettore.
 
 ## Matrici con colonne nominate
 

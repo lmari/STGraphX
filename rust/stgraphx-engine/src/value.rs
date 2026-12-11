@@ -92,6 +92,7 @@ impl Tensor {
 /// Numeric value produced by the execution engine.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
+    Null,
     Scalar(f64),
     Tensor(Tensor),
 }
@@ -116,12 +117,21 @@ impl Value {
         Self::Scalar(value)
     }
 
+    pub fn null() -> Self {
+        Self::Null
+    }
+
+    pub(crate) fn is_null(&self) -> bool {
+        matches!(self, Self::Null)
+    }
+
     pub fn tensor(shape: Vec<usize>, elements: Vec<f64>) -> Result<Self, String> {
         Tensor::new(shape, elements).map(Self::Tensor)
     }
 
     pub fn as_scalar(&self) -> Option<f64> {
         match self {
+            Self::Null => None,
             Self::Scalar(value) => Some(*value),
             Self::Tensor(_) => None,
         }
@@ -129,6 +139,7 @@ impl Value {
 
     pub fn as_tensor(&self) -> Option<&Tensor> {
         match self {
+            Self::Null => None,
             Self::Scalar(_) => None,
             Self::Tensor(tensor) => Some(tensor),
         }
@@ -136,6 +147,7 @@ impl Value {
 
     pub fn is_finite(&self) -> bool {
         match self {
+            Self::Null => true,
             Self::Scalar(value) => value.is_finite(),
             Self::Tensor(tensor) => tensor.elements.iter().all(|value| value.is_finite()),
         }
@@ -143,6 +155,7 @@ impl Value {
 
     pub(crate) fn truthy(&self) -> Result<bool, String> {
         match self {
+            Self::Null => Err("null cannot be used as a condition".to_string()),
             Self::Scalar(value) => Ok(*value != 0.0),
             Self::Tensor(_) => Err("a tensor cannot be used as one scalar condition".to_string()),
         }
@@ -154,6 +167,7 @@ impl Value {
         }
 
         match &elements[0] {
+            Self::Null => Err("array elements must be numeric".to_string()),
             Self::Scalar(_) => {
                 let mut data = Vec::with_capacity(elements.len());
                 for element in elements {
@@ -194,9 +208,14 @@ impl Value {
 
     pub(crate) fn unary(&self, operation: impl Fn(f64) -> f64) -> Self {
         match self {
+            Self::Null => Self::Null,
             Self::Scalar(value) => Self::Scalar(operation(*value)),
             Self::Tensor(tensor) => Self::Tensor(tensor.map(operation)),
         }
+    }
+
+    pub(crate) fn scale(&self, factor: f64) -> Self {
+        self.unary(|value| value * factor)
     }
 
     pub(crate) fn binary(
@@ -205,6 +224,9 @@ impl Value {
         operation: impl Fn(f64, f64) -> f64 + Copy,
     ) -> Result<Self, String> {
         match (self, other) {
+            (Self::Null, _) | (_, Self::Null) => {
+                Err("null cannot be used in a numeric operation".to_string())
+            }
             (Self::Scalar(left), Self::Scalar(right)) => Ok(Self::Scalar(operation(*left, *right))),
             (Self::Tensor(left), Self::Tensor(right)) => {
                 left.zip_map(right, operation).map(Self::Tensor)
@@ -220,6 +242,7 @@ impl Value {
 
     pub(crate) fn euler_integrate(&self, derivative: &Self, dt: f64) -> Result<Self, String> {
         match (self, derivative) {
+            (Self::Null, _) | (_, Self::Null) => Err("state values must be numeric".to_string()),
             (Self::Scalar(current), Self::Scalar(delta)) => Ok(Self::Scalar(current + delta * dt)),
             (Self::Tensor(current), Self::Tensor(delta)) => current
                 .zip_map(delta, |value, derivative| value + derivative * dt)
@@ -237,6 +260,11 @@ impl Value {
         dt: f64,
     ) -> Result<Self, String> {
         match (self, k1, k2, k3, k4) {
+            (Self::Null, _, _, _, _)
+            | (_, Self::Null, _, _, _)
+            | (_, _, Self::Null, _, _)
+            | (_, _, _, Self::Null, _)
+            | (_, _, _, _, Self::Null) => Err("state values must be numeric".to_string()),
             (
                 Self::Scalar(current),
                 Self::Scalar(k1),
@@ -288,6 +316,7 @@ impl Value {
 
         let branch_elements = |value: &Self| -> Result<Vec<f64>, String> {
             match value {
+                Self::Null => Err("null cannot be selected element-wise".to_string()),
                 Self::Scalar(scalar) => Ok(vec![*scalar; condition.elements.len()]),
                 Self::Tensor(tensor) if tensor.shape == condition.shape => {
                     Ok(tensor.elements.clone())
@@ -352,41 +381,45 @@ impl Tensor {
         let mut selections = Vec::with_capacity(self.rank());
         let mut output_shape = Vec::with_capacity(self.rank());
         for axis in 0..self.rank() {
-            let selection = match accessors.get(axis) {
-                Some(TensorAccessor::Index(value)) => match value {
-                    Value::Scalar(index) => AxisSelection::One(normalize_index(
-                        *index,
-                        self.shape[axis],
-                        axis,
-                        self.rank(),
-                    )?),
-                    Value::Tensor(indices) if indices.rank() == 1 => {
-                        let selected = indices
-                            .elements()
-                            .iter()
-                            .map(|index| {
-                                normalize_index(*index, self.shape[axis], axis, self.rank())
-                            })
-                            .collect::<Result<Vec<_>, _>>()?;
+            let selection =
+                match accessors.get(axis) {
+                    Some(TensorAccessor::Index(value)) => match value {
+                        Value::Null => {
+                            return Err("array index must be an integer or a vector of integers"
+                                .to_string())
+                        }
+                        Value::Scalar(index) => AxisSelection::One(normalize_index(
+                            *index,
+                            self.shape[axis],
+                            axis,
+                            self.rank(),
+                        )?),
+                        Value::Tensor(indices) if indices.rank() == 1 => {
+                            let selected = indices
+                                .elements()
+                                .iter()
+                                .map(|index| {
+                                    normalize_index(*index, self.shape[axis], axis, self.rank())
+                                })
+                                .collect::<Result<Vec<_>, _>>()?;
+                            output_shape.push(selected.len());
+                            AxisSelection::Many(selected)
+                        }
+                        Value::Tensor(_) => {
+                            return Err("array index must be an integer or a vector of integers"
+                                .to_string())
+                        }
+                    },
+                    Some(TensorAccessor::Slice { start, end, step }) => {
+                        let selected = slice_indices(self.shape[axis], *start, *end, *step)?;
                         output_shape.push(selected.len());
                         AxisSelection::Many(selected)
                     }
-                    Value::Tensor(_) => {
-                        return Err(
-                            "array index must be an integer or a vector of integers".to_string()
-                        )
+                    None => {
+                        output_shape.push(self.shape[axis]);
+                        AxisSelection::Many((0..self.shape[axis]).collect())
                     }
-                },
-                Some(TensorAccessor::Slice { start, end, step }) => {
-                    let selected = slice_indices(self.shape[axis], *start, *end, *step)?;
-                    output_shape.push(selected.len());
-                    AxisSelection::Many(selected)
-                }
-                None => {
-                    output_shape.push(self.shape[axis]);
-                    AxisSelection::Many((0..self.shape[axis]).collect())
-                }
-            };
+                };
             selections.push(selection);
         }
 
@@ -531,6 +564,7 @@ impl fmt::Display for Tensor {
 impl fmt::Display for Value {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Null => formatter.write_str("null"),
             Self::Scalar(value) => write!(formatter, "{value}"),
             Self::Tensor(tensor) => fmt::Display::fmt(tensor, formatter),
         }

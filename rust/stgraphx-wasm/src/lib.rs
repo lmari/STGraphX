@@ -25,6 +25,7 @@ fn tensor_axis_json(tensor: &Tensor, dimension: usize, element_index: &mut usize
 
 fn value_json(value: &Value) -> JsonValue {
     match value {
+        Value::Null => JsonValue::Null,
         Value::Scalar(number) => json!(number),
         Value::Tensor(tensor) => {
             let mut element_index = 0;
@@ -132,6 +133,23 @@ mod tests {
         assert_eq!(payload["snapshots"][0]["time"], 3.0);
         assert_eq!(payload["snapshots"][2]["time"], 7.0);
         assert_eq!(payload["snapshots"][2]["values"]["timeValue"], 7.0);
+    }
+
+    #[test]
+    fn serializes_nullable_conditional_results_for_javascript() {
+        let source = r#"{
+            "version": 1,
+            "execution": {"t0": 0, "dt": 1, "t1": 1},
+            "nodes": [
+                {"id": 1, "name": "result", "type": "algebraic", "valueExpression": "if(time<1,42,null)"}
+            ],
+            "edges": []
+        }"#;
+        let result = execute_model(source).expect("model should execute");
+        let payload: JsonValue = serde_json::from_str(&result).expect("result should be JSON");
+
+        assert_eq!(payload["snapshots"][0]["values"]["result"], 42.0);
+        assert!(payload["snapshots"][1]["values"]["result"].is_null());
     }
 
     #[test]

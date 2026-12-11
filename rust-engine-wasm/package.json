@@ -13,9 +13,11 @@
   },
   "files": [
     "stgraphx_wasm_bg.wasm",
-    "stgraphx_wasm.js"
+    "stgraphx_wasm.js",
+    "stgraphx_wasm.d.ts"
   ],
   "main": "stgraphx_wasm.js",
+  "types": "stgraphx_wasm.d.ts",
   "sideEffects": [
     "./snippets/*"
   ]

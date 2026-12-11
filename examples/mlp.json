@@ -16,15 +16,15 @@
     }
   ],
   "view": {
-    "zoom": 1,
+    "zoom": 0.7,
     "showGrid": true,
     "highlightNodeEdges": true,
     "showNodeValues": true,
     "checkUnits": true,
     "gridSize": 20,
     "tooltipDelayMs": 300,
-    "scrollLeft": 180,
-    "scrollTop": 202
+    "scrollLeft": 111,
+    "scrollTop": 38
   },
   "debug": {
     "watches": [],
@@ -35,11 +35,11 @@
   "modelProperties": [],
   "unitDefinitions": [],
   "scenarios": [],
-  "nodeCounter": 39,
-  "edgeCounter": 88,
-  "widgetCounter": 9,
-  "textItemCounter": 4,
-  "presentationGroupCounter": 6,
+  "nodeCounter": 40,
+  "edgeCounter": 89,
+  "widgetCounter": 10,
+  "textItemCounter": 5,
+  "presentationGroupCounter": 7,
   "presentationGroups": [],
   "dashboard": null,
   "execution": {

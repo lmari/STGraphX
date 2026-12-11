@@ -34,7 +34,7 @@ async function main() {
         nodeCount: 2,
         snapshots: [
           { time: 0, values: { scalar: 1, vector: [1, 2] } },
-          { time: 1, values: { scalar: 2, vector: [2, 4] } },
+          { time: 1, values: { scalar: 2, vector: [2, 4], nullable: null } },
         ],
       });
     },
@@ -56,6 +56,7 @@ async function main() {
   assert.strictEqual(receivedModel.version, 1);
   assert.strictEqual(receivedModel.execution.randomSeed, 987654321);
   assert.strictEqual(result.snapshots[1].values.vector[1], 4);
+  assert.strictEqual(result.snapshots[1].values.nullable, null);
 
   const explicitlySeeded = { version: 1, execution: { randomSeed: -1 }, nodes: [] };
   await adapter.executeModel(explicitlySeeded);

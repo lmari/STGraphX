@@ -7,10 +7,12 @@ use std::collections::{BTreeSet, HashMap};
 
 use crate::functions;
 use crate::random::RandomGenerator;
+use crate::unit::Unit;
 use crate::value::{Tensor, TensorAccessor, Value};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Expression {
+    Null,
     Number(f64),
     Identifier(String),
     Array(Vec<Expression>),
@@ -18,6 +20,11 @@ pub(crate) enum Expression {
     Call {
         name: String,
         arguments: Vec<Expression>,
+    },
+    ReadData {
+        path: String,
+        sheet: String,
+        coordinates: Vec<Expression>,
     },
     Access {
         target: Box<Expression>,
@@ -80,6 +87,157 @@ pub(crate) enum BinaryOperator {
 }
 
 impl Expression {
+    pub(crate) fn validate_units(
+        &self,
+        units: &HashMap<String, Unit>,
+        time_unit: &Unit,
+    ) -> Result<(), String> {
+        match self {
+            Self::Array(items)
+            | Self::Call {
+                arguments: items, ..
+            } => {
+                for item in items {
+                    item.validate_units(units, time_unit)?;
+                }
+                if let Self::Array(items) = self {
+                    validate_compatible_units(items, units, time_unit, "array elements")?;
+                }
+                Ok(())
+            }
+            Self::Integral(argument) | Self::Unary { argument, .. } => {
+                argument.validate_units(units, time_unit)
+            }
+            Self::Access { target, accessors } => {
+                target.validate_units(units, time_unit)?;
+                for accessor in accessors {
+                    for expression in accessor.expressions() {
+                        expression.validate_units(units, time_unit)?;
+                    }
+                }
+                Ok(())
+            }
+            Self::Binary {
+                operator,
+                left,
+                right,
+            } => {
+                left.validate_units(units, time_unit)?;
+                right.validate_units(units, time_unit)?;
+                if matches!(
+                    operator,
+                    BinaryOperator::Add
+                        | BinaryOperator::Subtract
+                        | BinaryOperator::Less
+                        | BinaryOperator::Greater
+                        | BinaryOperator::LessOrEqual
+                        | BinaryOperator::GreaterOrEqual
+                        | BinaryOperator::Equal
+                        | BinaryOperator::NotEqual
+                ) {
+                    let left_unit = left.unit(units, time_unit);
+                    let right_unit = right.unit(units, time_unit);
+                    if !left_unit.compatible_with(&right_unit)
+                        && !left_unit.is_dimensionless()
+                        && !right_unit.is_dimensionless()
+                    {
+                        return Err("incompatible units".to_string());
+                    }
+                }
+                Ok(())
+            }
+            Self::Pipeline { left, right } => {
+                left.validate_units(units, time_unit)?;
+                right.validate_units(units, time_unit)
+            }
+            Self::ReadData { coordinates, .. } => coordinates
+                .iter()
+                .try_for_each(|item| item.validate_units(units, time_unit)),
+            Self::Null | Self::Number(_) | Self::Identifier(_) => Ok(()),
+        }
+    }
+
+    pub(crate) fn unit(&self, units: &HashMap<String, Unit>, time_unit: &Unit) -> Unit {
+        match self {
+            Self::Null | Self::Number(_) => Unit::dimensionless(),
+            Self::Identifier(name) => match name.as_str() {
+                "time" | "t0" | "t1" | "dt" => time_unit.clone(),
+                _ => units.get(name).cloned().unwrap_or_else(Unit::dimensionless),
+            },
+            Self::Array(items) => items
+                .iter()
+                .map(|item| item.unit(units, time_unit))
+                .find(|unit| !unit.is_dimensionless())
+                .unwrap_or_else(Unit::dimensionless),
+            Self::Integral(argument) => units.get("this").cloned().unwrap_or_else(|| {
+                argument
+                    .unit(units, time_unit)
+                    .multiply(time_unit)
+                    .coherent()
+            }),
+            Self::Access { target, .. }
+            | Self::Unary {
+                argument: target, ..
+            } => target.unit(units, time_unit),
+            Self::Call { name, arguments } => {
+                if name == "if" {
+                    return conditional_unit(arguments, units, time_unit);
+                }
+                if matches!(name.as_str(), "piecewise" | "spline") {
+                    return arguments
+                        .get(1)
+                        .map(|argument| argument.unit(units, time_unit))
+                        .unwrap_or_else(Unit::dimensionless);
+                }
+                let first = arguments
+                    .first()
+                    .map(|item| item.unit(units, time_unit))
+                    .unwrap_or_else(Unit::dimensionless);
+                match name.as_str() {
+                    "sqrt" => first.sqrt().unwrap_or_else(Unit::dimensionless).coherent(),
+                    "abs" | "ceil" | "floor" | "round" | "trunc" | "pos" | "sum" | "average"
+                    | "mean" | "median" | "mode" | "stdev" | "min" | "max" | "first" | "last"
+                    | "integral" | "row" | "col" | "setRow" | "setCol" | "appendRow"
+                    | "removeRow" | "removeAt" | "resize" | "sort" | "choice" | "shuffle" => first,
+                    "set" | "union" | "intersection" => first,
+                    _ => Unit::dimensionless(),
+                }
+            }
+            Self::ReadData { .. } => Unit::dimensionless(),
+            Self::Binary {
+                operator,
+                left,
+                right,
+            } => {
+                let exponent = right.as_scalar_exponent();
+                let left = left.unit(units, time_unit);
+                let right = right.unit(units, time_unit);
+                match operator {
+                    BinaryOperator::Add | BinaryOperator::Subtract => {
+                        if left.is_dimensionless() {
+                            right
+                        } else {
+                            left
+                        }
+                    }
+                    BinaryOperator::Multiply => left.multiply(&right).coherent(),
+                    BinaryOperator::Divide => left.divide(&right).coherent(),
+                    BinaryOperator::Power => exponent
+                        .map(|exponent| left.pow(exponent).coherent())
+                        .unwrap_or_else(Unit::dimensionless),
+                    _ => Unit::dimensionless(),
+                }
+            }
+            Self::Pipeline { right, .. } => right.unit(units, time_unit),
+        }
+    }
+
+    fn as_scalar_exponent(&self) -> Option<i32> {
+        match self {
+            Self::Number(value) if value.is_finite() && value.fract() == 0.0 => Some(*value as i32),
+            _ => None,
+        }
+    }
     pub(crate) fn references(&self) -> BTreeSet<String> {
         let mut references = BTreeSet::new();
         self.collect_references(&mut references);
@@ -88,7 +246,7 @@ impl Expression {
 
     fn collect_references(&self, references: &mut BTreeSet<String>) {
         match self {
-            Self::Number(_) => {}
+            Self::Null | Self::Number(_) => {}
             Self::Identifier(name) => {
                 references.insert(name.clone());
             }
@@ -109,6 +267,11 @@ impl Expression {
                     body_references.remove(&format!("$i{index}"));
                 }
                 references.extend(body_references);
+            }
+            Self::ReadData { coordinates, .. } => {
+                for coordinate in coordinates {
+                    coordinate.collect_references(references);
+                }
             }
             Self::Call { name, arguments }
                 if matches!(name.as_str(), "map" | "filter") && arguments.len() >= 2 =>
@@ -167,6 +330,9 @@ impl Expression {
                     argument.collect_calls(calls);
                 }
             }
+            Self::ReadData { coordinates, .. } => coordinates
+                .iter()
+                .for_each(|item| item.collect_calls(calls)),
             Self::Array(elements) => {
                 for element in elements {
                     element.collect_calls(calls);
@@ -189,7 +355,7 @@ impl Expression {
                 left.collect_calls(calls);
                 right.collect_calls(calls);
             }
-            Self::Number(_) | Self::Identifier(_) => {}
+            Self::Null | Self::Number(_) | Self::Identifier(_) => {}
         }
     }
 
@@ -198,13 +364,14 @@ impl Expression {
             Self::Integral(_) => true,
             Self::Array(elements) => elements.iter().any(Self::uses_integral),
             Self::Call { arguments, .. } => arguments.iter().any(Self::uses_integral),
+            Self::ReadData { coordinates, .. } => coordinates.iter().any(Self::uses_integral),
             Self::Access { target, accessors } => {
                 target.uses_integral() || accessors.iter().any(Accessor::uses_integral)
             }
             Self::Unary { argument, .. } => argument.uses_integral(),
             Self::Binary { left, right, .. } => left.uses_integral() || right.uses_integral(),
             Self::Pipeline { left, right } => left.uses_integral() || right.uses_integral(),
-            Self::Number(_) | Self::Identifier(_) => false,
+            Self::Null | Self::Number(_) | Self::Identifier(_) => false,
         }
     }
 
@@ -224,6 +391,9 @@ impl Expression {
             Self::Call { arguments, .. } => arguments
                 .iter()
                 .any(|argument| argument.uses_identifier(expected)),
+            Self::ReadData { coordinates, .. } => coordinates
+                .iter()
+                .any(|item| item.uses_identifier(expected)),
             Self::Access { target, accessors } => {
                 target.uses_identifier(expected)
                     || accessors
@@ -239,7 +409,7 @@ impl Expression {
             Self::Pipeline { left, right } => {
                 left.uses_identifier(expected) || right.uses_identifier(expected)
             }
-            Self::Number(_) => false,
+            Self::Null | Self::Number(_) => false,
         }
     }
 
@@ -257,6 +427,9 @@ impl Expression {
             Self::Call { arguments, .. } => arguments
                 .iter()
                 .any(Self::references_current_pipeline_placeholder),
+            Self::ReadData { coordinates, .. } => coordinates
+                .iter()
+                .any(Self::references_current_pipeline_placeholder),
             Self::Access { target, accessors } => {
                 target.references_current_pipeline_placeholder()
                     || accessors
@@ -269,7 +442,7 @@ impl Expression {
                     || right.references_current_pipeline_placeholder()
             }
             Self::Pipeline { left, .. } => left.references_current_pipeline_placeholder(),
-            Self::Number(_) => false,
+            Self::Null | Self::Number(_) => false,
         }
     }
 
@@ -278,7 +451,7 @@ impl Expression {
             Self::Identifier(name) if name == "_" && !placeholder_available => {
                 Err("'_' is only available in a pipeline right-hand expression".to_string())
             }
-            Self::Number(_) | Self::Identifier(_) => Ok(()),
+            Self::Null | Self::Number(_) | Self::Identifier(_) => Ok(()),
             Self::Array(elements) => elements.iter().try_for_each(|element| {
                 element.validate_pipeline_placeholders(placeholder_available)
             }),
@@ -288,6 +461,9 @@ impl Expression {
             Self::Call { arguments, .. } => arguments.iter().try_for_each(|argument| {
                 argument.validate_pipeline_placeholders(placeholder_available)
             }),
+            Self::ReadData { coordinates, .. } => coordinates
+                .iter()
+                .try_for_each(|item| item.validate_pipeline_placeholders(placeholder_available)),
             Self::Access { target, accessors } => {
                 target.validate_pipeline_placeholders(placeholder_available)?;
                 accessors
@@ -313,6 +489,7 @@ impl Expression {
 
     pub(crate) fn evaluate(&self, context: &EvaluationContext<'_>) -> Result<Value, String> {
         match self {
+            Self::Null => Ok(Value::null()),
             Self::Number(value) => Ok(Value::scalar(*value)),
             Self::Identifier(name) => match name.as_str() {
                 "time" => Ok(Value::scalar(context.time)),
@@ -331,9 +508,25 @@ impl Expression {
                     .ok_or_else(|| format!("'{name}' has no computed value")),
             },
             Self::Array(elements) => {
+                let target_unit = elements
+                    .iter()
+                    .map(|element| element.unit(context.units, context.time_unit))
+                    .find(|unit| !unit.is_dimensionless())
+                    .unwrap_or_else(Unit::dimensionless);
                 let values = elements
                     .iter()
-                    .map(|element| element.evaluate(context))
+                    .map(|element| {
+                        let unit = element.unit(context.units, context.time_unit);
+                        if !unit.compatible_with(&target_unit)
+                            && !unit.is_dimensionless()
+                            && !target_unit.is_dimensionless()
+                        {
+                            return Err("array elements have incompatible units".to_string());
+                        }
+                        element
+                            .evaluate(context)
+                            .map(|value| value.scale(unit.scale / target_unit.scale))
+                    })
                     .collect::<Result<Vec<_>, _>>()?;
                 Value::from_array_elements(values)
             }
@@ -344,8 +537,25 @@ impl Expression {
                 let current = context.self_value.ok_or_else(|| {
                     "'integral' requires the current value of a state node".to_string()
                 })?;
-                current.euler_integrate(&argument.evaluate(context)?, context.dt)
+                let derivative_unit = argument.unit(context.units, context.time_unit);
+                let current_unit = context
+                    .units
+                    .get("this")
+                    .cloned()
+                    .unwrap_or_else(Unit::dimensionless);
+                let derivative = argument.evaluate(context)?;
+                current.euler_integrate(
+                    &derivative.scale(
+                        derivative_unit.scale * context.time_unit.scale / current_unit.scale,
+                    ),
+                    context.dt,
+                )
             }
+            Self::ReadData {
+                path,
+                sheet,
+                coordinates,
+            } => evaluate_read_data(path, sheet, coordinates, context),
             Self::Call { name, arguments } => {
                 if name == "if" {
                     return evaluate_conditional(arguments, context);
@@ -365,7 +575,7 @@ impl Expression {
                 if name == "indicesWhere" {
                     return evaluate_indices_where(arguments, context);
                 }
-                let values = arguments
+                let mut values = arguments
                     .iter()
                     .map(|argument| argument.evaluate(context))
                     .collect::<Result<Vec<_>, _>>()?;
@@ -403,7 +613,30 @@ impl Expression {
                         local_functions: context.local_functions,
                         local_function_stack: &stack,
                         random: context.random,
+                        units: context.units,
+                        time_unit: context.time_unit,
+                        read_data_cache: context.read_data_cache,
                     });
+                }
+                if matches!(name.as_str(), "min" | "max") && values.len() > 1 {
+                    let units = arguments
+                        .iter()
+                        .map(|argument| argument.unit(context.units, context.time_unit))
+                        .collect::<Vec<_>>();
+                    let target = units
+                        .iter()
+                        .find(|unit| !unit.is_dimensionless())
+                        .unwrap_or(&units[0])
+                        .clone();
+                    for (value, unit) in values.iter_mut().zip(units) {
+                        if !unit.compatible_with(&target)
+                            && !unit.is_dimensionless()
+                            && !target.is_dimensionless()
+                        {
+                            return Err(format!("{name} arguments have incompatible units"));
+                        }
+                        *value = value.scale(unit.scale / target.scale);
+                    }
                 }
                 functions::evaluate(name, &values, context.random)
             }
@@ -428,32 +661,67 @@ impl Expression {
                 left,
                 right,
             } => {
+                let left_unit = left.unit(context.units, context.time_unit);
+                let right_unit = right.unit(context.units, context.time_unit);
                 let left = left.evaluate(context)?;
                 let right = right.evaluate(context)?;
                 match operator {
-                    BinaryOperator::Add => left.binary(&right, |left, right| left + right),
-                    BinaryOperator::Subtract => left.binary(&right, |left, right| left - right),
-                    BinaryOperator::Multiply => left.binary(&right, |left, right| left * right),
-                    BinaryOperator::Divide => left.binary(&right, |left, right| left / right),
+                    BinaryOperator::Add | BinaryOperator::Subtract => {
+                        if !left_unit.compatible_with(&right_unit)
+                            && !left_unit.is_dimensionless()
+                            && !right_unit.is_dimensionless()
+                        {
+                            return Err("cannot add or subtract incompatible units".to_string());
+                        }
+                        let target = if left_unit.is_dimensionless() {
+                            &right_unit
+                        } else {
+                            &left_unit
+                        };
+                        let left = left.scale(left_unit.scale / target.scale);
+                        let right = right.scale(right_unit.scale / target.scale);
+                        left.binary(
+                            &right,
+                            if *operator == BinaryOperator::Add {
+                                |a, b| a + b
+                            } else {
+                                |a, b| a - b
+                            },
+                        )
+                    }
+                    BinaryOperator::Multiply => left
+                        .binary(&right, |a, b| a * b)
+                        .map(|value| value.scale(left_unit.scale * right_unit.scale)),
+                    BinaryOperator::Divide => left
+                        .binary(&right, |a, b| a / b)
+                        .map(|value| value.scale(left_unit.scale / right_unit.scale)),
                     BinaryOperator::Remainder => left.binary(&right, euclidean_remainder),
-                    BinaryOperator::Power => left.binary(&right, |left, right| left.powf(right)),
+                    BinaryOperator::Power => left
+                        .binary(&right, |left, right| left.powf(right))
+                        .map(|value| {
+                            right
+                                .as_scalar()
+                                .filter(|power| power.fract() == 0.0)
+                                .map(|power| value.scale(left_unit.scale.powf(power)))
+                                .unwrap_or(value)
+                        }),
                     BinaryOperator::Less => {
-                        left.binary(&right, |left, right| bool_number(left < right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a < b)
                     }
                     BinaryOperator::Greater => {
-                        left.binary(&right, |left, right| bool_number(left > right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a > b)
                     }
                     BinaryOperator::LessOrEqual => {
-                        left.binary(&right, |left, right| bool_number(left <= right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a <= b)
                     }
                     BinaryOperator::GreaterOrEqual => {
-                        left.binary(&right, |left, right| bool_number(left >= right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a >= b)
                     }
                     BinaryOperator::Equal => {
-                        left.binary(&right, |left, right| bool_number(left == right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a == b)
                     }
                     BinaryOperator::NotEqual => {
-                        left.binary(&right, |left, right| bool_number(left != right))
+                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a != b)
                     }
                     BinaryOperator::LogicalAnd => {
                         left.binary(&right, |left, right| if left != 0.0 { right } else { left })
@@ -471,6 +739,50 @@ impl Expression {
             }
         }
     }
+}
+
+fn validate_compatible_units(
+    expressions: &[Expression],
+    units: &HashMap<String, Unit>,
+    time_unit: &Unit,
+    label: &str,
+) -> Result<(), String> {
+    let known = expressions
+        .iter()
+        .map(|expression| expression.unit(units, time_unit))
+        .find(|unit| !unit.is_dimensionless());
+    if let Some(expected) = known {
+        if expressions.iter().any(|expression| {
+            let unit = expression.unit(units, time_unit);
+            !unit.is_dimensionless() && !unit.compatible_with(&expected)
+        }) {
+            return Err(format!("{label} have incompatible units"));
+        }
+    }
+    Ok(())
+}
+
+fn compare_with_units(
+    left: &Value,
+    right: &Value,
+    left_unit: &Unit,
+    right_unit: &Unit,
+    compare: impl Fn(f64, f64) -> bool + Copy,
+) -> Result<Value, String> {
+    if !left_unit.compatible_with(right_unit)
+        && !left_unit.is_dimensionless()
+        && !right_unit.is_dimensionless()
+    {
+        return Err("cannot compare incompatible units".to_string());
+    }
+    let target = if left_unit.is_dimensionless() {
+        right_unit
+    } else {
+        left_unit
+    };
+    let left = left.scale(left_unit.scale / target.scale);
+    let right = right.scale(right_unit.scale / target.scale);
+    left.binary(&right, |a, b| bool_number(compare(a, b)))
 }
 
 impl Accessor {
@@ -562,27 +874,52 @@ fn evaluate_conditional(
         );
     }
 
+    let target_unit = conditional_unit(arguments, context.units, context.time_unit);
     fn evaluate_from(
         arguments: &[Expression],
         index: usize,
         context: &EvaluationContext<'_>,
+        target_unit: &Unit,
     ) -> Result<Value, String> {
         if index == arguments.len() - 1 {
-            return arguments[index].evaluate(context);
+            let unit = arguments[index].unit(context.units, context.time_unit);
+            return arguments[index]
+                .evaluate(context)
+                .map(|value| value.scale(unit.scale / target_unit.scale));
         }
         let condition = arguments[index].evaluate(context)?;
         if condition.as_tensor().is_none() {
             if condition.truthy()? {
-                return arguments[index + 1].evaluate(context);
+                let unit = arguments[index + 1].unit(context.units, context.time_unit);
+                return arguments[index + 1]
+                    .evaluate(context)
+                    .map(|value| value.scale(unit.scale / target_unit.scale));
             }
-            return evaluate_from(arguments, index + 2, context);
+            return evaluate_from(arguments, index + 2, context, target_unit);
         }
-        let when_true = arguments[index + 1].evaluate(context)?;
-        let when_false = evaluate_from(arguments, index + 2, context)?;
+        let true_unit = arguments[index + 1].unit(context.units, context.time_unit);
+        let when_true = arguments[index + 1]
+            .evaluate(context)?
+            .scale(true_unit.scale / target_unit.scale);
+        let when_false = evaluate_from(arguments, index + 2, context, target_unit)?;
         Value::select(&condition, &when_true, &when_false)
     }
 
-    evaluate_from(arguments, 0, context)
+    evaluate_from(arguments, 0, context, &target_unit)
+}
+
+fn conditional_unit(
+    arguments: &[Expression],
+    units: &HashMap<String, Unit>,
+    time_unit: &Unit,
+) -> Unit {
+    arguments
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .map(|expression| expression.unit(units, time_unit))
+        .find(|unit| !unit.is_dimensionless())
+        .unwrap_or_else(Unit::dimensionless)
 }
 
 const MAX_GENERATED_ARRAY_ELEMENTS: usize = 100_000;
@@ -642,6 +979,9 @@ fn evaluate_generated_array(
                 local_functions: context.local_functions,
                 local_function_stack: context.local_function_stack,
                 random: context.random,
+                units: context.units,
+                time_unit: context.time_unit,
+                read_data_cache: context.read_data_cache,
             });
         }
 
@@ -681,6 +1021,9 @@ fn evaluate_with_locals(
         local_functions: context.local_functions,
         local_function_stack: context.local_function_stack,
         random: context.random,
+        units: context.units,
+        time_unit: context.time_unit,
+        read_data_cache: context.read_data_cache,
     })
 }
 
@@ -888,11 +1231,66 @@ pub(crate) struct EvaluationContext<'a> {
     pub(crate) local_functions: &'a HashMap<String, LocalFunction>,
     pub(crate) local_function_stack: &'a [String],
     pub(crate) random: Option<&'a RandomGenerator>,
+    pub(crate) units: &'a HashMap<String, Unit>,
+    pub(crate) time_unit: &'a Unit,
+    pub(crate) read_data_cache: &'a HashMap<String, HashMap<String, HashMap<String, f64>>>,
+}
+
+fn evaluate_read_data(
+    path: &str,
+    sheet: &str,
+    coordinates: &[Expression],
+    context: &EvaluationContext<'_>,
+) -> Result<Value, String> {
+    let sheet = context
+        .read_data_cache
+        .get(path)
+        .and_then(|workbook| workbook.get(sheet))
+        .ok_or_else(|| format!("readData file or worksheet is unavailable: {path}"))?;
+    let values = coordinates
+        .iter()
+        .map(|item| {
+            item.evaluate(context)?
+                .as_scalar()
+                .filter(|value| value.is_finite() && *value > 0.0 && value.fract() == 0.0)
+                .map(|value| value as usize)
+                .ok_or_else(|| "readData coordinates must be positive integers".to_string())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let (r1, c1, r2, c2) = if values.len() == 2 {
+        (values[0], values[1], values[0], values[1])
+    } else {
+        (values[0], values[1], values[2], values[3])
+    };
+    if r2 < r1 || c2 < c1 {
+        return Err("readData range end must not precede its start".to_string());
+    }
+    let cell = |row, column| {
+        sheet
+            .get(&format!("{row}:{column}"))
+            .copied()
+            .ok_or_else(|| format!("readData numeric cell is unavailable at [{row}, {column}]"))
+    };
+    if r1 == r2 && c1 == c2 {
+        return Ok(Value::scalar(cell(r1, c1)?));
+    }
+    let mut data = Vec::new();
+    for row in r1..=r2 {
+        for column in c1..=c2 {
+            data.push(cell(row, column)?);
+        }
+    }
+    if r1 == r2 || c1 == c2 {
+        Value::tensor(vec![data.len()], data)
+    } else {
+        Value::tensor(vec![r2 - r1 + 1, c2 - c1 + 1], data)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 enum TokenKind {
     Number(f64),
+    String(String),
     Identifier(String),
     Plus,
     Minus,
@@ -976,6 +1374,19 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
             continue;
         }
         let kind = match current {
+            '"' => {
+                index += 1;
+                let start = index;
+                while index < bytes.len() && bytes[index] != b'"' {
+                    index += 1;
+                }
+                if index == bytes.len() {
+                    return Err(format!("unterminated string at position {position}"));
+                }
+                let value = source[start..index].to_string();
+                index += 1;
+                TokenKind::String(value)
+            }
             '+' => {
                 index += 1;
                 TokenKind::Plus
@@ -1407,6 +1818,9 @@ impl Parser {
                     if name == "false" {
                         return Ok(Expression::Number(0.0));
                     }
+                    if name == "null" {
+                        return Ok(Expression::Null);
+                    }
                     return Ok(Expression::Identifier(name));
                 }
                 let mut arguments = Vec::new();
@@ -1427,8 +1841,25 @@ impl Parser {
                         arguments.pop().expect("one integral argument was checked"),
                     )));
                 }
+                if name == "readData" {
+                    if arguments.len() != 4 && arguments.len() != 6 {
+                        return Err("readData expects 4 or 6 arguments".to_string());
+                    }
+                    let Expression::Identifier(path) = arguments.remove(0) else {
+                        return Err("readData expects a string literal path".to_string());
+                    };
+                    let Expression::Identifier(sheet) = arguments.remove(0) else {
+                        return Err("readData expects a string literal sheet name".to_string());
+                    };
+                    return Ok(Expression::ReadData {
+                        path,
+                        sheet,
+                        coordinates: arguments,
+                    });
+                }
                 Ok(Expression::Call { name, arguments })
             }
+            TokenKind::String(value) => Ok(Expression::Identifier(value)),
             TokenKind::LeftBracket => {
                 if self.consume(&TokenKind::RightBracket) {
                     return Ok(Expression::Array(Vec::new()));
@@ -1476,6 +1907,9 @@ mod tests {
                 local_functions: &local_functions,
                 local_function_stack: &[],
                 random: None,
+                units: crate::unit::empty_units(),
+                time_unit: crate::unit::dimensionless_ref(),
+                read_data_cache: &HashMap::new(),
             })
             .expect("expression should evaluate")
             .as_scalar()
@@ -1517,6 +1951,9 @@ mod tests {
             local_functions: &local_functions,
             local_function_stack: &[],
             random: None,
+            units: crate::unit::empty_units(),
+            time_unit: crate::unit::dimensionless_ref(),
+            read_data_cache: &HashMap::new(),
         };
         let evaluate_value = |source: &str| {
             parse(source)
@@ -1611,6 +2048,9 @@ mod tests {
                     local_functions: &local_functions,
                     local_function_stack: &[],
                     random: None,
+                    units: crate::unit::empty_units(),
+                    time_unit: crate::unit::dimensionless_ref(),
+                    read_data_cache: &HashMap::new(),
                 })
                 .expect("array should evaluate")
         };
@@ -1638,6 +2078,9 @@ mod tests {
                 local_functions: &local_functions,
                 local_function_stack: &[],
                 random: None,
+                units: crate::unit::empty_units(),
+                time_unit: crate::unit::dimensionless_ref(),
+                read_data_cache: &HashMap::new(),
             })
             .is_err());
     }
@@ -1661,6 +2104,9 @@ mod tests {
                 local_functions: &local_functions,
                 local_function_stack: &[],
                 random: None,
+                units: crate::unit::empty_units(),
+                time_unit: crate::unit::dimensionless_ref(),
+                read_data_cache: &HashMap::new(),
             })
             .expect("state expression should evaluate");
 
@@ -1687,6 +2133,9 @@ mod tests {
                 local_functions: &local_functions,
                 local_function_stack: &[],
                 random: None,
+                units: crate::unit::empty_units(),
+                time_unit: crate::unit::dimensionless_ref(),
+                read_data_cache: &HashMap::new(),
             })
             .expect_err("mismatched shapes should fail");
 
@@ -1706,6 +2155,9 @@ mod tests {
                 local_functions: &local_functions,
                 local_function_stack: &[],
                 random: None,
+                units: crate::unit::empty_units(),
+                time_unit: crate::unit::dimensionless_ref(),
+                read_data_cache: &HashMap::new(),
             })
             .expect("vector expression should evaluate");
         assert_eq!(

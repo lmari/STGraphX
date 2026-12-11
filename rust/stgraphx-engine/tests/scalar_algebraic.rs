@@ -25,6 +25,35 @@ fn compiles_and_evaluates_a_scalar_algebraic_model() {
 }
 
 #[test]
+fn evaluates_parameters_connected_to_other_parameters() {
+    let source = r#"{
+      "version":1,
+      "nodes":[
+        {"id":1,"name":"base","type":"parameter","valueExpression":"2"},
+        {"id":2,"name":"scaled","type":"parameter","valueExpression":"base*3"},
+        {"id":3,"name":"result","type":"algebraic","valueExpression":"scaled+1"}
+      ],
+      "edges":[{"id":1,"from":1,"to":2},{"id":2,"from":2,"to":3}]
+    }"#;
+    let evaluation = compile_json(source).unwrap().evaluate().unwrap();
+    assert_eq!(evaluation.scalar("scaled"), Some(6.0));
+    assert_eq!(evaluation.scalar("result"), Some(7.0));
+}
+
+#[test]
+fn rejects_non_parameter_inputs_to_parameters() {
+    let source = r#"{
+      "version":1,
+      "nodes":[
+        {"id":1,"name":"source","type":"algebraic","valueExpression":"2"},
+        {"id":2,"name":"target","type":"parameter","valueExpression":"source"}
+      ],
+      "edges":[{"id":1,"from":1,"to":2}]
+    }"#;
+    assert!(compile_json(source).is_err());
+}
+
+#[test]
 fn reports_a_reference_without_an_incoming_edge() {
     let source = r#"
     {

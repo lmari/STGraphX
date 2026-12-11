@@ -12,6 +12,7 @@ mod expression;
 mod functions;
 mod model;
 mod random;
+mod unit;
 mod value;
 
 pub use document::{
@@ -58,14 +59,41 @@ pub const fn engine_info() -> EngineInfo {
             "generated-arrays",
             "numeric-range",
             "seeded-random",
+            "random-collection-functions",
+            "uniform-distribution",
+            "exponential-distribution",
+            "bernoulli-distribution",
+            "binomial-distribution",
+            "poisson-distribution",
+            "gaussian-distribution",
+            "vector-set-functions",
             "array-set-at",
+            "array-remove-at",
             "tensor-append",
             "tensor-remove",
             "tensor-transpose",
+            "matrix-structure-functions",
+            "matrix-coordinate-functions",
+            "matrix-neighborhood-functions",
+            "coordinate-grid-functions",
+            "polynomial-regression",
+            "tensor-resize",
+            "frequency-tables",
+            "vector-sort",
+            "tensor-extremum-indices",
+            "statistical-reducers",
+            "vector-correlation",
+            "extended-math-functions",
+            "piecewise-signals",
+            "spline-signals",
             "array-iterations",
             "global-parameters",
             "model-local-functions",
             "rk4-pure-integral",
+            "hierarchical-submodels",
+            "unit-aware-arithmetic",
+            "numeric-read-data",
+            "nullable-conditional-results",
         ],
     }
 }
@@ -85,9 +113,36 @@ mod tests {
         assert!(info.capabilities.contains(&"generated-arrays"));
         assert!(info.capabilities.contains(&"numeric-range"));
         assert!(info.capabilities.contains(&"seeded-random"));
+        assert!(info.capabilities.contains(&"random-collection-functions"));
+        assert!(info.capabilities.contains(&"uniform-distribution"));
+        assert!(info.capabilities.contains(&"exponential-distribution"));
+        assert!(info.capabilities.contains(&"bernoulli-distribution"));
+        assert!(info.capabilities.contains(&"binomial-distribution"));
+        assert!(info.capabilities.contains(&"poisson-distribution"));
+        assert!(info.capabilities.contains(&"gaussian-distribution"));
+        assert!(info.capabilities.contains(&"vector-set-functions"));
         assert!(info.capabilities.contains(&"array-set-at"));
+        assert!(info.capabilities.contains(&"array-remove-at"));
         assert!(info.capabilities.contains(&"array-iterations"));
+        assert!(info.capabilities.contains(&"matrix-structure-functions"));
+        assert!(info.capabilities.contains(&"matrix-coordinate-functions"));
+        assert!(info.capabilities.contains(&"matrix-neighborhood-functions"));
+        assert!(info.capabilities.contains(&"coordinate-grid-functions"));
+        assert!(info.capabilities.contains(&"polynomial-regression"));
+        assert!(info.capabilities.contains(&"tensor-resize"));
+        assert!(info.capabilities.contains(&"frequency-tables"));
+        assert!(info.capabilities.contains(&"vector-sort"));
+        assert!(info.capabilities.contains(&"tensor-extremum-indices"));
+        assert!(info.capabilities.contains(&"statistical-reducers"));
+        assert!(info.capabilities.contains(&"vector-correlation"));
+        assert!(info.capabilities.contains(&"extended-math-functions"));
+        assert!(info.capabilities.contains(&"piecewise-signals"));
+        assert!(info.capabilities.contains(&"spline-signals"));
         assert!(info.capabilities.contains(&"expression-pipelines"));
         assert!(info.capabilities.contains(&"global-parameters"));
+        assert!(info.capabilities.contains(&"hierarchical-submodels"));
+        assert!(info.capabilities.contains(&"unit-aware-arithmetic"));
+        assert!(info.capabilities.contains(&"numeric-read-data"));
+        assert!(info.capabilities.contains(&"nullable-conditional-results"));
     }
 }

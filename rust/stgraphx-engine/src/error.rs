@@ -19,6 +19,11 @@ pub enum EngineError {
     InvalidLocalFunction { name: String, message: String },
     LocalFunctionCycle(Vec<String>),
     UnsupportedNodeType { node: String, node_type: String },
+    MissingSubmodel { node: String, path: String },
+    RecursiveSubmodel(Vec<String>),
+    InvalidSubmodelInput { node: String, input: String },
+    InvalidUnit(String),
+    UnitMismatch { node: String, message: String },
     EmptyExpression(String),
     EmptyInitialState(String),
     EmptyStateTransition(String),
@@ -74,6 +79,22 @@ impl fmt::Display for EngineError {
                     formatter,
                     "node '{node}' has unsupported type '{node_type}'"
                 )
+            }
+            Self::MissingSubmodel { node, path } => {
+                write!(formatter, "submodel node '{node}' cannot resolve '{path}'")
+            }
+            Self::RecursiveSubmodel(paths) => write!(
+                formatter,
+                "recursive submodel reference involving {}",
+                paths.join(" -> ")
+            ),
+            Self::InvalidSubmodelInput { node, input } => write!(
+                formatter,
+                "submodel node '{node}' binds unknown input '{input}'"
+            ),
+            Self::InvalidUnit(message) => write!(formatter, "invalid unit: {message}"),
+            Self::UnitMismatch { node, message } => {
+                write!(formatter, "unit mismatch in node '{node}': {message}")
             }
             Self::EmptyExpression(node) => {
                 write!(formatter, "node '{node}' has an empty expression")

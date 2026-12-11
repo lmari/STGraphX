@@ -18,13 +18,40 @@ assert.equal(info.apiVersion, 1);
 assert.ok(info.capabilities.includes("generated-arrays"));
 assert.ok(info.capabilities.includes("numeric-range"));
 assert.ok(info.capabilities.includes("seeded-random"));
+assert.ok(info.capabilities.includes("random-collection-functions"));
+assert.ok(info.capabilities.includes("uniform-distribution"));
+assert.ok(info.capabilities.includes("exponential-distribution"));
+assert.ok(info.capabilities.includes("bernoulli-distribution"));
+assert.ok(info.capabilities.includes("binomial-distribution"));
+assert.ok(info.capabilities.includes("poisson-distribution"));
+assert.ok(info.capabilities.includes("gaussian-distribution"));
+assert.ok(info.capabilities.includes("vector-set-functions"));
 assert.ok(info.capabilities.includes("array-set-at"));
+assert.ok(info.capabilities.includes("array-remove-at"));
 assert.ok(info.capabilities.includes("tensor-append"));
 assert.ok(info.capabilities.includes("tensor-remove"));
 assert.ok(info.capabilities.includes("tensor-transpose"));
 assert.ok(info.capabilities.includes("array-iterations"));
 assert.ok(info.capabilities.includes("global-parameters"));
 assert.ok(info.capabilities.includes("expression-pipelines"));
+assert.ok(info.capabilities.includes("hierarchical-submodels"));
+assert.ok(info.capabilities.includes("unit-aware-arithmetic"));
+assert.ok(info.capabilities.includes("numeric-read-data"));
+assert.ok(info.capabilities.includes("nullable-conditional-results"));
+assert.ok(info.capabilities.includes("matrix-structure-functions"));
+assert.ok(info.capabilities.includes("matrix-coordinate-functions"));
+assert.ok(info.capabilities.includes("matrix-neighborhood-functions"));
+assert.ok(info.capabilities.includes("coordinate-grid-functions"));
+assert.ok(info.capabilities.includes("polynomial-regression"));
+assert.ok(info.capabilities.includes("tensor-resize"));
+assert.ok(info.capabilities.includes("frequency-tables"));
+assert.ok(info.capabilities.includes("vector-sort"));
+assert.ok(info.capabilities.includes("tensor-extremum-indices"));
+assert.ok(info.capabilities.includes("statistical-reducers"));
+assert.ok(info.capabilities.includes("vector-correlation"));
+assert.ok(info.capabilities.includes("extended-math-functions"));
+assert.ok(info.capabilities.includes("piecewise-signals"));
+assert.ok(info.capabilities.includes("spline-signals"));
 
 const fixture = fs.readFileSync(
   new URL("../rust/stgraphx-engine/tests/fixtures/rk4-state.json", import.meta.url),
@@ -43,6 +70,49 @@ const timeOnlyResult = JSON.parse(executeModelJson(JSON.stringify({
 })));
 assert.equal(timeOnlyResult.snapshots.length, 11);
 assert.equal(timeOnlyResult.snapshots.at(-1).values.n1, 10);
+
+const nullableResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 1 },
+  nodes: [{ id: 1, name: "result", type: "algebraic", valueExpression: "if(time<1,42,null)" }],
+  edges: [],
+})));
+assert.equal(nullableResult.snapshots[0].values.result, 42);
+assert.equal(nullableResult.snapshots[1].values.result, null);
+
+const submodelResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 1, randomSeed: 0 },
+  nodes: [
+    { id: 1, name: "gain", type: "parameter", valueExpression: "3" },
+    { id: 2, name: "plant", type: "submodel", modelPath: "plant.json", inputBindings: { input: "gain" } },
+    { id: 3, name: "result", type: "algebraic", output: true, valueExpression: "plant.output+1" },
+  ],
+  edges: [],
+  submodels: {
+    "plant.json": {
+      version: 1,
+      nodes: [
+        { id: 1, name: "input", type: "parameter", input: true, valueExpression: "0" },
+        { id: 2, name: "output", type: "algebraic", output: true, valueExpression: "input*2" },
+      ],
+      edges: [],
+    },
+  },
+})));
+assert.equal(submodelResult.nodeCount, 2);
+assert.equal(submodelResult.snapshots.at(-1).values.result, 7);
+
+const unitResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  nodes: [
+    { id: 1, name: "metres", type: "parameter", valueExpression: "1", unit: "m" },
+    { id: 2, name: "centimetres", type: "parameter", valueExpression: "1", unit: "cm" },
+    { id: 3, name: "total", type: "algebraic", valueExpression: "metres+centimetres", unit: "m" },
+  ],
+  edges: [{ id: 1, from: 1, to: 3 }, { id: 2, from: 2, to: 3 }],
+})));
+assert.equal(unitResult.snapshots.at(-1).values.total, 1.01);
 
 const generatedArraysFixture = fs.readFileSync(
   new URL("../rust/stgraphx-engine/tests/fixtures/generated-arrays.json", import.meta.url),

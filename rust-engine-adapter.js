@@ -37,6 +37,9 @@
   }
 
   function validateNumericValue(value, path) {
+    if (value === null) {
+      return;
+    }
     if (typeof value === "number" && Number.isFinite(value)) {
       return;
     }

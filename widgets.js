@@ -190,6 +190,7 @@ function addLedWidget(at = null) {
     source: outputNames[0] || "",
     falseLabel: "",
     trueLabel: "",
+    onColor: "#42b772",
     rows: [],
     columns: [],
     xyPairs: [],
@@ -639,6 +640,7 @@ function sanitizeLedWidgetOptions(widget) {
   }
   widget.falseLabel = String(widget.falseLabel ?? "").trim();
   widget.trueLabel = String(widget.trueLabel ?? "").trim();
+  widget.onColor = normalizeLedOnColor(widget.onColor);
 }
 
 function sanitizeWidgetXYPairs(widget) {
@@ -2395,6 +2397,41 @@ function coerceLedState(value) {
   return { ok: false, value: false };
 }
 
+const DEFAULT_LED_ON_COLOR = "#42b772";
+
+function normalizeLedOnColor(value) {
+  const color = String(value ?? "").trim();
+  return /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : DEFAULT_LED_ON_COLOR;
+}
+
+function ledOnColorChannels(color) {
+  const normalized = normalizeLedOnColor(color);
+  return [
+    Number.parseInt(normalized.slice(1, 3), 16),
+    Number.parseInt(normalized.slice(3, 5), 16),
+    Number.parseInt(normalized.slice(5, 7), 16),
+  ];
+}
+
+function mixLedOnColor(color, target, amount) {
+  const channels = ledOnColorChannels(color);
+  const mixed = channels.map((channel, index) => Math.round(channel + ((target[index] - channel) * amount)));
+  return `rgb(${mixed.join(", ")})`;
+}
+
+function ledOnColorRgba(color, alpha) {
+  return `rgba(${ledOnColorChannels(color).join(", ")}, ${alpha})`;
+}
+
+function applyLedOnColor(lamp, color) {
+  const normalized = normalizeLedOnColor(color);
+  lamp.style.setProperty("--led-on-highlight", mixLedOnColor(normalized, [255, 255, 255], 0.82));
+  lamp.style.setProperty("--led-on-color", mixLedOnColor(normalized, [255, 255, 255], 0.22));
+  lamp.style.setProperty("--led-on-border", mixLedOnColor(normalized, [0, 0, 0], 0.24));
+  lamp.style.setProperty("--led-on-shadow", mixLedOnColor(normalized, [0, 0, 0], 0.44));
+  lamp.style.setProperty("--led-on-glow", ledOnColorRgba(normalized, 0.48));
+}
+
 function renderLedWidgetBody(body, widget, nodeMap = buildNodeNameMap()) {
   body.innerHTML = "";
   const sourceNode = nodeMap.get(widget.source) || null;
@@ -2427,6 +2464,9 @@ function renderLedWidgetBody(body, widget, nodeMap = buildNodeNameMap()) {
     if (coerced.ok) {
       lamp.classList.toggle("is-on", coerced.value);
       lamp.classList.toggle("is-off", !coerced.value);
+      if (coerced.value) {
+        applyLedOnColor(lamp, widget.onColor);
+      }
       overlayText = widgetBinaryStateLabel(widget, coerced.value, "");
     } else {
       lamp.classList.add("is-invalid");
@@ -4767,6 +4807,7 @@ function refreshWidgetConfigPanel(widget) {
     "widget.sliderMax": "tooltip.widget.sliderMax",
     "widget.binaryFalseLabel": "tooltip.widget.binaryFalseLabel",
     "widget.binaryTrueLabel": "tooltip.widget.binaryTrueLabel",
+    "widget.ledOnColor": "tooltip.widget.ledOnColor",
     "widget.matrixViewMode": "tooltip.widget.matrixViewMode",
     "widget.matrixCellSize": "tooltip.widget.matrixCellSize",
     "widget.matrixColorSchemeLabel": "tooltip.widget.matrixColorScheme",
@@ -5722,7 +5763,18 @@ function refreshWidgetConfigPanel(widget) {
     setConfigTooltip(sourceLabel, "tooltip.widget.outputSource");
     setConfigTooltip(sourceSelect, "tooltip.widget.outputSource");
 
-    const labelsSection = createWidgetSection(true);
+    const onColorInput = document.createElement("input");
+    onColorInput.type = "color";
+    onColorInput.value = widget.onColor;
+    onColorInput.addEventListener("change", () => {
+      runAction(() => {
+        widget.onColor = onColorInput.value;
+        sanitizeLedWidgetOptions(widget);
+      });
+      onColorInput.value = widget.onColor;
+    });
+    ledSection.appendChild(createCompactField("widget.ledOnColor", onColorInput));
+
     const labelsRow = document.createElement("div");
     labelsRow.className = "row2-exec";
     const falseLabelInput = document.createElement("input");
@@ -5749,7 +5801,7 @@ function refreshWidgetConfigPanel(widget) {
     });
     labelsRow.appendChild(createCompactField("widget.binaryFalseLabel", falseLabelInput));
     labelsRow.appendChild(createCompactField("widget.binaryTrueLabel", trueLabelInput));
-    labelsSection.appendChild(labelsRow);
+    ledSection.appendChild(labelsRow);
     return;
   }
 

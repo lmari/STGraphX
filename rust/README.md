@@ -42,73 +42,48 @@ dedicato.
 Il codice Tauri esistente in `../src-tauri` è una shell desktop distinta e non
 fa parte del motore.
 
-## Sottoinsieme eseguibile
+## Limiti e Costrutti Non Ancora Supportati
 
-Sono supportati:
+Il motore Rust copre una parte ampia della semantica numerica e temporale di
+STGraphX, incluse unità di misura, sottomodelli, stati tensoriali, RK4,
+funzioni locali, funzioni casuali con seme e le distribuzioni disponibili nel
+motore JavaScript. Rimane però sperimentale: prima di usarlo per un modello
+nuovo, verificare che non richieda una delle capacità seguenti.
 
-- documenti JSON STGraphX con `version: 1`;
-- nodi `parameter` con espressioni numeriche costanti;
-- nodi `algebraic` scalari;
-- nodi `state` scalari con `initialState` e `stateTransition`;
-- valori numerici scalari, vettoriali, matriciali e tensoriali rettangolari;
-- letterali come `[1,2]` e `[[1,2],[3,4]]`;
-- aritmetica elemento per elemento, con diffusione di uno scalare su un tensore;
-- confronti e operatori logici, anche elemento per elemento;
-- operatore di pipeline `|>` con segnaposto lessicale `_`, valutato una sola
-  volta a ogni passaggio;
-- espressioni condizionali `if(...)` scalari o tensoriali;
-- prime funzioni matematiche vettorializzate, tra cui `abs`, `sqrt`,
-  `log(x[, base])`, `min`, `max` e le principali funzioni trigonometriche;
-- riduttori `sum`, `average` e `count(array[, axis])`, con supporto degli assi per
-  vettori e matrici;
-- funzione strutturale `size`;
-- indicizzazione e slicing di tensori, inclusi indici negativi, passi e
-  selezioni multiple di righe o colonne;
-- generazione di tensori con `array(...)`, usando dimensioni intere e variabili
-  locali di indice `$0`, `$1`, ...;
-- generazione di sequenze numeriche crescenti o decrescenti con `range(...)`;
-- generatore pseudo-casuale deterministico compatibile con il motore JavaScript,
-  configurato da `execution.randomSeed`, e funzioni `rand(...)` e
-  `randInt(...)`;
-- concatenazione di vettori e matrici con `append(...)`;
-- rimozione di elementi in testa o in coda di vettori e righe di matrici con `remove(...)`;
-- sostituzione immutabile di elementi, celle e righe con `setAt(...)`, inclusi
-  indici negativi;
-- trasformazioni elemento per elemento con `map(...)` e `filter(...)`, usando
-  `$value` per il valore corrente e `$0`, `$1`, ... per gli indici degli assi;
-- appiattimento con `flatten(...)` e trasposizione di vettori/matrici con
-  `transpose(...)`, conteggio condizionale con
-  `count(predicato, array[, asse])` e ricerca con `indicesWhere(...)`;
-- parametri globali utilizzabili senza una freccia di dipendenza esplicita;
-- funzioni locali definite dal modello, componibili e non ricorsive, con
-  parametri e risultati scalari o tensoriali;
-- integrazione RK4 di stati scalari o tensoriali con transizione
-  `integral(derivata)`, inclusi sistemi accoppiati e derivate algebriche;
-- operatori `+`, `-`, `*`, `/`, `%`, `^`, `**` e `|>`;
-- variabili di esecuzione `time`, `t0`, `t1` e `dt`;
-- alias `this` nelle transizioni di stato;
-- transizioni discrete e `integral(...)` scalare o tensoriale con metodo di
-  Eulero;
-- serie temporali da `t0` a `t1`, con aggiornamento simultaneo degli stati;
-- dipendenze dichiarate mediante gli archi del modello;
-- ordinamento topologico deterministico;
-- diagnostica per nomi e identificativi duplicati, riferimenti mancanti,
-  archi incoerenti e cicli algebrici.
+### Non Supportato
 
-Il filtro conserva solo risultati tensoriali rettangolari e non supporta ancora
-le modalità testuali `rows` e `cols`. Non sono inoltre supportate in RK4 le
-transizioni che combinano `integral(...)` con altre operazioni esterne, né i
-sottomodelli o gli input esterni.
-Le matrici con colonne nominate create dalla forma estesa di `array(...)` sono
-per ora disponibili solo nel motore JavaScript.
-Le funzioni statistiche `median`, `mode`, `correlation`, `linearRegression` e
-`polynomialRegression` sono disponibili nel motore JavaScript e non sono
-ancora supportate dal motore Rust.
+- **ABM e spazio degli agenti**: `agents`, `agentSpace`, query di vicinato,
+  griglie, operazioni vettoriali sugli agenti e variabili di sistema relative.
+- **Valori testuali**: stringhe, proprietà testuali, colonne nominate create
+  da `array(...)` e le modalità testuali di `frequency(...)` (`categories` ed
+  `edges`). `readData(...)` è supportata soltanto per celle e range numerici:
+  il frontend deve caricare il workbook e passarne la cache al core.
+- **Interazione e UI di esecuzione**: widget di input, playmode, esecuzione per
+  passi o temporizzata, breakpoint/watch, scenari, dashboard e aggiornamenti
+  incrementali del canvas. Il motore Rust esegue solo una simulazione completa.
+- **Forme di espressione non ancora equivalenti**: `filter(..., "rows")` e
+  `filter(..., "cols")`; le transizioni RK4 che combinano `integral(...)` con
+  altre operazioni esterne all'integrale; le modalità testuali di collisione
+  `first`, `last` e `sum` di `grid(...)`.
+- **Integrazione di piattaforma**: il core non accede al file system e non
+  risolve direttamente file di sottomodello o immagini. Il frontend deve
+  risolvere i file e passare al core un bundle JSON già completo.
 
 Il core portabile richiede un seme esplicito quando un modello usa funzioni
-casuali. L'adattatore WebAssembly crea un seme temporaneo per la singola
+casuali. L'adattatore WebAssembly crea un seme temporaneo per una singola
 esecuzione quando `randomSeed` non è impostato, senza modificare il documento
 aperto; un seme salvato nel modello rende invece la sequenza ripetibile.
+
+I risultati algebrici scalari possono essere `null`, per esempio come ramo di
+fallback di `if(...)`; sono serializzati come `null` JSON. I valori di stato,
+gli array e le operazioni numeriche restano invece necessariamente numerici.
+
+### Garanzie Attuali
+
+Il motore JavaScript rimane l'implementazione semantica di riferimento. Il
+motore Rust non effettua fallback silenziosi: un costrutto non supportato deve
+produrre una diagnostica esplicita. Le capacità esposte da `engine_info()` e il
+corpus di test Rust/WASM costituiscono la fonte eseguibile dello stato puntuale.
 
 La CLI può eseguire un modello compatibile:
 

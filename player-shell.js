@@ -494,6 +494,37 @@
     return { ok: false, value: false };
   }
 
+  const DEFAULT_LED_ON_COLOR = "#42b772";
+
+  function normalizeLedOnColor(value) {
+    const color = String(value ?? "").trim();
+    return /^#[0-9a-f]{6}$/iu.test(color) ? color.toLowerCase() : DEFAULT_LED_ON_COLOR;
+  }
+
+  function ledOnColorChannels(color) {
+    const normalized = normalizeLedOnColor(color);
+    return [
+      Number.parseInt(normalized.slice(1, 3), 16),
+      Number.parseInt(normalized.slice(3, 5), 16),
+      Number.parseInt(normalized.slice(5, 7), 16),
+    ];
+  }
+
+  function mixLedOnColor(color, target, amount) {
+    const channels = ledOnColorChannels(color);
+    const mixed = channels.map((channel, index) => Math.round(channel + ((target[index] - channel) * amount)));
+    return `rgb(${mixed.join(", ")})`;
+  }
+
+  function applyLedOnColor(led, color) {
+    const normalized = normalizeLedOnColor(color);
+    led.style.setProperty("--led-on-highlight", mixLedOnColor(normalized, [255, 255, 255], 0.82));
+    led.style.setProperty("--led-on-color", mixLedOnColor(normalized, [255, 255, 255], 0.22));
+    led.style.setProperty("--led-on-border", mixLedOnColor(normalized, [0, 0, 0], 0.24));
+    led.style.setProperty("--led-on-shadow", mixLedOnColor(normalized, [0, 0, 0], 0.44));
+    led.style.setProperty("--led-on-glow", `rgba(${ledOnColorChannels(normalized).join(", ")}, 0.48)`);
+  }
+
   function textWidgetMappedLabel(widget, rawValue) {
     const value = Number(rawValue);
     if (!Number.isFinite(value) || !Array.isArray(widget?.mappings)) {
@@ -1767,9 +1798,9 @@
             box-shadow: inset 0 1px 3px rgba(0,0,0,0.12);
           }
           .led.on {
-            border-color: #6da46f;
-            background: radial-gradient(circle at 35% 35%, #f5fff2 0%, #73d86a 38%, #3f9d3d 100%);
-            box-shadow: 0 0 16px rgba(90, 192, 88, 0.45), inset 0 1px 4px rgba(255,255,255,0.35);
+            border-color: var(--led-on-border, #6da46f);
+            background: radial-gradient(circle at 35% 35%, var(--led-on-highlight, #f5fff2) 0%, var(--led-on-color, #73d86a) 38%, var(--led-on-shadow, #3f9d3d) 100%);
+            box-shadow: 0 0 16px var(--led-on-glow, rgba(90, 192, 88, 0.45)), inset 0 1px 4px rgba(255,255,255,0.35);
           }
           .led.off {
             border-color: #b7c4d0;
@@ -3740,6 +3771,9 @@
           if (coerced.ok) {
             led.classList.toggle("on", coerced.value);
             led.classList.toggle("off", !coerced.value);
+            if (coerced.value) {
+              applyLedOnColor(led, widget.onColor);
+            }
             overlayText = widgetBinaryStateLabel(widget, coerced.value, this.t.bind(this));
           } else {
             led.classList.add("invalid");

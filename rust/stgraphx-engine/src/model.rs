@@ -5,11 +5,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::document::{ExecutionDocument, LocalFunctionDocument, ModelDocument};
+use crate::document::{ExecutionDocument, LocalFunctionDocument, ModelDocument, NodeDocument};
 use crate::error::EngineError;
 use crate::expression::{self, EvaluationContext, Expression, LocalFunction};
 use crate::functions;
 use crate::random::{normalize_seed, RandomGenerator};
+use crate::unit::{self, Unit};
 use crate::value::Value;
 
 const MAX_SIMULATION_STEPS: usize = 100_000;
@@ -74,6 +75,9 @@ impl From<&ExecutionDocument> for ExecutionConfig {
 struct CompiledNode {
     id: i64,
     name: String,
+    visible: bool,
+    unit: Unit,
+    unit_declared: bool,
     kind: NodeKind,
     expression: Expression,
     integral_derivative: Option<Expression>,
@@ -92,6 +96,9 @@ pub struct CompiledModel {
     state_indices: Vec<usize>,
     rk4_state_indices: Vec<usize>,
     execution: ExecutionConfig,
+    units: HashMap<String, Unit>,
+    time_unit: Unit,
+    read_data_cache: HashMap<String, HashMap<String, HashMap<String, f64>>>,
 }
 
 /// Numeric value produced for one node.
@@ -170,7 +177,276 @@ impl Simulation {
 pub fn compile_json(source: &str) -> Result<CompiledModel, EngineError> {
     let document: ModelDocument = serde_json::from_str(source)
         .map_err(|error| EngineError::InvalidJson(error.to_string()))?;
-    CompiledModel::compile(document)
+    CompiledModel::compile(flatten_submodels(document)?)
+}
+
+/// Lowers a bundle of hierarchical STGraphX documents to one flat numeric
+/// graph. A child node is given a qualified internal name, and references such
+/// as `plant.temperature` are rewritten to that name before expression parsing.
+/// Consequently submodel states participate in the same simultaneous Euler/RK4
+/// update as states of the parent model.
+fn flatten_submodels(root: ModelDocument) -> Result<ModelDocument, EngineError> {
+    if !root.nodes.iter().any(|node| node.node_type == "submodel") {
+        return Ok(root);
+    }
+    let bundle = root.submodels.clone();
+    let mut builder = FlatModelBuilder {
+        bundle: &bundle,
+        nodes: Vec::new(),
+        local_functions: Vec::new(),
+        next_id: 1,
+        generated_edges: None,
+    };
+    let mut visiting = Vec::new();
+    builder.flatten_scope(&root, "", "", true, &HashMap::new(), &mut visiting)?;
+    builder.add_derived_edges()?;
+    let edges = builder.edges();
+    Ok(ModelDocument {
+        version: root.version,
+        nodes: builder.nodes,
+        edges,
+        local_functions: builder.local_functions,
+        execution: root.execution,
+        unit_definitions: root.unit_definitions,
+        submodels: HashMap::new(),
+        read_data_cache: root.read_data_cache,
+    })
+}
+
+struct FlatModelBuilder<'a> {
+    bundle: &'a HashMap<String, ModelDocument>,
+    nodes: Vec<NodeDocument>,
+    local_functions: Vec<LocalFunctionDocument>,
+    next_id: i64,
+    generated_edges: Option<Vec<crate::document::EdgeDocument>>,
+}
+
+impl<'a> FlatModelBuilder<'a> {
+    fn flatten_scope(
+        &mut self,
+        document: &ModelDocument,
+        prefix: &str,
+        document_path: &str,
+        visible: bool,
+        input_overrides: &HashMap<String, String>,
+        visiting: &mut Vec<String>,
+    ) -> Result<(), EngineError> {
+        let mut names = HashMap::new();
+        let mut functions = HashMap::new();
+        for node in document
+            .nodes
+            .iter()
+            .filter(|node| node.node_type != "submodel")
+        {
+            names.insert(node.name.clone(), format!("{prefix}{}", node.name));
+        }
+        for function in &document.local_functions {
+            let flattened_name = if prefix.is_empty() {
+                function.name.clone()
+            } else {
+                format!("{prefix}fn_{}", function.name)
+            };
+            functions.insert(function.name.clone(), flattened_name);
+        }
+
+        let mut child_documents = Vec::new();
+        for node in document
+            .nodes
+            .iter()
+            .filter(|node| node.node_type == "submodel")
+        {
+            let resolved_path = resolve_submodel_path(document_path, &node.model_path);
+            let child = self
+                .bundle
+                .get(&resolved_path)
+                .or_else(|| self.bundle.get(&node.model_path))
+                .ok_or_else(|| EngineError::MissingSubmodel {
+                    node: node.name.clone(),
+                    path: node.model_path.clone(),
+                })?;
+            if visiting.contains(&resolved_path) {
+                let mut cycle = visiting.clone();
+                cycle.push(resolved_path);
+                return Err(EngineError::RecursiveSubmodel(cycle));
+            }
+            let child_prefix = format!("{prefix}{}__", node.name);
+            for output in child.nodes.iter().filter(|child_node| child_node.output) {
+                names.insert(
+                    format!("{}.{}", node.name, output.name),
+                    format!("{child_prefix}{}", output.name),
+                );
+            }
+            child_documents.push((node, child, resolved_path, child_prefix));
+        }
+
+        let mut replacements = names;
+        replacements.extend(functions.clone());
+
+        for function in &document.local_functions {
+            let mut flattened = function.clone();
+            flattened.name = functions[&function.name].clone();
+            flattened.expression = rewrite_expression(&function.expression, &replacements);
+            self.local_functions.push(flattened);
+        }
+
+        for node in document
+            .nodes
+            .iter()
+            .filter(|node| node.node_type != "submodel")
+        {
+            let mut flattened = node.clone();
+            flattened.id = self.next_id;
+            self.next_id += 1;
+            flattened.name = replacements[&node.name].clone();
+            flattened.hidden = !visible;
+            flattened.value_expression = rewrite_expression(&node.value_expression, &replacements);
+            flattened.initial_state = rewrite_expression(&node.initial_state, &replacements);
+            flattened.state_transition = rewrite_expression(&node.state_transition, &replacements);
+            if node.node_type == "parameter" || node.input {
+                if let Some(override_expression) = input_overrides.get(&node.name) {
+                    // A bound input is evaluated in the parent scope. Parameters
+                    // normally have no dependencies, hence it becomes algebraic in
+                    // the flattened execution graph.
+                    flattened.node_type = "algebraic".to_string();
+                    flattened.value_expression = override_expression.clone();
+                }
+            }
+            self.nodes.push(flattened);
+        }
+
+        for (node, child, resolved_path, child_prefix) in child_documents {
+            let child_inputs = child
+                .nodes
+                .iter()
+                .filter(|child_node| child_node.node_type == "parameter" || child_node.input)
+                .map(|child_node| child_node.name.as_str())
+                .collect::<HashSet<_>>();
+            let mut overrides = HashMap::new();
+            for (input, expression) in &node.input_bindings {
+                if !child_inputs.contains(input.as_str()) {
+                    return Err(EngineError::InvalidSubmodelInput {
+                        node: node.name.clone(),
+                        input: input.clone(),
+                    });
+                }
+                overrides.insert(input.clone(), rewrite_expression(expression, &replacements));
+            }
+            visiting.push(resolved_path.clone());
+            self.flatten_scope(
+                child,
+                &child_prefix,
+                &resolved_path,
+                false,
+                &overrides,
+                visiting,
+            )?;
+            visiting.pop();
+        }
+        Ok(())
+    }
+
+    fn add_derived_edges(&mut self) -> Result<(), EngineError> {
+        let names = self
+            .nodes
+            .iter()
+            .map(|node| (node.name.as_str(), node.id))
+            .collect::<HashMap<_, _>>();
+        let mut edges = Vec::new();
+        let mut edge_id = 1_i64;
+        for node in &self.nodes {
+            let expressions = if node.node_type == "state" {
+                [node.initial_state.as_str(), node.state_transition.as_str()]
+            } else {
+                [node.value_expression.as_str(), ""]
+            };
+            let mut dependencies = HashSet::new();
+            for source in expressions {
+                if source.trim().is_empty() {
+                    continue;
+                }
+                let expression =
+                    expression::parse(source).map_err(|message| EngineError::ExpressionSyntax {
+                        node: node.name.clone(),
+                        message,
+                    })?;
+                for reference in expression.references() {
+                    if let Some(&from) = names.get(reference.as_str()) {
+                        dependencies.insert(from);
+                    }
+                }
+            }
+            let mut dependencies = dependencies.into_iter().collect::<Vec<_>>();
+            dependencies.sort_unstable();
+            for from in dependencies {
+                if from == node.id {
+                    continue;
+                }
+                edges.push(crate::document::EdgeDocument {
+                    id: edge_id,
+                    from,
+                    to: node.id,
+                });
+                edge_id += 1;
+            }
+        }
+        // Reuse the document field only while constructing the final document.
+        self.generated_edges = Some(edges);
+        Ok(())
+    }
+
+    fn edges(&mut self) -> Vec<crate::document::EdgeDocument> {
+        self.generated_edges.take().unwrap_or_default()
+    }
+}
+
+fn resolve_submodel_path(parent_path: &str, child_path: &str) -> String {
+    let mut parts = parent_path
+        .rsplit_once('/')
+        .map(|(directory, _)| {
+            directory
+                .split('/')
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let normalized_child_path = child_path.replace('\\', "/");
+    for part in normalized_child_path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+fn rewrite_expression(source: &str, replacements: &HashMap<String, String>) -> String {
+    let bytes = source.as_bytes();
+    let mut output = String::with_capacity(source.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        let character = bytes[index] as char;
+        if character.is_ascii_alphabetic() || character == '_' || character == '$' {
+            let start = index;
+            index += 1;
+            while index < bytes.len() {
+                let item = bytes[index] as char;
+                if item.is_ascii_alphanumeric() || matches!(item, '_' | '$' | '.') {
+                    index += 1;
+                } else {
+                    break;
+                }
+            }
+            let token = &source[start..index];
+            output.push_str(replacements.get(token).map(String::as_str).unwrap_or(token));
+        } else {
+            output.push(character);
+            index += 1;
+        }
+    }
+    output
 }
 
 impl CompiledModel {
@@ -221,6 +497,15 @@ impl CompiledModel {
             incoming[to_index].push(from_index);
         }
 
+        let definitions = unit::parse_definitions(&document.unit_definitions);
+        let time_unit = unit::parse(&document.execution.time_unit, &definitions)
+            .map_err(EngineError::InvalidUnit)?;
+        let units = document
+            .nodes
+            .iter()
+            .map(|node| unit::parse(&node.unit, &definitions).map(|unit| (node.name.clone(), unit)))
+            .collect::<Result<HashMap<_, _>, _>>()
+            .map_err(EngineError::InvalidUnit)?;
         let mut nodes = Vec::with_capacity(document.nodes.len());
         for (index, node) in document.nodes.iter().enumerate() {
             let predecessor_names = incoming[index]
@@ -230,7 +515,10 @@ impl CompiledModel {
 
             let compiled = match node.node_type.as_str() {
                 "parameter" => {
-                    if !incoming[index].is_empty() {
+                    if incoming[index]
+                        .iter()
+                        .any(|predecessor| document.nodes[*predecessor].node_type != "parameter")
+                    {
                         return Err(EngineError::IncomingEdgeToParameter(node.name.clone()));
                     }
                     let expression = parse_required_expression(
@@ -239,20 +527,25 @@ impl CompiledModel {
                         EngineError::EmptyExpression,
                     )?;
                     reject_transition_only_features(&node.name, &expression)?;
-                    if let Some(reference) = expression.references().into_iter().next() {
-                        return Err(EngineError::ParameterReference {
-                            node: node.name.clone(),
-                            reference,
-                        });
-                    }
+                    let dependencies = validate_references(
+                        &node.name,
+                        &expression,
+                        &name_to_index,
+                        &predecessor_names,
+                        &global_parameter_names,
+                        false,
+                    )?;
                     CompiledNode {
                         id: node.id,
                         name: node.name.clone(),
+                        visible: !node.hidden,
+                        unit: units[&node.name].clone(),
+                        unit_declared: !node.unit.trim().is_empty(),
                         kind: NodeKind::Parameter,
                         expression,
                         integral_derivative: None,
                         initial_expression: None,
-                        initial_dependencies: Vec::new(),
+                        initial_dependencies: dependencies,
                         predecessors: incoming[index].clone(),
                     }
                 }
@@ -274,6 +567,9 @@ impl CompiledModel {
                     CompiledNode {
                         id: node.id,
                         name: node.name.clone(),
+                        visible: !node.hidden,
+                        unit: units[&node.name].clone(),
+                        unit_declared: !node.unit.trim().is_empty(),
                         kind: NodeKind::Algebraic,
                         expression,
                         integral_derivative: None,
@@ -316,6 +612,9 @@ impl CompiledModel {
                     CompiledNode {
                         id: node.id,
                         name: node.name.clone(),
+                        visible: !node.hidden,
+                        unit: units[&node.name].clone(),
+                        unit_declared: !node.unit.trim().is_empty(),
                         kind: NodeKind::State,
                         expression: transition_expression,
                         integral_derivative,
@@ -363,6 +662,50 @@ impl CompiledModel {
 
         let evaluation_order = build_evaluation_order(&nodes)?;
         let initialization_order = build_initialization_order(&nodes)?;
+        let mut units = units;
+        // An omitted unit inherits the dimensional result of the expression.
+        // Resolve in the same order used during evaluation so downstream nodes
+        // can use inferred units for numeric conversion as well.
+        for index in initialization_order.iter().chain(evaluation_order.iter()) {
+            let node = &mut nodes[*index];
+            if node.unit_declared {
+                continue;
+            }
+            let expression = node.initial_expression.as_ref().unwrap_or(&node.expression);
+            let inferred = expression.unit(&units, &time_unit);
+            node.unit = inferred.clone();
+            units.insert(node.name.clone(), inferred);
+        }
+        for node in &nodes {
+            let mut scoped_units = units.clone();
+            if node.kind == NodeKind::State {
+                scoped_units.insert("this".to_string(), node.unit.clone());
+            }
+            let expression = node.initial_expression.as_ref().unwrap_or(&node.expression);
+            expression
+                .validate_units(&scoped_units, &time_unit)
+                .map_err(|message| EngineError::UnitMismatch {
+                    node: node.name.clone(),
+                    message,
+                })?;
+            if node.kind == NodeKind::State {
+                node.expression
+                    .validate_units(&scoped_units, &time_unit)
+                    .map_err(|message| EngineError::UnitMismatch {
+                        node: node.name.clone(),
+                        message,
+                    })?;
+            }
+            if node.unit_declared {
+                let inferred = expression.unit(&scoped_units, &time_unit);
+                if !inferred.is_dimensionless() && !inferred.compatible_with(&node.unit) {
+                    return Err(EngineError::UnitMismatch {
+                        node: node.name.clone(),
+                        message: "declared unit is incompatible with the expression".to_string(),
+                    });
+                }
+            }
+        }
         Ok(Self {
             nodes,
             local_functions,
@@ -371,11 +714,14 @@ impl CompiledModel {
             state_indices,
             rk4_state_indices,
             execution,
+            units,
+            time_unit,
+            read_data_cache: document.read_data_cache,
         })
     }
 
     pub fn node_count(&self) -> usize {
-        self.nodes.len()
+        self.nodes.iter().filter(|node| node.visible).count()
     }
 
     pub fn has_state_nodes(&self) -> bool {
@@ -482,6 +828,7 @@ impl CompiledModel {
             .nodes
             .iter()
             .enumerate()
+            .filter(|(_, node)| node.visible)
             .map(|(index, node)| NodeValue {
                 id: node.id,
                 name: node.name.clone(),
@@ -736,6 +1083,11 @@ impl CompiledModel {
                 allow_integral,
             } => (Some(value), allow_integral),
         };
+        let state_transition = self_value.is_some();
+        let mut scoped_units = self.units.clone();
+        if matches!(mode, ExpressionMode::State { .. }) {
+            scoped_units.insert("this".to_string(), node.unit.clone());
+        }
         let value = expression
             .evaluate(&EvaluationContext {
                 values: computed,
@@ -749,11 +1101,33 @@ impl CompiledModel {
                 local_functions: &self.local_functions,
                 local_function_stack: &[],
                 random: Some(random),
+                units: &scoped_units,
+                time_unit: &self.time_unit,
+                read_data_cache: &self.read_data_cache,
             })
             .map_err(|message| EngineError::Evaluation {
                 node: node.name.clone(),
                 message,
             })?;
+        let expression_unit = expression.unit(&scoped_units, &self.time_unit);
+        // A numeric literal establishes the declared unit of its node. It is
+        // not a dimensionless quantity to be converted before assignment.
+        if expression_unit.is_dimensionless() && !node.unit.is_dimensionless() {
+            return Ok(value);
+        }
+        if !expression_unit.compatible_with(&node.unit) {
+            return Err(EngineError::Evaluation {
+                node: node.name.clone(),
+                message: "expression has an incompatible unit".to_string(),
+            });
+        }
+        let value = value.scale(expression_unit.scale / node.unit.scale);
+        if state_transition && value.is_null() {
+            return Err(EngineError::Evaluation {
+                node: node.name.clone(),
+                message: "state values must be numeric".to_string(),
+            });
+        }
         if !value.is_finite() {
             return Err(EngineError::NonFiniteValue(node.name.clone()));
         }
@@ -1037,18 +1411,41 @@ fn is_valid_node_name(name: &str) -> bool {
 }
 
 fn build_evaluation_order(nodes: &[CompiledNode]) -> Result<Vec<usize>, EngineError> {
-    let mut order = nodes
+    let mut order = Vec::with_capacity(nodes.len());
+    let mut resolved = HashSet::new();
+    let mut parameters = nodes
         .iter()
         .enumerate()
         .filter_map(|(index, node)| (node.kind == NodeKind::Parameter).then_some(index))
         .collect::<Vec<_>>();
-    let mut resolved = nodes
-        .iter()
-        .enumerate()
-        .filter_map(|(index, node)| {
-            matches!(node.kind, NodeKind::Parameter | NodeKind::State).then_some(index)
-        })
-        .collect::<HashSet<_>>();
+    while !parameters.is_empty() {
+        let previous = parameters.len();
+        parameters.retain(|index| {
+            let ready = nodes[*index]
+                .predecessors
+                .iter()
+                .all(|predecessor| resolved.contains(predecessor));
+            if ready {
+                resolved.insert(*index);
+                order.push(*index);
+            }
+            !ready
+        });
+        if parameters.len() == previous {
+            return Err(EngineError::DependencyCycle(
+                parameters
+                    .iter()
+                    .map(|index| nodes[*index].name.clone())
+                    .collect(),
+            ));
+        }
+    }
+    resolved.extend(
+        nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(index, node)| (node.kind == NodeKind::State).then_some(index)),
+    );
     let mut pending = nodes
         .iter()
         .enumerate()
@@ -1086,17 +1483,11 @@ fn build_evaluation_order(nodes: &[CompiledNode]) -> Result<Vec<usize>, EngineEr
 
 fn build_initialization_order(nodes: &[CompiledNode]) -> Result<Vec<usize>, EngineError> {
     let mut order = Vec::with_capacity(nodes.len());
-    let mut resolved = nodes
-        .iter()
-        .enumerate()
-        .filter_map(|(index, node)| (node.kind == NodeKind::Parameter).then_some(index))
-        .collect::<HashSet<_>>();
-    order.extend(resolved.iter().copied());
-    order.sort_unstable();
+    let mut resolved = HashSet::new();
     let mut pending = nodes
         .iter()
         .enumerate()
-        .filter_map(|(index, node)| (node.kind != NodeKind::Parameter).then_some(index))
+        .map(|(index, _)| index)
         .collect::<HashSet<_>>();
 
     while !pending.is_empty() {
