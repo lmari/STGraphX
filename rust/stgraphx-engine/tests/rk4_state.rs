@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Copyright (c) 2026 Luca Mari
 
-use stgraphx_engine::{compile_json, EngineError};
+use stgraphx_engine::compile_json;
 
 const FIXTURE: &str = include_str!("fixtures/rk4-state.json");
 
@@ -63,7 +63,7 @@ fn rk4_integrates_coupled_scalar_and_tensor_states() {
 }
 
 #[test]
-fn mixed_integral_transitions_are_explicitly_rejected_for_now() {
+fn rk4_evaluates_a_transition_wrapping_an_integral() {
     let source = r#"{
         "version": 1,
         "execution": {"t0":0,"dt":0.1,"t1":1,"integrator":"rk4"},
@@ -78,8 +78,17 @@ fn mixed_integral_transitions_are_explicitly_rejected_for_now() {
         ]
     }"#;
 
-    assert_eq!(
-        compile_json(source).expect_err("mixed RK4 transition should fail"),
-        EngineError::UnsupportedRk4Transition("stateValue".to_string())
+    let result = compile_json(source)
+        .expect("mixed RK4 transition should compile")
+        .simulate()
+        .expect("mixed RK4 transition should simulate");
+    assert_close(
+        result
+            .final_snapshot()
+            .unwrap()
+            .scalar("stateValue")
+            .unwrap(),
+        (-1.0_f64).exp(),
+        1e-6,
     );
 }

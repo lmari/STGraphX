@@ -53,6 +53,8 @@ pub struct ExecutionConfig {
     pub t1: f64,
     pub integrator: Integrator,
     pub random_seed: Option<u32>,
+    pub check_units: bool,
+    pub strict_definitions: bool,
 }
 
 impl From<&ExecutionDocument> for ExecutionConfig {
@@ -67,6 +69,8 @@ impl From<&ExecutionDocument> for ExecutionConfig {
                 Integrator::Euler
             },
             random_seed: normalize_seed(document.random_seed),
+            check_units: document.check_units,
+            strict_definitions: document.strict_definitions,
         }
     }
 }
@@ -676,33 +680,36 @@ impl CompiledModel {
             node.unit = inferred.clone();
             units.insert(node.name.clone(), inferred);
         }
-        for node in &nodes {
-            let mut scoped_units = units.clone();
-            if node.kind == NodeKind::State {
-                scoped_units.insert("this".to_string(), node.unit.clone());
-            }
-            let expression = node.initial_expression.as_ref().unwrap_or(&node.expression);
-            expression
-                .validate_units(&scoped_units, &time_unit)
-                .map_err(|message| EngineError::UnitMismatch {
-                    node: node.name.clone(),
-                    message,
-                })?;
-            if node.kind == NodeKind::State {
-                node.expression
+        if execution.check_units && execution.strict_definitions {
+            for node in &nodes {
+                let mut scoped_units = units.clone();
+                if node.kind == NodeKind::State {
+                    scoped_units.insert("this".to_string(), node.unit.clone());
+                }
+                let expression = node.initial_expression.as_ref().unwrap_or(&node.expression);
+                expression
                     .validate_units(&scoped_units, &time_unit)
                     .map_err(|message| EngineError::UnitMismatch {
                         node: node.name.clone(),
                         message,
                     })?;
-            }
-            if node.unit_declared {
-                let inferred = expression.unit(&scoped_units, &time_unit);
-                if !inferred.is_dimensionless() && !inferred.compatible_with(&node.unit) {
-                    return Err(EngineError::UnitMismatch {
-                        node: node.name.clone(),
-                        message: "declared unit is incompatible with the expression".to_string(),
-                    });
+                if node.kind == NodeKind::State {
+                    node.expression
+                        .validate_units(&scoped_units, &time_unit)
+                        .map_err(|message| EngineError::UnitMismatch {
+                            node: node.name.clone(),
+                            message,
+                        })?;
+                }
+                if node.unit_declared {
+                    let inferred = expression.unit(&scoped_units, &time_unit);
+                    if !inferred.is_dimensionless() && !inferred.compatible_with(&node.unit) {
+                        return Err(EngineError::UnitMismatch {
+                            node: node.name.clone(),
+                            message: "declared unit is incompatible with the expression"
+                                .to_string(),
+                        });
+                    }
                 }
             }
         }
@@ -788,6 +795,7 @@ impl CompiledModel {
                 self.execution.t0,
                 ExpressionMode::Regular,
                 random,
+                None,
             )?;
             computed.insert(node.name.clone(), value.clone());
             match node.kind {
@@ -876,6 +884,7 @@ impl CompiledModel {
                     time,
                     ExpressionMode::Regular,
                     random,
+                    None,
                 )?
             };
             computed.insert(node.name.clone(), value.clone());
@@ -908,6 +917,7 @@ impl CompiledModel {
                     allow_integral: true,
                 },
                 random,
+                None,
             )?;
             next_state_values[*index] = Some(next);
         }
@@ -941,6 +951,7 @@ impl CompiledModel {
                     allow_integral: false,
                 },
                 random,
+                None,
             )?);
         }
         if self.rk4_state_indices.is_empty() {
@@ -990,6 +1001,18 @@ impl CompiledModel {
             if !next.is_finite() {
                 return Err(EngineError::NonFiniteValue(node.name.clone()));
             }
+            let next = self.evaluate_expression(
+                node,
+                &node.expression,
+                computed,
+                time,
+                ExpressionMode::State {
+                    value: current,
+                    allow_integral: true,
+                },
+                random,
+                Some(&next),
+            )?;
             next_state_values[*index] = Some(next);
         }
         Ok(next_state_values)
@@ -1032,6 +1055,7 @@ impl CompiledModel {
                     allow_integral: false,
                 },
                 random,
+                None,
             )?;
             derivatives[*index] = Some(derivative);
         }
@@ -1067,6 +1091,7 @@ impl CompiledModel {
         Ok(stage_values)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn evaluate_expression(
         &self,
         node: &CompiledNode,
@@ -1075,6 +1100,7 @@ impl CompiledModel {
         time: f64,
         mode: ExpressionMode<'_>,
         random: &RandomGenerator,
+        integral_override: Option<&Value>,
     ) -> Result<Value, EngineError> {
         let (self_value, allow_integral) = match mode {
             ExpressionMode::Regular => (None, false),
@@ -1088,6 +1114,8 @@ impl CompiledModel {
         if matches!(mode, ExpressionMode::State { .. }) {
             scoped_units.insert("this".to_string(), node.unit.clone());
         }
+        let local_values = integral_override
+            .map(|value| HashMap::from([("__stgraphx_integral".to_string(), value.clone())]));
         let value = expression
             .evaluate(&EvaluationContext {
                 values: computed,
@@ -1097,12 +1125,13 @@ impl CompiledModel {
                 dt: self.execution.dt,
                 self_value,
                 allow_integral,
-                local_values: None,
+                local_values: local_values.as_ref(),
                 local_functions: &self.local_functions,
                 local_function_stack: &[],
                 random: Some(random),
                 units: &scoped_units,
                 time_unit: &self.time_unit,
+                check_units: self.execution.check_units && self.execution.strict_definitions,
                 read_data_cache: &self.read_data_cache,
             })
             .map_err(|message| EngineError::Evaluation {
@@ -1116,6 +1145,9 @@ impl CompiledModel {
             return Ok(value);
         }
         if !expression_unit.compatible_with(&node.unit) {
+            if !(self.execution.check_units && self.execution.strict_definitions) {
+                return Ok(value);
+            }
             return Err(EngineError::Evaluation {
                 node: node.name.clone(),
                 message: "expression has an incompatible unit".to_string(),
@@ -1375,10 +1407,10 @@ fn validate_references(
 ) -> Result<Vec<usize>, EngineError> {
     let mut dependencies = Vec::new();
     for reference in expression.references() {
-        if is_execution_global(&reference) || (allow_this && reference == "this") {
-            continue;
-        }
         let Some(&dependency) = name_to_index.get(&reference) else {
+            if is_execution_global(&reference) || (allow_this && reference == "this") {
+                continue;
+            }
             return Err(EngineError::UnknownReference {
                 node: node.to_string(),
                 reference,
@@ -1398,7 +1430,7 @@ fn validate_references(
 }
 
 fn is_execution_global(name: &str) -> bool {
-    matches!(name, "time" | "t0" | "t1" | "dt")
+    matches!(name, "time" | "t0" | "t1" | "dt" | "pi" | "e")
 }
 
 fn is_valid_node_name(name: &str) -> bool {

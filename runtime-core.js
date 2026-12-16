@@ -1281,7 +1281,13 @@
           node.computedValue = entry.result.value;
           node.computedError = "";
           node.computedErrorMessage = "";
-          successCount += 1;
+          // A submodel node is a container/interface, not an executable
+          // variable.  Its internal evaluation is represented by the
+          // referenced outputs, so do not include the container in the
+          // execution total shown to the user.
+          if (!isSubmodelNode(node)) {
+            successCount += 1;
+          }
         } else {
           node.computedValue = null;
           node.computedError = entry.result.reason || "runtime";

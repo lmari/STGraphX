@@ -2261,6 +2261,8 @@
 
       // Time and state
       dt: { kind: "variable", signature: "dt", descriptionKey: "expr.help.dt" },
+      e: { kind: "variable", signature: "e", descriptionKey: "expr.help.e" },
+      pi: { kind: "variable", signature: "pi", descriptionKey: "expr.help.pi" },
       t0: { kind: "variable", signature: "t0", descriptionKey: "expr.help.t0" },
       t1: { kind: "variable", signature: "t1", descriptionKey: "expr.help.t1" },
       this: { kind: "variable", signature: "this", descriptionKey: "expr.help.this" },

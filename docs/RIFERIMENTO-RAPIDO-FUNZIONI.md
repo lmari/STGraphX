@@ -1,6 +1,6 @@
 # STGraphX - Riferimento rapido alle funzioni
 
-Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.11.21).
+Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.11).
 
 Rigenerare con `npm run docs:functions`.
 
@@ -47,6 +47,28 @@ In array(...), indice da zero della prima dimensione ($0), della seconda ($1), e
 **Firma:** `dt`
 
 Passo temporale dell'esecuzione.
+
+---
+
+### `e`
+
+**Firma:** `e`
+
+Costante di Eulero, base dei logaritmi naturali. Vale circa `2.718281828`.
+
+*Esempi*
+- `log(e) -> 1`
+
+---
+
+### `pi`
+
+**Firma:** `pi`
+
+Costante pi greco, rapporto tra circonferenza e diametro. Vale circa `3.141592654`.
+
+*Esempi*
+- `sin(pi/2) -> 1`
 
 ---
 

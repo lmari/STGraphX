@@ -151,6 +151,7 @@ const nodeNameInput = document.getElementById("nodeNameInput");
 const nodeUnitInput = document.getElementById("nodeUnitInput");
 const nodeUnitLabel = document.getElementById("nodeUnitLabel");
 const nodeRangeRow = document.getElementById("nodeRangeRow");
+const nodeUnitRangeContainer = nodeRangeRow?.closest(".node-unit-range-row");
 const nodeRangeMinInput = document.getElementById("nodeRangeMinInput");
 const nodeRangeMaxInput = document.getElementById("nodeRangeMaxInput");
 const nodeShapeInput = document.getElementById("nodeShapeInput");
@@ -1187,6 +1188,7 @@ const ui = {
   touchViewportGesture: null,
   touchHold: null,
   modelAnalysisIssues: null,
+  modelAnalysisAllIssues: null,
 };
 
 const submodelOrchestrationHelpers = globalThis.STGraphXSubmodelOrchestration?.createSubmodelOrchestrationHelpers({
@@ -2847,6 +2849,82 @@ function localizeExpressionErrorMessage(message) {
   return raw;
 }
 
+function localizeRustEngineDetail(detail) {
+  const raw = String(detail ?? "").trim();
+  const localized = localizeExpressionErrorMessage(raw);
+  if (localized !== raw) {
+    return localized;
+  }
+  const lower = raw.toLowerCase();
+  if (lower === "null cannot be used in a numeric operation") {
+    return t("error.rustEngineNullNumeric");
+  }
+  if (lower === "null cannot be used as a condition") {
+    return t("error.rustEngineNullCondition");
+  }
+  if (lower === "a tensor cannot be used as one scalar condition") {
+    return t("error.rustEngineTensorCondition");
+  }
+  if (lower === "integral requires matching numeric state and derivative") {
+    return t("expr.error.integralStateDerivativeMismatch");
+  }
+  const unsupportedFunction = raw.match(/^unsupported function '(.+)'$/iu);
+  if (unsupportedFunction) {
+    return t("error.rustEngineUnsupportedFunction", { name: unsupportedFunction[1] });
+  }
+  return t("error.rustEngineTechnicalDetail");
+}
+
+function localizeRustEngineErrorMessage(error) {
+  const raw = typeof error === "string"
+    ? error
+    : String(error?.message || error || "");
+  const parser = globalThis.STGraphXRustEngine?.parseEngineErrorMessage;
+  const parsed = typeof parser === "function"
+    ? parser(raw)
+    : { code: "technical", detail: raw };
+  const detail = () => localizeRustEngineDetail(parsed.detail);
+  switch (parsed.code) {
+    case "evaluation":
+      return t("error.rustEngineEvaluation", { node: parsed.node, reason: detail() });
+    case "nonFinite":
+      return t("error.rustEngineNonFinite", { node: parsed.node });
+    case "expressionSyntax":
+      return t("error.rustEngineExpressionSyntax", { node: parsed.node, reason: detail() });
+    case "unknownReference":
+      return t("error.rustEngineUnknownReference", parsed);
+    case "missingDependency":
+      return t("error.rustEngineMissingDependency", parsed);
+    case "dependencyCycle":
+      return t("error.rustEngineDependencyCycle", parsed);
+    case "initializationCycle":
+      return t("error.rustEngineInitializationCycle", parsed);
+    case "emptyExpression":
+      return t("error.rustEngineEmptyExpression", parsed);
+    case "emptyInitialState":
+      return t("error.rustEngineEmptyInitialState", parsed);
+    case "emptyTransition":
+      return t("error.rustEngineEmptyTransition", parsed);
+    case "unitMismatch":
+      return t("error.rustEngineUnitMismatch", { node: parsed.node, reason: detail() });
+    case "missingSubmodel":
+      return t("error.rustEngineMissingSubmodel", parsed);
+    case "invalidSubmodelInput":
+      return t("error.rustEngineInvalidSubmodelInput", parsed);
+    case "unsupportedRk4Transition":
+      return t("error.rustEngineUnsupportedRk4Transition", parsed);
+    case "invalidTimeStep":
+      return t("error.rustEngineInvalidTimeStep");
+    case "invalidTimeDirection":
+      return t("error.rustEngineInvalidTimeDirection");
+    default:
+      // Keep the unlocalized technical detail available to developers without
+      // exposing it as a user-facing, language-inconsistent status message.
+      console.warn("Rust engine error:", raw);
+      return t("error.rustEngineTechnicalDetail");
+  }
+}
+
 function validateExpressionDraft(value, fieldKey = null) {
   const text = String(value ?? "");
   const modalNode = ui.expressionEditor?.nodeId ? getNodeById(ui.expressionEditor.nodeId) : null;
@@ -3692,11 +3770,16 @@ async function runSensitivityAnalysis() {
 }
 
 function analyzeModelStaticIssues() {
+  const allIssues = modelAnalysisCoreHelpers.analyzeModelStaticIssues();
+  ui.modelAnalysisAllIssues = allIssues;
+  return applyModelAnalysisIssues(allIssues);
+}
+
+function applyModelAnalysisIssues(allIssues) {
   graph.nodes.forEach((node) => {
     delete node.unitAnalysisError;
     delete node.analysisIssue;
   });
-  const allIssues = modelAnalysisCoreHelpers.analyzeModelStaticIssues();
   ui.modelAnalysisIssues = ui.checkUnits === false
     ? allIssues.filter((issue) => ![
       "analysis.issue.invalidUnit",
@@ -3721,6 +3804,13 @@ function analyzeModelStaticIssues() {
     }
   });
   return ui.modelAnalysisIssues;
+}
+
+function refreshModelAnalysisIssuePresentation() {
+  if (!ui.modelAnalysisAllIssues) {
+    ui.modelAnalysisAllIssues = modelAnalysisCoreHelpers.analyzeModelStaticIssues();
+  }
+  return applyModelAnalysisIssues(ui.modelAnalysisAllIssues);
 }
 
 function independentNodesForUnitAnalysis() {
@@ -5363,7 +5453,7 @@ function runPendingExpressionEditorSelectionAction() {
 }
 
 function expressionSystemVariableOrder(name) {
-  const order = ["time", "dt", "t0", "t1", "this", "self"];
+  const order = ["time", "dt", "t0", "t1", "this", "self", "pi", "e"];
   const index = order.indexOf(String(name || ""));
   if (index >= 0) {
     return index;
@@ -8942,10 +9032,8 @@ function validateReadDataExpressionUsage(expression, options = {}) {
 }
 
 function submodelInterfaceSummary(node) {
-  const inputs = Array.isArray(node?.interfaceCache?.inputs) ? node.interfaceCache.inputs : [];
   const outputs = Array.isArray(node?.interfaceCache?.outputs) ? node.interfaceCache.outputs : [];
   return t("text.submodelInterfaceSummary", {
-    inputs: inputs.length ? inputs.join(", ") : "-",
     outputs: outputs.length ? outputs.join(", ") : "-",
   });
 }
@@ -11131,6 +11219,7 @@ function runAction(mutator) {
   beginTransaction();
   mutator();
   ui.modelAnalysisIssues = null;
+  ui.modelAnalysisAllIssues = null;
   commitTransaction();
   if (graph.execution.strictDefinitions) {
     analyzeModelStaticIssues();
@@ -12253,6 +12342,9 @@ function refreshSidebar() {
     nodePropsSection?.classList.toggle("hidden", draftNode);
     nodeUnitLabel?.classList.toggle("hidden", submodelNode || draftNode);
     nodeUnitInput?.classList.toggle("hidden", submodelNode || draftNode);
+    // A submodel evaluates to its output interface, not to one scalar with a
+    // declared range or unit.
+    nodeUnitRangeContainer?.classList.toggle("hidden", submodelNode || draftNode);
     if (nodeUnitInput) nodeUnitInput.disabled = submodelNode || draftNode || isEditingUiLocked();
     syncNodeRangeInputs(node);
     nodeInputInput.checked = Boolean(node.input);
@@ -12278,10 +12370,7 @@ function refreshSidebar() {
     const stateNode = isStateNode(node);
     const parameterNode = node.shape === "diamond";
     if (nodeOutputInput?.closest("label")) {
-      nodeOutputInput.closest("label").classList.toggle("hidden", submodelNode || draftNode);
-    }
-    if (submodelNode && !sameSidebarNode) {
-      nodeOutputInput.checked = false;
+      nodeOutputInput.closest("label").classList.toggle("hidden", draftNode);
     }
     if (nodeModelPathLabel) {
       nodeModelPathLabel.classList.toggle("hidden", !submodelNode);
@@ -12557,7 +12646,7 @@ function refreshSidebar() {
     }
 
     if (nodeOutputInput?.closest("label")) {
-      const outputTargets = nodes.filter((node) => !isSubmodelNode(node));
+      const outputTargets = nodes.filter((node) => !isDraftNode(node));
       const allOn = outputTargets.length > 0 && outputTargets.every((node) => Boolean(node.output));
       const allOff = outputTargets.length > 0 && outputTargets.every((node) => !node.output);
       nodeOutputInput.closest("label").classList.toggle("hidden", outputTargets.length === 0);
@@ -13473,7 +13562,13 @@ function render(options = {}) {
     const label = document.createElementNS(SVG_NS, "text");
     label.classList.add("node-label");
     label.setAttribute("x", node.x);
-    const showRuntimeValue = !isDraftNode(node) && ui.showNodeValues === true && graph.execution.currentTime != null;
+    // A submodel node exposes an object containing its outputs.  Showing that
+    // object beneath the node name duplicates the interface and obscures the
+    // graph; only executable variables display their current value here.
+    const showRuntimeValue = !isDraftNode(node)
+      && !isSubmodelNode(node)
+      && ui.showNodeValues === true
+      && graph.execution.currentTime != null;
     label.setAttribute(
       "y",
       submodelIcon
@@ -15033,6 +15128,7 @@ function resetGraphToEmptyModel() {
   ui.breakpointLastResult = null;
   ui.localFunctionsEditor = null;
   ui.modelAnalysisIssues = null;
+  ui.modelAnalysisAllIssues = null;
 }
 
 async function createNewGraph() {
@@ -15835,6 +15931,10 @@ function rustEngineNumericExpression(value, path = "input") {
 async function buildRustEngineModelDocument() {
   applyWidgetDrivenNodeValues();
   const modelDocument = exportGraphData();
+  // Unit checks are an execution preference, not a persisted model setting.
+  // Pass it explicitly to Rust so its validation follows the active UI option.
+  modelDocument.execution.checkUnits = ui.checkUnits !== false;
+  modelDocument.execution.strictDefinitions = graph.execution.strictDefinitions === true;
   const readDataCache = {};
   Object.entries(graph.__readDataCache || {}).forEach(([path, workbook]) => {
     const sheets = {};
@@ -15967,9 +16067,7 @@ async function executeModelWithRustEngine() {
       });
     }
   } catch (error) {
-    const message = typeof error === "string"
-      ? error
-      : String(error?.message || error || t("error.evalReason.runtime"));
+    const message = localizeRustEngineErrorMessage(error);
     setStatus(t("error.rustEngineFailed", { message }), true);
   } finally {
     setFullExecutionRunning(false);
@@ -16990,7 +17088,7 @@ if (showNodeValuesInput) {
 if (unitChecksInput) {
   unitChecksInput.addEventListener("change", () => {
     ui.checkUnits = unitChecksInput.checked;
-    analyzeModelStaticIssues();
+    refreshModelAnalysisIssuePresentation();
     render();
     scheduleFileStatusRefresh();
   });
@@ -17126,7 +17224,7 @@ if (randomSeedInput) {
 
 function commitStrictDefinitionsToggle(enabled) {
   graph.execution.strictDefinitions = Boolean(enabled);
-  analyzeModelStaticIssues();
+  refreshModelAnalysisIssuePresentation();
   setStatusKey(graph.execution.strictDefinitions ? "status.strictDefinitionsOn" : "status.strictDefinitionsOff");
   scheduleFileStatusRefresh();
   render();
@@ -17323,7 +17421,6 @@ function changeNodeShape(node, nextShape) {
     }
     if (isSubmodelNode(node)) {
       node.input = false;
-      node.output = false;
       node.valueExpression = "";
       node.initialStateExpression = "";
       node.pendingStateValue = null;
@@ -17571,7 +17668,7 @@ nodeGlobalInput.addEventListener("change", () => {
 });
 
 nodeOutputInput.addEventListener("change", () => {
-  const nodes = selectedNodesList().filter((node) => !isSubmodelNode(node));
+  const nodes = selectedNodesList().filter((node) => !isDraftNode(node));
   if (nodes.length === 0) {
     return;
   }

@@ -1696,6 +1696,11 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
   color: #4e6072;
   font-size: 0.76rem;
 }
+.node-unit-range-row.hidden,
+.node-range-row.hidden,
+.expression-node-range-row.hidden {
+  display: none;
+}
 .node-range-row label,
 .expression-node-range-row label { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .node-range-row input,

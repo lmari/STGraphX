@@ -200,7 +200,13 @@ fn resolve_symbol(
     ];
     for (prefix, factor) in PREFIXES {
         if let Some(rest) = symbol.strip_prefix(prefix).filter(|rest| !rest.is_empty()) {
-            if let Ok(mut resolved) = resolve_symbol(rest, definitions, resolving) {
+            // Do not turn arbitrary user dimensions into prefixed units.  For
+            // example, `mese` is a time dimension in several models, not
+            // `m` multiplied by an unknown `ese`.  A prefix is meaningful
+            // only when its remainder is a known SI symbol or a declared
+            // model unit.
+            if is_known_symbol(rest, definitions) {
+                let mut resolved = resolve_symbol(rest, definitions, resolving)?;
                 resolved.scale *= factor;
                 return Ok(resolved);
             }
@@ -208,4 +214,11 @@ fn resolve_symbol(
     }
     // User-defined primitive dimensions (currency, pieces, etc.).
     Ok(base(symbol, 1.0))
+}
+
+fn is_known_symbol(symbol: &str, definitions: &HashMap<String, String>) -> bool {
+    matches!(
+        symbol,
+        "m" | "s" | "A" | "K" | "mol" | "cd" | "rad" | "kg" | "g"
+    ) || definitions.contains_key(symbol)
 }

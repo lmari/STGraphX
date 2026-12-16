@@ -71,6 +71,17 @@ const timeOnlyResult = JSON.parse(executeModelJson(JSON.stringify({
 assert.equal(timeOnlyResult.snapshots.length, 11);
 assert.equal(timeOnlyResult.snapshots.at(-1).values.n1, 10);
 
+const constantsResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  nodes: [
+    { id: 1, name: "circumference", type: "algebraic", valueExpression: "2*pi" },
+    { id: 2, name: "natural", type: "algebraic", valueExpression: "log(e)" },
+  ],
+  edges: [],
+})));
+assert.ok(Math.abs(constantsResult.snapshots[0].values.circumference - (2 * Math.PI)) < 1e-12);
+assert.ok(Math.abs(constantsResult.snapshots[0].values.natural - 1) < 1e-12);
+
 const nullableResult = JSON.parse(executeModelJson(JSON.stringify({
   version: 1,
   execution: { t0: 0, dt: 1, t1: 1 },
@@ -113,6 +124,18 @@ const unitResult = JSON.parse(executeModelJson(JSON.stringify({
   edges: [{ id: 1, from: 1, to: 3 }, { id: 2, from: 2, to: 3 }],
 })));
 assert.equal(unitResult.snapshots.at(-1).values.total, 1.01);
+
+const uncheckedUnitResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { checkUnits: false },
+  nodes: [
+    { id: 1, name: "length", type: "parameter", valueExpression: "1", unit: "m" },
+    { id: 2, name: "duration", type: "parameter", valueExpression: "1", unit: "s" },
+    { id: 3, name: "result", type: "algebraic", valueExpression: "length+duration", unit: "m" },
+  ],
+  edges: [{ id: 1, from: 1, to: 3 }, { id: 2, from: 2, to: 3 }],
+})));
+assert.equal(uncheckedUnitResult.snapshots.at(-1).values.result, 2);
 
 const generatedArraysFixture = fs.readFileSync(
   new URL("../rust/stgraphx-engine/tests/fixtures/generated-arrays.json", import.meta.url),

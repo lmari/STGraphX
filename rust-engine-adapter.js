@@ -8,6 +8,55 @@
 (function initRustEngineAdapter(global) {
   const DEFAULT_MODULE_URL = "./rust-engine-wasm/stgraphx_wasm.js";
 
+  // The Rust core flattens submodel paths with a double underscore because
+  // identifiers cannot contain dots. Never expose that internal notation.
+  function formatNodeReference(value) {
+    return String(value ?? "").replace(/__/gu, ".");
+  }
+
+  function formatNodeList(value) {
+    return String(value ?? "")
+      .split(/\s*(?:,|->)\s*/u)
+      .filter(Boolean)
+      .map(formatNodeReference)
+      .join(", ");
+  }
+
+  function parseEngineErrorMessage(value) {
+    const raw = String(value ?? "").trim();
+    let match = raw.match(/^cannot evaluate node '(.+)':\s*(.*)$/iu);
+    if (match) return { code: "evaluation", node: formatNodeReference(match[1]), detail: match[2] };
+    match = raw.match(/^node '(.+)' produced a non-finite value$/iu);
+    if (match) return { code: "nonFinite", node: formatNodeReference(match[1]) };
+    match = raw.match(/^invalid expression for node '(.+)':\s*(.*)$/iu);
+    if (match) return { code: "expressionSyntax", node: formatNodeReference(match[1]), detail: match[2] };
+    match = raw.match(/^node '(.+)' refers to unknown node '(.+)'$/iu);
+    if (match) return { code: "unknownReference", node: formatNodeReference(match[1]), reference: formatNodeReference(match[2]) };
+    match = raw.match(/^node '(.+)' refers to '(.+)' without an incoming edge$/iu);
+    if (match) return { code: "missingDependency", node: formatNodeReference(match[1]), reference: formatNodeReference(match[2]) };
+    match = raw.match(/^dependency cycle involving\s+(.+)$/iu);
+    if (match) return { code: "dependencyCycle", nodes: formatNodeList(match[1]) };
+    match = raw.match(/^initialization dependency cycle involving\s+(.+)$/iu);
+    if (match) return { code: "initializationCycle", nodes: formatNodeList(match[1]) };
+    match = raw.match(/^node '(.+)' has an empty expression$/iu);
+    if (match) return { code: "emptyExpression", node: formatNodeReference(match[1]) };
+    match = raw.match(/^state node '(.+)' has an empty initial state$/iu);
+    if (match) return { code: "emptyInitialState", node: formatNodeReference(match[1]) };
+    match = raw.match(/^state node '(.+)' has an empty transition$/iu);
+    if (match) return { code: "emptyTransition", node: formatNodeReference(match[1]) };
+    match = raw.match(/^unit mismatch in node '(.+)':\s*(.*)$/iu);
+    if (match) return { code: "unitMismatch", node: formatNodeReference(match[1]), detail: match[2] };
+    match = raw.match(/^submodel node '(.+)' cannot resolve '(.+)'$/iu);
+    if (match) return { code: "missingSubmodel", node: formatNodeReference(match[1]), path: match[2] };
+    match = raw.match(/^submodel node '(.+)' binds unknown input '(.+)'$/iu);
+    if (match) return { code: "invalidSubmodelInput", node: formatNodeReference(match[1]), input: match[2] };
+    match = raw.match(/^RK4 currently requires state node '(.+)' to use integral\(derivative\) as its complete transition$/iu);
+    if (match) return { code: "unsupportedRk4Transition", node: formatNodeReference(match[1]) };
+    if (raw === "the simulation time step cannot be zero") return { code: "invalidTimeStep" };
+    if (raw === "the simulation time step points away from the end time") return { code: "invalidTimeDirection" };
+    return { code: "technical", detail: raw };
+  }
+
   function parseJsonPayload(raw, label) {
     if (raw && typeof raw === "object") {
       return raw;
@@ -160,6 +209,8 @@
 
   global.STGraphXRustEngine = {
     createRustEngineAdapter,
+    formatNodeReference,
     normalizeExecutionResult,
+    parseEngineErrorMessage,
   };
 })(globalThis);

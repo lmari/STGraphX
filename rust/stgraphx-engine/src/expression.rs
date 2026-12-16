@@ -14,6 +14,7 @@ use crate::value::{Tensor, TensorAccessor, Value};
 pub(crate) enum Expression {
     Null,
     Number(f64),
+    String(String),
     Identifier(String),
     Array(Vec<Expression>),
     Integral(Box<Expression>),
@@ -153,13 +154,13 @@ impl Expression {
             Self::ReadData { coordinates, .. } => coordinates
                 .iter()
                 .try_for_each(|item| item.validate_units(units, time_unit)),
-            Self::Null | Self::Number(_) | Self::Identifier(_) => Ok(()),
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => Ok(()),
         }
     }
 
     pub(crate) fn unit(&self, units: &HashMap<String, Unit>, time_unit: &Unit) -> Unit {
         match self {
-            Self::Null | Self::Number(_) => Unit::dimensionless(),
+            Self::Null | Self::Number(_) | Self::String(_) => Unit::dimensionless(),
             Self::Identifier(name) => match name.as_str() {
                 "time" | "t0" | "t1" | "dt" => time_unit.clone(),
                 _ => units.get(name).cloned().unwrap_or_else(Unit::dimensionless),
@@ -246,7 +247,7 @@ impl Expression {
 
     fn collect_references(&self, references: &mut BTreeSet<String>) {
         match self {
-            Self::Null | Self::Number(_) => {}
+            Self::Null | Self::Number(_) | Self::String(_) => {}
             Self::Identifier(name) => {
                 references.insert(name.clone());
             }
@@ -276,10 +277,36 @@ impl Expression {
             Self::Call { name, arguments }
                 if matches!(name.as_str(), "map" | "filter") && arguments.len() >= 2 =>
             {
-                for argument in &arguments[1..] {
-                    argument.collect_references(references);
+                arguments[1].collect_references(references);
+                // The optional third `filter` argument is a literal mode
+                // (`"elements"`, `"rows"`, or `"cols"`), represented by
+                // an Identifier in the compact expression AST.  It must not
+                // become a dependency of the model.
+                if name != "filter" {
+                    for argument in &arguments[2..] {
+                        argument.collect_references(references);
+                    }
                 }
                 collect_iteration_body_references(&arguments[0], references);
+            }
+            Self::Call { name, arguments } if name == "grid" && arguments.len() >= 2 => {
+                arguments[0].collect_references(references);
+                arguments[1].collect_references(references);
+                let mut index = 2;
+                if let Some(argument) = arguments.get(index) {
+                    if matches!(argument, Self::String(_)) {
+                        index += 1;
+                    } else {
+                        argument.collect_references(references);
+                        index += 1;
+                        if matches!(arguments.get(index), Some(Self::String(_))) {
+                            index += 1;
+                        }
+                    }
+                }
+                if let Some(argument) = arguments.get(index) {
+                    argument.collect_references(references);
+                }
             }
             Self::Call { name, arguments }
                 if (name == "count" && arguments.len() >= 2)
@@ -355,7 +382,7 @@ impl Expression {
                 left.collect_calls(calls);
                 right.collect_calls(calls);
             }
-            Self::Null | Self::Number(_) | Self::Identifier(_) => {}
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => {}
         }
     }
 
@@ -371,20 +398,38 @@ impl Expression {
             Self::Unary { argument, .. } => argument.uses_integral(),
             Self::Binary { left, right, .. } => left.uses_integral() || right.uses_integral(),
             Self::Pipeline { left, right } => left.uses_integral() || right.uses_integral(),
-            Self::Null | Self::Number(_) | Self::Identifier(_) => false,
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => false,
         }
     }
 
     pub(crate) fn pure_integral_argument(&self) -> Option<&Expression> {
         match self {
             Self::Integral(argument) => Some(argument),
-            _ => None,
+            Self::Array(items)
+            | Self::Call {
+                arguments: items, ..
+            } => items.iter().find_map(Self::pure_integral_argument),
+            Self::ReadData { coordinates, .. } => {
+                coordinates.iter().find_map(Self::pure_integral_argument)
+            }
+            Self::Access { target, accessors } => target.pure_integral_argument().or_else(|| {
+                accessors
+                    .iter()
+                    .flat_map(Accessor::expressions)
+                    .find_map(Self::pure_integral_argument)
+            }),
+            Self::Unary { argument, .. } => argument.pure_integral_argument(),
+            Self::Binary { left, right, .. } | Self::Pipeline { left, right } => left
+                .pure_integral_argument()
+                .or_else(|| right.pure_integral_argument()),
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => None,
         }
     }
 
     pub(crate) fn uses_identifier(&self, expected: &str) -> bool {
         match self {
             Self::Identifier(name) => name == expected,
+            Self::String(_) => false,
             Self::Array(elements) => elements
                 .iter()
                 .any(|element| element.uses_identifier(expected)),
@@ -442,7 +487,7 @@ impl Expression {
                     || right.references_current_pipeline_placeholder()
             }
             Self::Pipeline { left, .. } => left.references_current_pipeline_placeholder(),
-            Self::Null | Self::Number(_) => false,
+            Self::Null | Self::Number(_) | Self::String(_) => false,
         }
     }
 
@@ -451,7 +496,7 @@ impl Expression {
             Self::Identifier(name) if name == "_" && !placeholder_available => {
                 Err("'_' is only available in a pipeline right-hand expression".to_string())
             }
-            Self::Null | Self::Number(_) | Self::Identifier(_) => Ok(()),
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => Ok(()),
             Self::Array(elements) => elements.iter().try_for_each(|element| {
                 element.validate_pipeline_placeholders(placeholder_available)
             }),
@@ -491,11 +536,26 @@ impl Expression {
         match self {
             Self::Null => Ok(Value::null()),
             Self::Number(value) => Ok(Value::scalar(*value)),
+            Self::String(_) => Err("string values are not supported".to_string()),
             Self::Identifier(name) => match name.as_str() {
                 "time" => Ok(Value::scalar(context.time)),
                 "t0" => Ok(Value::scalar(context.t0)),
                 "t1" => Ok(Value::scalar(context.t1)),
                 "dt" => Ok(Value::scalar(context.dt)),
+                // Model and local values keep precedence over constants, as
+                // they do in the JavaScript evaluation scope.
+                "pi" => Ok(context
+                    .local_values
+                    .and_then(|values| values.get(name))
+                    .or_else(|| context.values.get(name))
+                    .cloned()
+                    .unwrap_or_else(|| Value::scalar(std::f64::consts::PI))),
+                "e" => Ok(context
+                    .local_values
+                    .and_then(|values| values.get(name))
+                    .or_else(|| context.values.get(name))
+                    .cloned()
+                    .unwrap_or_else(|| Value::scalar(std::f64::consts::E))),
                 "this" => context
                     .self_value
                     .cloned()
@@ -521,7 +581,10 @@ impl Expression {
                             && !unit.is_dimensionless()
                             && !target_unit.is_dimensionless()
                         {
-                            return Err("array elements have incompatible units".to_string());
+                            if context.check_units {
+                                return Err("array elements have incompatible units".to_string());
+                            }
+                            return element.evaluate(context);
                         }
                         element
                             .evaluate(context)
@@ -531,6 +594,12 @@ impl Expression {
                 Value::from_array_elements(values)
             }
             Self::Integral(argument) => {
+                if let Some(value) = context
+                    .local_values
+                    .and_then(|values| values.get("__stgraphx_integral"))
+                {
+                    return Ok(value.clone());
+                }
                 if !context.allow_integral {
                     return Err("'integral' is only available in state transitions".to_string());
                 }
@@ -568,6 +637,9 @@ impl Expression {
                 }
                 if name == "filter" {
                     return evaluate_filter(arguments, context);
+                }
+                if name == "grid" {
+                    return evaluate_grid(arguments, context);
                 }
                 if name == "count" {
                     return evaluate_count(arguments, context);
@@ -615,6 +687,7 @@ impl Expression {
                         random: context.random,
                         units: context.units,
                         time_unit: context.time_unit,
+                        check_units: context.check_units,
                         read_data_cache: context.read_data_cache,
                     });
                 }
@@ -633,7 +706,10 @@ impl Expression {
                             && !unit.is_dimensionless()
                             && !target.is_dimensionless()
                         {
-                            return Err(format!("{name} arguments have incompatible units"));
+                            if context.check_units {
+                                return Err(format!("{name} arguments have incompatible units"));
+                            }
+                            continue;
                         }
                         *value = value.scale(unit.scale / target.scale);
                     }
@@ -671,7 +747,17 @@ impl Expression {
                             && !left_unit.is_dimensionless()
                             && !right_unit.is_dimensionless()
                         {
-                            return Err("cannot add or subtract incompatible units".to_string());
+                            if context.check_units {
+                                return Err("cannot add or subtract incompatible units".to_string());
+                            }
+                            return left.binary(
+                                &right,
+                                if *operator == BinaryOperator::Add {
+                                    |a, b| a + b
+                                } else {
+                                    |a, b| a - b
+                                },
+                            );
                         }
                         let target = if left_unit.is_dimensionless() {
                             &right_unit
@@ -705,24 +791,54 @@ impl Expression {
                                 .map(|power| value.scale(left_unit.scale.powf(power)))
                                 .unwrap_or(value)
                         }),
-                    BinaryOperator::Less => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a < b)
-                    }
-                    BinaryOperator::Greater => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a > b)
-                    }
-                    BinaryOperator::LessOrEqual => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a <= b)
-                    }
-                    BinaryOperator::GreaterOrEqual => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a >= b)
-                    }
-                    BinaryOperator::Equal => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a == b)
-                    }
-                    BinaryOperator::NotEqual => {
-                        compare_with_units(&left, &right, &left_unit, &right_unit, |a, b| a != b)
-                    }
+                    BinaryOperator::Less => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a < b,
+                    ),
+                    BinaryOperator::Greater => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a > b,
+                    ),
+                    BinaryOperator::LessOrEqual => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a <= b,
+                    ),
+                    BinaryOperator::GreaterOrEqual => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a >= b,
+                    ),
+                    BinaryOperator::Equal => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a == b,
+                    ),
+                    BinaryOperator::NotEqual => compare_with_units(
+                        &left,
+                        &right,
+                        &left_unit,
+                        &right_unit,
+                        context.check_units,
+                        |a, b| a != b,
+                    ),
                     BinaryOperator::LogicalAnd => {
                         left.binary(&right, |left, right| if left != 0.0 { right } else { left })
                     }
@@ -767,13 +883,17 @@ fn compare_with_units(
     right: &Value,
     left_unit: &Unit,
     right_unit: &Unit,
+    check_units: bool,
     compare: impl Fn(f64, f64) -> bool + Copy,
 ) -> Result<Value, String> {
     if !left_unit.compatible_with(right_unit)
         && !left_unit.is_dimensionless()
         && !right_unit.is_dimensionless()
     {
-        return Err("cannot compare incompatible units".to_string());
+        if check_units {
+            return Err("cannot compare incompatible units".to_string());
+        }
+        return left.binary(right, |a, b| bool_number(compare(a, b)));
     }
     let target = if left_unit.is_dimensionless() {
         right_unit
@@ -981,6 +1101,7 @@ fn evaluate_generated_array(
                 random: context.random,
                 units: context.units,
                 time_unit: context.time_unit,
+                check_units: context.check_units,
                 read_data_cache: context.read_data_cache,
             });
         }
@@ -1023,6 +1144,7 @@ fn evaluate_with_locals(
         random: context.random,
         units: context.units,
         time_unit: context.time_unit,
+        check_units: context.check_units,
         read_data_cache: context.read_data_cache,
     })
 }
@@ -1098,8 +1220,72 @@ fn evaluate_filter(
     let target = target
         .as_tensor()
         .ok_or_else(|| "filter expects a vector or matrix".to_string())?;
-    if arguments.len() == 3 {
-        arguments[2].evaluate(context)?;
+    let mode = if arguments.len() == 3 {
+        match &arguments[2] {
+            // String literals are intentionally represented as identifiers in
+            // the numeric AST, as also happens for readData paths.
+            Expression::String(value) => value.as_str(),
+            _ => return Err("filter mode must be 'elements', 'rows', or 'cols'".to_string()),
+        }
+    } else {
+        "elements"
+    };
+
+    if matches!(mode, "rows" | "cols" | "columns") {
+        if target.rank() != 2 {
+            return Err("filter mode 'rows' or 'cols' requires a matrix".to_string());
+        }
+        let rows = target.shape()[0];
+        let columns = target.shape()[1];
+        let inherited_values = context.local_values.cloned().unwrap_or_default();
+        if mode == "rows" {
+            let mut selected = Vec::new();
+            for row in 0..rows {
+                let mut local_values = inherited_values.clone();
+                local_values.insert("$0".to_string(), Value::scalar(row as f64));
+                local_values.insert(
+                    "$value".to_string(),
+                    Value::tensor(
+                        vec![columns],
+                        target.elements()[row * columns..(row + 1) * columns].to_vec(),
+                    )?,
+                );
+                if evaluate_with_locals(&arguments[0], context, &local_values)?.truthy()? {
+                    selected
+                        .extend_from_slice(&target.elements()[row * columns..(row + 1) * columns]);
+                }
+            }
+            return Value::tensor(vec![selected.len() / columns, columns], selected);
+        }
+
+        let mut selected_columns = Vec::new();
+        for column in 0..columns {
+            let mut local_values = inherited_values.clone();
+            local_values.insert("$0".to_string(), Value::scalar(column as f64));
+            local_values.insert(
+                "$value".to_string(),
+                Value::tensor(
+                    vec![rows],
+                    (0..rows)
+                        .map(|row| target.elements()[row * columns + column])
+                        .collect(),
+                )?,
+            );
+            if evaluate_with_locals(&arguments[0], context, &local_values)?.truthy()? {
+                selected_columns.push(column);
+            }
+        }
+        let mut selected = Vec::with_capacity(rows * selected_columns.len());
+        for row in 0..rows {
+            selected.extend(
+                selected_columns
+                    .iter()
+                    .map(|column| target.elements()[row * columns + column]),
+            );
+        }
+        return Value::tensor(vec![rows, selected_columns.len()], selected);
+    }
+    if mode != "elements" {
         return Err("filter mode must be 'elements', 'rows', or 'cols'".to_string());
     }
 
@@ -1144,6 +1330,48 @@ fn evaluate_filter(
     let inherited_values = context.local_values.cloned().unwrap_or_default();
     build(target, 0, 0, &arguments[0], context, &inherited_values)?
         .ok_or_else(|| "filter produced no array".to_string())
+}
+
+fn evaluate_grid(
+    arguments: &[Expression],
+    context: &EvaluationContext<'_>,
+) -> Result<Value, String> {
+    if !(2..=5).contains(&arguments.len()) {
+        return Err("grid expects 2 to 5 arguments".to_string());
+    }
+    let rows = arguments[0].evaluate(context)?;
+    let columns = arguments[1].evaluate(context)?;
+    let mut explicit_size = None;
+    let mut collision_mode = "error";
+    let mut type_values = None;
+    let mut index = 2;
+    if let Some(argument) = arguments.get(index) {
+        if let Expression::String(mode) = argument {
+            collision_mode = mode;
+            index += 1;
+        } else {
+            explicit_size = Some(argument.evaluate(context)?);
+            index += 1;
+            if let Some(Expression::String(mode)) = arguments.get(index) {
+                collision_mode = mode;
+                index += 1;
+            }
+        }
+    }
+    if let Some(argument) = arguments.get(index) {
+        type_values = Some(argument.evaluate(context)?);
+        index += 1;
+    }
+    if index != arguments.len() {
+        return Err("grid expects 2 to 5 arguments".to_string());
+    }
+    functions::grid_with_options(
+        &rows,
+        &columns,
+        explicit_size.as_ref(),
+        collision_mode,
+        type_values.as_ref(),
+    )
 }
 
 fn evaluate_predicate_mask(
@@ -1233,6 +1461,7 @@ pub(crate) struct EvaluationContext<'a> {
     pub(crate) random: Option<&'a RandomGenerator>,
     pub(crate) units: &'a HashMap<String, Unit>,
     pub(crate) time_unit: &'a Unit,
+    pub(crate) check_units: bool,
     pub(crate) read_data_cache: &'a HashMap<String, HashMap<String, HashMap<String, f64>>>,
 }
 
@@ -1845,10 +2074,10 @@ impl Parser {
                     if arguments.len() != 4 && arguments.len() != 6 {
                         return Err("readData expects 4 or 6 arguments".to_string());
                     }
-                    let Expression::Identifier(path) = arguments.remove(0) else {
+                    let Expression::String(path) = arguments.remove(0) else {
                         return Err("readData expects a string literal path".to_string());
                     };
-                    let Expression::Identifier(sheet) = arguments.remove(0) else {
+                    let Expression::String(sheet) = arguments.remove(0) else {
                         return Err("readData expects a string literal sheet name".to_string());
                     };
                     return Ok(Expression::ReadData {
@@ -1859,7 +2088,7 @@ impl Parser {
                 }
                 Ok(Expression::Call { name, arguments })
             }
-            TokenKind::String(value) => Ok(Expression::Identifier(value)),
+            TokenKind::String(value) => Ok(Expression::String(value)),
             TokenKind::LeftBracket => {
                 if self.consume(&TokenKind::RightBracket) {
                     return Ok(Expression::Array(Vec::new()));
@@ -1909,6 +2138,7 @@ mod tests {
                 random: None,
                 units: crate::unit::empty_units(),
                 time_unit: crate::unit::dimensionless_ref(),
+                check_units: true,
                 read_data_cache: &HashMap::new(),
             })
             .expect("expression should evaluate")
@@ -1953,6 +2183,7 @@ mod tests {
             random: None,
             units: crate::unit::empty_units(),
             time_unit: crate::unit::dimensionless_ref(),
+            check_units: true,
             read_data_cache: &HashMap::new(),
         };
         let evaluate_value = |source: &str| {
@@ -2050,6 +2281,7 @@ mod tests {
                     random: None,
                     units: crate::unit::empty_units(),
                     time_unit: crate::unit::dimensionless_ref(),
+                    check_units: true,
                     read_data_cache: &HashMap::new(),
                 })
                 .expect("array should evaluate")
@@ -2080,6 +2312,7 @@ mod tests {
                 random: None,
                 units: crate::unit::empty_units(),
                 time_unit: crate::unit::dimensionless_ref(),
+                check_units: true,
                 read_data_cache: &HashMap::new(),
             })
             .is_err());
@@ -2106,6 +2339,7 @@ mod tests {
                 random: None,
                 units: crate::unit::empty_units(),
                 time_unit: crate::unit::dimensionless_ref(),
+                check_units: true,
                 read_data_cache: &HashMap::new(),
             })
             .expect("state expression should evaluate");
@@ -2135,6 +2369,7 @@ mod tests {
                 random: None,
                 units: crate::unit::empty_units(),
                 time_unit: crate::unit::dimensionless_ref(),
+                check_units: true,
                 read_data_cache: &HashMap::new(),
             })
             .expect_err("mismatched shapes should fail");
@@ -2157,6 +2392,7 @@ mod tests {
                 random: None,
                 units: crate::unit::empty_units(),
                 time_unit: crate::unit::dimensionless_ref(),
+                check_units: true,
                 read_data_cache: &HashMap::new(),
             })
             .expect("vector expression should evaluate");

@@ -1,0 +1,565 @@
+{
+  "version": 1,
+  "modelTitle": "Trasporto: Caraibi orientali e occidentali, arrivi sulla costa del Quintana Roo",
+  "localFunctions": [],
+  "view": {
+    "zoom": 1,
+    "showGrid": true,
+    "highlightNodeEdges": true,
+    "showNodeValues": false,
+    "checkUnits": true,
+    "gridSize": 20,
+    "tooltipDelayMs": 300,
+    "scrollLeft": 0,
+    "scrollTop": 0
+  },
+  "debug": {
+    "watches": [],
+    "breakpointEnabled": false,
+    "breakpointExpression": "",
+    "breakpointMessage": ""
+  },
+  "modelProperties": [
+    {
+      "key": "description",
+      "value": "Trasporto: Caraibi orientali e occidentali, arrivi sulla costa del Quintana Roo"
+    },
+    {
+      "key": "time unit",
+      "value": "mese (0 = gennaio 2018)"
+    }
+  ],
+  "unitDefinitions": [
+    {
+      "symbol": "t",
+      "expression": "kg"
+    },
+    {
+      "symbol": "Mt",
+      "expression": "kg"
+    },
+    {
+      "symbol": "chilometro",
+      "expression": "m"
+    },
+    {
+      "symbol": "MUSD",
+      "expression": "USD"
+    },
+    {
+      "symbol": "giorno",
+      "expression": "mese"
+    },
+    {
+      "symbol": "anno",
+      "expression": "mese"
+    }
+  ],
+  "scenarios": [],
+  "nodeCounter": 15,
+  "edgeCounter": 17,
+  "widgetCounter": 2,
+  "textItemCounter": 4,
+  "presentationGroupCounter": 2,
+  "presentationGroups": [],
+  "dashboard": null,
+  "execution": {
+    "t0": 0,
+    "dt": 1,
+    "timeUnit": "mese",
+    "t1": 179,
+    "delayMs": 20,
+    "renderEverySteps": 1,
+    "decimals": 3,
+    "integrator": "euler",
+    "strictDefinitions": false,
+    "stopOnRuntimeError": true,
+    "checkRanges": false,
+    "randomSeed": null
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "g_mese",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 120,
+      "width": 120,
+      "height": 30,
+      "fillColor": "#dff2ff",
+      "strokeColor": "",
+      "unit": "mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "int(time % 12)"
+    },
+    {
+      "id": 2,
+      "name": "atl_export_caraibi",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 52,
+      "y": 188,
+      "width": 156,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "Mt/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 3,
+      "name": "tra_delay_est_ovest",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 488,
+      "y": 260,
+      "width": 207,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Tempo di transito verso i Caraibi occidentali [mesi]. Calibrazione."
+        }
+      ],
+      "valueExpression": "2.8"
+    },
+    {
+      "id": 4,
+      "name": "tra_tasso_perdita",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 495,
+      "y": 120,
+      "width": 181,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Perdita in transito [1/mese]. Calibrazione."
+        }
+      ],
+      "valueExpression": "0.09"
+    },
+    {
+      "id": 5,
+      "name": "tra_fraz_beaching",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 935,
+      "y": 120,
+      "width": 187,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Frazione spiaggiata nel mese di picco [1/mese]. Calibrazione."
+        }
+      ],
+      "valueExpression": "0.2"
+    },
+    {
+      "id": 6,
+      "name": "tra_quota_qr",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 1170,
+      "y": 260,
+      "width": 139,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Quota dello spiaggiamento che arriva sul Quintana Roo [adim]. Calibrazione."
+        }
+      ],
+      "valueExpression": "0.19"
+    },
+    {
+      "id": 7,
+      "name": "tra_uscita_golfo",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 719,
+      "y": 120,
+      "width": 167,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Uscita verso il Golfo del Messico [1/mese]. Ipotesi."
+        }
+      ],
+      "valueExpression": "0.3"
+    },
+    {
+      "id": 8,
+      "name": "tra_caraibi_est",
+      "output": true,
+      "global": false,
+      "type": "state",
+      "x": 265,
+      "y": 180,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "Mt",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "max(0, this+(atl_export_caraibi-tra_transito_ovest-tra_tasso_perdita*this)*dt)",
+      "initialState": "0.3"
+    },
+    {
+      "id": 9,
+      "name": "tra_caraibi_ovest",
+      "output": true,
+      "global": false,
+      "type": "state",
+      "x": 705,
+      "y": 180,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "Mt",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "max(0, this+(tra_transito_ovest-tra_tasso_perdita*this-tra_uscita_golfo*this-tra_beaching_ovest)*dt)",
+      "initialState": "0.15"
+    },
+    {
+      "id": 10,
+      "name": "tra_transito_ovest",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 492,
+      "y": 185,
+      "width": 156,
+      "height": 40,
+      "fillColor": "#ffe8d6",
+      "strokeColor": "",
+      "unit": "Mt/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "tra_caraibi_est/tra_delay_est_ovest"
+    },
+    {
+      "id": 11,
+      "name": "tra_stagionalita_arrivi",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 914,
+      "y": 256,
+      "width": 191,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "0.55+0.45*sin(2*pi*(g_mese-2.5)/12)"
+    },
+    {
+      "id": 12,
+      "name": "tra_beaching_ovest",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 932,
+      "y": 185,
+      "width": 157,
+      "height": 40,
+      "fillColor": "#ffe8d6",
+      "strokeColor": "",
+      "unit": "Mt/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "tra_caraibi_ovest*tra_fraz_beaching*tra_stagionalita_arrivi"
+    },
+    {
+      "id": 13,
+      "name": "tra_arrivi_qr",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 1169,
+      "y": 186,
+      "width": 121,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "t/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "tra_beaching_ovest*tra_quota_qr*1000000"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from": 2,
+      "to": 8,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 2,
+      "from": 4,
+      "to": 8,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 3,
+      "from": 10,
+      "to": 8,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 4,
+      "from": 12,
+      "to": 9,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 5,
+      "from": 4,
+      "to": 9,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 6,
+      "from": 10,
+      "to": 9,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 7,
+      "from": 7,
+      "to": 9,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 8,
+      "from": 8,
+      "to": 10,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 9,
+      "from": 3,
+      "to": 10,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 10,
+      "from": 1,
+      "to": 11,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 11,
+      "from": 9,
+      "to": 12,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 12,
+      "from": 5,
+      "to": 12,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 13,
+      "from": 11,
+      "to": 12,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 14,
+      "from": 12,
+      "to": 13,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 15,
+      "from": 6,
+      "to": 13,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    }
+  ],
+  "notes": {
+    "markdown": ""
+  },
+  "textItems": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 10,
+      "width": 1200,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Trasporto: Caraibi orientali e occidentali, arrivi sulla costa del Quintana Roo"
+    },
+    {
+      "id": 2,
+      "x": 10,
+      "y": 72,
+      "width": 609,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Caraibi orientali e occidentali, arrivi sulla costa del Quintana Roo"
+    }
+  ],
+  "widgets": []
+}

@@ -63,6 +63,9 @@ async function main() {
   assert.strictEqual(receivedModel.execution.randomSeed, 4294967295);
   assert.strictEqual(explicitlySeeded.execution.randomSeed, -1, "the open model must not be mutated");
 
+  await adapter.executeModel({ version: 1, execution: { checkUnits: false }, nodes: [] });
+  assert.strictEqual(receivedModel.execution.checkUnits, false, "the unit-check execution option must reach Rust");
+
   let desktopInit = null;
   const desktopAdapter = context.STGraphXRustEngine.createRustEngineAdapter({
     moduleLoader: async () => ({
@@ -89,6 +92,21 @@ async function main() {
       snapshots: [{ time: 0, values: { invalid: "not numeric" } }],
     })),
     /invalid value/u,
+  );
+
+  const rustErrors = context.STGraphXRustEngine;
+  assert.equal(rustErrors.formatNodeReference("plant__temperature"), "plant.temperature");
+  assert.deepStrictEqual(
+    JSON.parse(JSON.stringify(rustErrors.parseEngineErrorMessage("cannot evaluate node 'plant__temperature': null cannot be used in a numeric operation"))),
+    {
+      code: "evaluation",
+      node: "plant.temperature",
+      detail: "null cannot be used in a numeric operation",
+    },
+  );
+  assert.deepStrictEqual(
+    JSON.parse(JSON.stringify(rustErrors.parseEngineErrorMessage("dependency cycle involving first__x, second__y"))),
+    { code: "dependencyCycle", nodes: "first.x, second.y" },
   );
 
   process.stdout.write("rust-engine-adapter.test.js: ok\n");

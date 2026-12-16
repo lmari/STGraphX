@@ -5,35 +5,49 @@
   "view": {
     "zoom": 1,
     "showGrid": true,
-    "highlightNodeEdges": false,
+    "highlightNodeEdges": true,
+    "showNodeValues": true,
+    "checkUnits": true,
     "gridSize": 20,
+    "tooltipDelayMs": 300,
     "scrollLeft": 180,
     "scrollTop": 180
   },
   "debug": {
     "watches": [],
     "breakpointEnabled": false,
-    "breakpointExpression": ""
+    "breakpointExpression": "",
+    "breakpointMessage": ""
   },
   "modelProperties": [],
-  "nodeCounter": 4,
-  "edgeCounter": 3,
-  "widgetCounter": 1,
-  "textItemCounter": 1,
+  "unitDefinitions": [],
+  "scenarios": [],
+  "nodeCounter": 10,
+  "edgeCounter": 9,
+  "widgetCounter": 9,
+  "textItemCounter": 7,
+  "presentationGroupCounter": 6,
+  "presentationGroups": [],
+  "dashboard": null,
   "execution": {
     "t0": 0,
     "dt": 1,
+    "timeUnit": "s",
     "t1": 10,
-    "delayMs": 1000,
+    "delayMs": 100,
+    "renderEverySteps": 1,
     "decimals": 3,
     "integrator": "euler",
-    "strictDefinitions": false
+    "strictDefinitions": false,
+    "stopOnRuntimeError": false,
+    "checkRanges": false,
+    "randomSeed": null
   },
   "nodes": [
     {
       "id": 1,
       "name": "sottomodello",
-      "output": false,
+      "output": true,
       "global": false,
       "type": "submodel",
       "x": 400,
@@ -42,6 +56,7 @@
       "height": 70,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -53,18 +68,29 @@
         }
       ],
       "modelPath": "x1.json",
+      "submodelIcon": null,
       "inputBindings": {
         "input": "n1"
       },
       "interfaceCache": {
+        "modelTitle": "",
         "inputs": [
           "input"
         ],
         "outputs": [
-          "output"
+          "output1",
+          "output2"
         ],
         "inputDetails": {
           "input": {
+            "description": ""
+          }
+        },
+        "outputDetails": {
+          "output1": {
+            "description": ""
+          },
+          "output2": {
             "description": ""
           }
         }
@@ -82,6 +108,7 @@
       "height": 70,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -93,7 +120,7 @@
         }
       ],
       "input": true,
-      "valueExpression": "5"
+      "valueExpression": "time"
     },
     {
       "id": 3,
@@ -107,6 +134,7 @@
       "height": 70,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -118,7 +146,7 @@
         }
       ],
       "input": false,
-      "valueExpression": "sottomodello.output"
+      "valueExpression": "sottomodello.output1"
     }
   ],
   "edges": [
@@ -126,15 +154,87 @@
       "id": 1,
       "from": 2,
       "to": 1,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 2,
       "from": 1,
       "to": 3,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     }
   ],
+  "notes": {
+    "markdown": ""
+  },
   "textItems": [],
-  "widgets": []
+  "widgets": [
+    {
+      "id": 6,
+      "type": "table",
+      "customTitle": "",
+      "x": 700,
+      "y": 80,
+      "width": 500,
+      "height": 400,
+      "dashboardPageId": null,
+      "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
+      "outputOnly": false,
+      "showHistory": true,
+      "expandNonScalarValues": true,
+      "tableTextAlign": "left",
+      "tableDecimalDigits": 0,
+      "tableColumnFormats": {
+        "sottomodello": {
+          "align": "left",
+          "decimalDigits": null
+        }
+      },
+      "xMin": "auto",
+      "xMax": "auto",
+      "yMin": "auto",
+      "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
+      "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
+      "legendPosition": "top-right",
+      "objects": [],
+      "source": "",
+      "showNumericValues": true,
+      "showIndices": true,
+      "autoFitCells": true,
+      "cellSize": 28,
+      "valueMin": "auto",
+      "valueMax": "auto",
+      "displayRows": null,
+      "displayCols": null,
+      "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "value": 0,
+      "falseLabel": "",
+      "trueLabel": "",
+      "options": [],
+      "mappings": [],
+      "columns": [
+        "sottomodello"
+      ],
+      "xyPairs": []
+    }
+  ]
 }

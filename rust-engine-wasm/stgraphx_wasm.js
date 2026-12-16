@@ -1,5 +1,3 @@
-/* @ts-self-types="./stgraphx_wasm.d.ts" */
-
 /**
  * Returns engine identity and capabilities as a JSON object.
  * @returns {string}

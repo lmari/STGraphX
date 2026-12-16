@@ -61,10 +61,12 @@ nuovo, verificare che non richieda una delle capacità seguenti.
 - **Interazione e UI di esecuzione**: widget di input, playmode, esecuzione per
   passi o temporizzata, breakpoint/watch, scenari, dashboard e aggiornamenti
   incrementali del canvas. Il motore Rust esegue solo una simulazione completa.
-- **Forme di espressione non ancora equivalenti**: `filter(..., "rows")` e
-  `filter(..., "cols")`; le transizioni RK4 che combinano `integral(...)` con
-  altre operazioni esterne all'integrale; le modalità testuali di collisione
-  `first`, `last` e `sum` di `grid(...)`.
+- **Forme di espressione non ancora equivalenti**: transizioni RK4 con più di
+  una occorrenza di `integral(...)` o con una trasformazione esterna che deve
+  incidere anche sui valori intermedi degli stadi. Le transizioni con un solo
+  `integral(...)`, anche se avvolto da un'espressione esterna, sono supportate.
+  `filter(..., "rows")`, `filter(..., "cols")` e le modalità di collisione
+  `first`, `last` e `sum` di `grid(...)` sono supportate per valori numerici.
 - **Integrazione di piattaforma**: il core non accede al file system e non
   risolve direttamente file di sottomodello o immagini. Il frontend deve
   risolvere i file e passare al core un bundle JSON già completo.

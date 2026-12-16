@@ -1,6 +1,6 @@
 # STGraphX - Quick Function Reference
 
-Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.11.21).
+Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.11).
 
 Regenerate with `npm run docs:functions`.
 
@@ -47,6 +47,28 @@ In array(...), zero-based index of the first dimension ($0), second ($1), and so
 **Signature:** `dt`
 
 Execution time step.
+
+---
+
+### `e`
+
+**Signature:** `e`
+
+Euler's constant, the base of natural logarithms. It is approximately `2.718281828`.
+
+*Examples*
+- `log(e) -> 1`
+
+---
+
+### `pi`
+
+**Signature:** `pi`
+
+The constant pi, the ratio of a circle's circumference to its diameter. It is approximately `3.141592654`.
+
+*Examples*
+- `sin(pi/2) -> 1`
 
 ---
 

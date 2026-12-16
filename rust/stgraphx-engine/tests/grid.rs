@@ -20,3 +20,25 @@ fn rejects_coordinate_collisions() {
     let model = r#"{"version":1,"nodes":[{"id":1,"name":"x","type":"algebraic","valueExpression":"grid([0,0],[1,1])"}],"edges":[]}"#;
     assert!(compile_json(model).unwrap().evaluate().is_err());
 }
+
+#[test]
+fn supports_collision_modes_and_cell_values() {
+    let model = r#"{
+      "version":1,
+      "nodes":[
+        {"id":0,"name":"size","type":"parameter","valueExpression":"[1,3]"},
+        {"id":1,"name":"first","type":"algebraic","valueExpression":"grid([0,0],[1,1],\"first\",[2,3])"},
+        {"id":2,"name":"last","type":"algebraic","valueExpression":"grid([0,0],[1,1],\"last\",[2,3])"},
+        {"id":3,"name":"sum","type":"algebraic","valueExpression":"grid([0,0],[1,1],[1,3],\"sum\",[2,3])"},
+        {"id":4,"name":"dynamicSize","type":"algebraic","valueExpression":"grid([0],[1],size)"}
+      ],"edges":[{"id":1,"from":0,"to":4}]
+    }"#;
+    let evaluation = compile_json(model).unwrap().evaluate().unwrap();
+    assert_eq!(format!("{}", evaluation.value("first").unwrap()), "[[0,2]]");
+    assert_eq!(format!("{}", evaluation.value("last").unwrap()), "[[0,3]]");
+    assert_eq!(format!("{}", evaluation.value("sum").unwrap()), "[[0,5,0]]");
+    assert_eq!(
+        format!("{}", evaluation.value("dynamicSize").unwrap()),
+        "[[0,1,0]]"
+    );
+}

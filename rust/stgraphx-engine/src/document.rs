@@ -23,6 +23,14 @@ fn default_integrator() -> String {
     "euler".to_string()
 }
 
+const fn default_check_units() -> bool {
+    true
+}
+
+const fn default_strict_definitions() -> bool {
+    false
+}
+
 /// Time configuration read from an STGraphX model document.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,6 +47,13 @@ pub struct ExecutionDocument {
     pub random_seed: Option<f64>,
     #[serde(default, rename = "timeUnit")]
     pub time_unit: String,
+    /// Runtime-only execution option supplied by the frontend. It is not
+    /// required in persisted model documents, where unit checks are enabled
+    /// by default.
+    #[serde(default = "default_check_units", rename = "checkUnits")]
+    pub check_units: bool,
+    #[serde(default = "default_strict_definitions", rename = "strictDefinitions")]
+    pub strict_definitions: bool,
 }
 
 impl Default for ExecutionDocument {
@@ -50,6 +65,8 @@ impl Default for ExecutionDocument {
             integrator: default_integrator(),
             random_seed: None,
             time_unit: String::new(),
+            check_units: default_check_units(),
+            strict_definitions: default_strict_definitions(),
         }
     }
 }

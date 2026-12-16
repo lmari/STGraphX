@@ -142,9 +142,10 @@ fn unit_preserving_functions_and_minimum_normalize_arguments() {
 }
 
 #[test]
-fn compilation_rejects_incompatible_declared_units() {
+fn strict_compilation_rejects_incompatible_declared_units() {
     let model = r#"{
       "version": 1,
+      "execution":{"strictDefinitions":true},
       "nodes": [
         {"id":1,"name":"length","type":"parameter","valueExpression":"1","unit":"m"},
         {"id":2,"name":"duration","type":"parameter","valueExpression":"1","unit":"s"},
@@ -153,4 +154,66 @@ fn compilation_rejects_incompatible_declared_units() {
       "edges":[{"id":1,"from":1,"to":3},{"id":2,"from":2,"to":3}]
     }"#;
     assert!(compile_json(model).is_err());
+}
+
+#[test]
+fn non_strict_unit_checks_report_without_blocking_execution() {
+    let model = r#"{
+      "version": 1,
+      "execution":{"checkUnits":true,"strictDefinitions":false},
+      "nodes": [
+        {"id":1,"name":"length","type":"parameter","valueExpression":"1","unit":"m"},
+        {"id":2,"name":"duration","type":"parameter","valueExpression":"1","unit":"s"},
+        {"id":3,"name":"result","type":"algebraic","valueExpression":"length+duration","unit":"m"}
+      ],
+      "edges":[{"id":1,"from":1,"to":3},{"id":2,"from":2,"to":3}]
+    }"#;
+    assert_eq!(
+        compile_json(model)
+            .unwrap()
+            .evaluate()
+            .unwrap()
+            .scalar("result"),
+        Some(2.0)
+    );
+}
+
+#[test]
+fn disabled_unit_checks_allow_incompatible_units() {
+    let model = r#"{
+      "version": 1,
+      "execution":{"checkUnits":false},
+      "nodes": [
+        {"id":1,"name":"length","type":"parameter","valueExpression":"1","unit":"m"},
+        {"id":2,"name":"duration","type":"parameter","valueExpression":"1","unit":"s"},
+        {"id":3,"name":"result","type":"algebraic","valueExpression":"length+duration","unit":"m"}
+      ],
+      "edges":[{"id":1,"from":1,"to":3},{"id":2,"from":2,"to":3}]
+    }"#;
+    assert_eq!(
+        compile_json(model)
+            .unwrap()
+            .evaluate()
+            .unwrap()
+            .scalar("result"),
+        Some(2.0)
+    );
+}
+
+#[test]
+fn user_dimensions_starting_with_a_prefix_are_not_scaled() {
+    let model = r#"{
+      "version": 1,
+      "execution":{"t0":0,"dt":1,"t1":1,"timeUnit":"mese"},
+      "nodes": [
+        {"id":1,"name":"stock","type":"state","initialState":"2","stateTransition":"this+rate*dt","unit":"Mt"},
+        {"id":2,"name":"rate","type":"parameter","valueExpression":"0.4","unit":"Mt/mese"}
+      ],
+      "edges":[{"id":1,"from":2,"to":1}]
+    }"#;
+    let simulation = compile_json(model).unwrap().simulate().unwrap();
+    assert_eq!(
+        simulation.final_snapshot().unwrap().scalar("stock"),
+        Some(2.4)
+    );
 }

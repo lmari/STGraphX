@@ -9,6 +9,10 @@ const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "graph-functions.js"), "utf8"), context, { filename: "graph-functions.js" });
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "semantic.js"), "utf8"), context, { filename: "semantic.js" });
 const scope = context.window.GraphFunctions.createMathScope();
+assert.equal(scope.pi, Math.PI);
+assert.equal(scope.e, Math.E);
+assert.ok(context.window.GraphFunctions.expressionDocs.variables.pi);
+assert.ok(context.window.GraphFunctions.expressionDocs.variables.e);
 const deterministicValues = [0.25, 0.75, 0.1, 0.9];
 let deterministicIndex = 0;
 const deterministicScope = context.window.GraphFunctions.createMathScope({

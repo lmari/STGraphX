@@ -540,7 +540,7 @@ function sanitizeWidgetColumns(widget) {
 function sanitizeTableWidgetOptions(widget) {
   sanitizeWidgetPresentationOptions(widget);
   widget.showHistory = Boolean(widget.showHistory);
-  widget.expandNonScalarValues = Boolean(widget.expandNonScalarValues) && !widget.showHistory;
+  widget.expandNonScalarValues = Boolean(widget.expandNonScalarValues);
   widget.tableTextAlign = ["left", "center", "right"].includes(String(widget.tableTextAlign ?? ""))
     ? String(widget.tableTextAlign)
     : "left";
@@ -1701,7 +1701,7 @@ function updateTableWidgetsFromComputedValues(timeValue = null, nodeMap = buildN
         values[colName] = { error: node.computedError };
         return;
       }
-      values[colName] = { value: node.computedValue };
+      values[colName] = { value: cloneTableHistoryValue(node.computedValue) };
     });
     // A preview and the first timed evaluation can target the same instant.
     // Keep a history row per simulation time, updating it if that instant is
@@ -2179,6 +2179,56 @@ function flattenTableScalarValues(value, indexPath = []) {
   return value.flatMap((item, index) => flattenTableScalarValues(item, [...indexPath, index]));
 }
 
+function cloneTableHistoryValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => cloneTableHistoryValue(item));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value)
+      .map(([key, item]) => [key, cloneTableHistoryValue(item)]));
+  }
+  return value;
+}
+
+function isTableValueDictionary(value) {
+  return Boolean(value)
+    && typeof value === "object"
+    && !Array.isArray(value);
+}
+
+function flattenExpandedTableValue(value, path = [], entries = []) {
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      entries.push({ path, value: null, empty: true });
+      return entries;
+    }
+    value.forEach((item, index) => {
+      flattenExpandedTableValue(item, [...path, { type: "index", value: index }], entries);
+    });
+    return entries;
+  }
+  if (isTableValueDictionary(value)) {
+    const members = Object.entries(value);
+    if (members.length === 0) {
+      entries.push({ path, value: null, empty: true });
+      return entries;
+    }
+    members.forEach(([key, item]) => {
+      flattenExpandedTableValue(item, [...path, { type: "key", value: key }], entries);
+    });
+    return entries;
+  }
+  entries.push({ path, value });
+  return entries;
+}
+
+function expandedTablePathLabel(path) {
+  return path.map((segment, index) => (segment.type === "index"
+    ? `[${segment.value}]`
+    : (index === 0 ? String(segment.value) : `.${segment.value}`)))
+    .join("");
+}
+
 function expandedTableCells(widget, nodeMap = buildNodeNameMap()) {
   const displayedCols = widgetDisplayedTableColumns(widget, nodeMap);
   const currentTime = graph.execution.currentTime == null ? graph.execution.t0 : graph.execution.currentTime;
@@ -2224,7 +2274,131 @@ function expandedTableMatrix(widget, nodeMap = buildNodeNameMap()) {
   };
 }
 
+function expandedTableVector(widget, nodeMap = buildNodeNameMap()) {
+  const displayedCols = widgetDisplayedTableColumns(widget, nodeMap);
+  if (displayedCols.length !== 1 || displayedCols[0] === "time") {
+    return null;
+  }
+  const node = nodeMap.get(displayedCols[0]);
+  const vector = node?.computedValue;
+  if (node?.computedError || !Array.isArray(vector) || vector.some(Array.isArray)) {
+    return null;
+  }
+  return { name: displayedCols[0], vector };
+}
+
+function expandedTableDictionary(widget, nodeMap = buildNodeNameMap()) {
+  const displayedCols = widgetDisplayedTableColumns(widget, nodeMap);
+  if (displayedCols.length !== 1 || displayedCols[0] === "time") {
+    return null;
+  }
+  const node = nodeMap.get(displayedCols[0]);
+  const dictionary = node?.computedValue;
+  if (node?.computedError || !isTableValueDictionary(dictionary)) {
+    return null;
+  }
+  return {
+    name: displayedCols[0],
+    entries: flattenExpandedTableValue(dictionary),
+  };
+}
+
+function expandedTableHistory(widget, nodeMap = buildNodeNameMap()) {
+  const displayedCols = widgetDisplayedTableColumns(widget, nodeMap)
+    .filter((name) => name !== "time");
+  const columns = [];
+  const columnsByKey = new Map();
+  const rows = widget.rows.map((entry) => {
+    const cells = new Map();
+    displayedCols.forEach((source) => {
+      const sourceCell = entry?.values?.[source];
+      if (sourceCell?.error) {
+        const key = `${source}\u0000`;
+        if (!columnsByKey.has(key)) {
+          const column = { key, label: source, source };
+          columnsByKey.set(key, column);
+          columns.push(column);
+        }
+        cells.set(key, { error: sourceCell.error });
+        return;
+      }
+      const entries = flattenExpandedTableValue(sourceCell?.value ?? null);
+      entries.forEach((valueEntry) => {
+        const pathLabel = expandedTablePathLabel(valueEntry.path);
+        const key = `${source}\u0000${pathLabel}`;
+        if (!columnsByKey.has(key)) {
+          const column = {
+            key,
+            label: `${source}${pathLabel ? (pathLabel.startsWith("[") ? pathLabel : `.${pathLabel}`) : ""}`,
+            source,
+          };
+          columnsByKey.set(key, column);
+          columns.push(column);
+        }
+        cells.set(key, valueEntry);
+      });
+    });
+    return {
+      time: Number(entry?.timeValue ?? entry?.values?.time?.value),
+      cells,
+    };
+  });
+  return { columns, rows };
+}
+
+function renderExpandedTableHistoryBody(body, widget, nodeMap = buildNodeNameMap()) {
+  const history = expandedTableHistory(widget, nodeMap);
+  const table = document.createElement("table");
+  applyTableDisplayStyle(table, widget);
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  const timeHead = document.createElement("th");
+  timeHead.textContent = "time";
+  timeHead.style.textAlign = tableColumnFormat(widget, "time").align;
+  headRow.appendChild(timeHead);
+  history.columns.forEach((column) => {
+    const th = document.createElement("th");
+    th.textContent = column.label;
+    th.style.textAlign = tableColumnFormat(widget, column.source).align;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  history.rows.forEach((historyRow) => {
+    const row = document.createElement("tr");
+    const timeCell = document.createElement("th");
+    timeCell.textContent = Number.isFinite(historyRow.time)
+      ? formatTableNumber(historyRow.time, widget, "time")
+      : "-";
+    row.appendChild(timeCell);
+    history.columns.forEach((column) => {
+      const td = document.createElement("td");
+      td.style.textAlign = tableColumnFormat(widget, column.source).align;
+      const cell = historyRow.cells.get(column.key);
+      if (cell?.error) {
+        td.textContent = t("text.valueError", { reason: evalReasonText(cell.error) });
+      } else if (!cell || cell.empty) {
+        td.textContent = "-";
+      } else {
+        td.textContent = formatTableValue(cell.value, widget, column.source);
+      }
+      row.appendChild(td);
+    });
+    tbody.appendChild(row);
+  });
+  table.appendChild(tbody);
+  body.appendChild(table);
+  window.requestAnimationFrame(() => {
+    body.scrollTop = body.scrollHeight;
+  });
+}
+
 function renderExpandedTableWidgetBody(body, widget, nodeMap = buildNodeNameMap()) {
+  if (widget.showHistory) {
+    renderExpandedTableHistoryBody(body, widget, nodeMap);
+    return;
+  }
   const expandedMatrix = expandedTableMatrix(widget, nodeMap);
   if (expandedMatrix) {
     const table = document.createElement("table");
@@ -2254,6 +2428,70 @@ function renderExpandedTableWidgetBody(body, widget, nodeMap = buildNodeNameMap(
         td.textContent = formatTableValue(matrixRow[column], widget, expandedMatrix.name);
         row.appendChild(td);
       }
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    body.appendChild(table);
+    return;
+  }
+  const expandedVector = expandedTableVector(widget, nodeMap);
+  if (expandedVector) {
+    const table = document.createElement("table");
+    applyTableDisplayStyle(table, widget);
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const indexHead = document.createElement("th");
+    indexHead.textContent = expandedVector.name;
+    indexHead.style.textAlign = tableColumnFormat(widget, expandedVector.name).align;
+    headRow.appendChild(indexHead);
+    const valueHead = document.createElement("th");
+    valueHead.textContent = t("widget.value");
+    valueHead.style.textAlign = tableColumnFormat(widget, expandedVector.name).align;
+    headRow.appendChild(valueHead);
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    expandedVector.vector.forEach((value, index) => {
+      const row = document.createElement("tr");
+      const rowHeader = document.createElement("th");
+      rowHeader.textContent = `[${index}]`;
+      row.appendChild(rowHeader);
+      const td = document.createElement("td");
+      td.style.textAlign = tableColumnFormat(widget, expandedVector.name).align;
+      td.textContent = formatTableValue(value, widget, expandedVector.name);
+      row.appendChild(td);
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    body.appendChild(table);
+    return;
+  }
+  const expandedDictionary = expandedTableDictionary(widget, nodeMap);
+  if (expandedDictionary) {
+    const table = document.createElement("table");
+    applyTableDisplayStyle(table, widget);
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    const keyHead = document.createElement("th");
+    keyHead.textContent = expandedDictionary.name;
+    keyHead.style.textAlign = tableColumnFormat(widget, expandedDictionary.name).align;
+    headRow.appendChild(keyHead);
+    const valueHead = document.createElement("th");
+    valueHead.textContent = t("widget.value");
+    valueHead.style.textAlign = tableColumnFormat(widget, expandedDictionary.name).align;
+    headRow.appendChild(valueHead);
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    expandedDictionary.entries.forEach((entry) => {
+      const row = document.createElement("tr");
+      const key = document.createElement("th");
+      key.textContent = expandedTablePathLabel(entry.path);
+      row.appendChild(key);
+      const td = document.createElement("td");
+      td.style.textAlign = tableColumnFormat(widget, expandedDictionary.name).align;
+      td.textContent = entry.empty ? "-" : formatTableValue(entry.value, widget, expandedDictionary.name);
+      row.appendChild(td);
       tbody.appendChild(row);
     });
     table.appendChild(tbody);
@@ -6065,9 +6303,6 @@ function refreshWidgetConfigPanel(widget) {
           widget.rows = [];
         }
         widget.showHistory = modeInput.checked;
-        if (widget.showHistory) {
-          widget.expandNonScalarValues = false;
-        }
       });
     });
     const modeText = document.createElement("span");
@@ -6083,10 +6318,6 @@ function refreshWidgetConfigPanel(widget) {
     expandInput.addEventListener("change", () => {
       runAction(() => {
         widget.expandNonScalarValues = expandInput.checked;
-        if (widget.expandNonScalarValues) {
-          widget.showHistory = false;
-          widget.rows = [];
-        }
       });
     });
     const expandText = document.createElement("span");

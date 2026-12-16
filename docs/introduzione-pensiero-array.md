@@ -16,8 +16,6 @@ struttura del fenomeno rappresentato.
 
 Uno _scalare_ è un singolo valore, come `123`; un _vettore_ è una successione di valori, come `[10, 20, 30]`; una *matrice* è una successione di vettori in righe e colonne, come `[[1, 2, 3], [4, 5, 6]]`.
 
-
-
 La funzione `size()` rende esplicita la forma di un valore:
 
 | Espressione | Risultato |

@@ -200,13 +200,24 @@ fn coords(arguments: &[Value]) -> Result<Value, String> {
 }
 
 fn grid(arguments: &[Value]) -> Result<Value, String> {
-    if !(2..=3).contains(&arguments.len()) {
-        return Err(
+    match arguments {
+        [rows, columns] => grid_with_options(rows, columns, None, "error", None),
+        [rows, columns, size] => grid_with_options(rows, columns, Some(size), "error", None),
+        _ => Err(
             "grid expects row and column vectors and an optional [rows, columns] size".to_string(),
-        );
+        ),
     }
-    let rows = numeric_vector(&arguments[0], "grid")?;
-    let columns = numeric_vector(&arguments[1], "grid")?;
+}
+
+pub(crate) fn grid_with_options(
+    rows_value: &Value,
+    columns_value: &Value,
+    explicit_size: Option<&Value>,
+    collision_mode: &str,
+    type_values: Option<&Value>,
+) -> Result<Value, String> {
+    let rows = numeric_vector(rows_value, "grid")?;
+    let columns = numeric_vector(columns_value, "grid")?;
     if rows.len() != columns.len() {
         return Err("grid expects row and column vectors with the same length".to_string());
     }
@@ -225,7 +236,7 @@ fn grid(arguments: &[Value]) -> Result<Value, String> {
         .map(|(_, column)| column + 1)
         .max()
         .unwrap_or(0);
-    let (row_count, column_count) = match arguments.get(2) {
+    let (row_count, column_count) = match explicit_size {
         Some(size) => {
             let size = numeric_vector(size, "grid explicit size")?;
             if size.len() != 2 {
@@ -238,13 +249,43 @@ fn grid(arguments: &[Value]) -> Result<Value, String> {
     if inferred_rows > row_count || inferred_columns > column_count {
         return Err("grid coordinates exceed explicit matrix size".to_string());
     }
+    let types = match type_values {
+        Some(value) => match value {
+            Value::Scalar(value) => vec![*value; coordinates.len()],
+            Value::Tensor(tensor)
+                if tensor.rank() == 1 && tensor.elements().len() == coordinates.len() =>
+            {
+                tensor.elements().to_vec()
+            }
+            Value::Tensor(_) => {
+                return Err(
+                    "grid expects type vector with the same length as row and column vectors"
+                        .to_string(),
+                )
+            }
+            Value::Null => return Err("grid type values must be numeric".to_string()),
+        },
+        None => vec![1.0; coordinates.len()],
+    };
+    if !matches!(collision_mode, "error" | "first" | "last" | "sum") {
+        return Err("grid collision mode must be 'error', 'first', 'last', or 'sum'".to_string());
+    }
     let mut values = vec![0.0; row_count * column_count];
-    for (row, column) in coordinates {
+    let mut occupied = vec![false; row_count * column_count];
+    for ((row, column), next_value) in coordinates.into_iter().zip(types) {
         let index = row * column_count + column;
-        if values[index] != 0.0 {
-            return Err(format!("grid collision at [{row}, {column}]"));
+        if occupied[index] {
+            match collision_mode {
+                "error" => return Err(format!("grid collision at [{row}, {column}]")),
+                "first" => continue,
+                "last" => values[index] = next_value,
+                "sum" => values[index] += next_value,
+                _ => unreachable!("collision mode was validated"),
+            }
+        } else {
+            occupied[index] = true;
+            values[index] = next_value;
         }
-        values[index] = 1.0;
     }
     Value::tensor(vec![row_count, column_count], values)
 }

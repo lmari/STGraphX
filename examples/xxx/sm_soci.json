@@ -1,0 +1,787 @@
+{
+  "version": 1,
+  "modelTitle": "Soci: quote, aumento di capitale, capitale versato e multipli, direzione e forza del voto",
+  "localFunctions": [],
+  "view": {
+    "zoom": 1,
+    "showGrid": true,
+    "highlightNodeEdges": true,
+    "showNodeValues": false,
+    "checkUnits": true,
+    "gridSize": 20,
+    "tooltipDelayMs": 300,
+    "scrollLeft": 0,
+    "scrollTop": 0
+  },
+  "debug": {
+    "watches": [],
+    "breakpointEnabled": false,
+    "breakpointExpression": "",
+    "breakpointMessage": ""
+  },
+  "modelProperties": [
+    {
+      "key": "description",
+      "value": "Soci: quote, aumento di capitale, capitale versato e multipli, direzione e forza del voto"
+    },
+    {
+      "key": "time unit",
+      "value": "mese (0 = gennaio 2018)"
+    }
+  ],
+  "unitDefinitions": [
+    {
+      "symbol": "t",
+      "expression": "kg"
+    },
+    {
+      "symbol": "Mt",
+      "expression": "kg"
+    },
+    {
+      "symbol": "chilometro",
+      "expression": "m"
+    },
+    {
+      "symbol": "MUSD",
+      "expression": "USD"
+    },
+    {
+      "symbol": "giorno",
+      "expression": "mese"
+    },
+    {
+      "symbol": "anno",
+      "expression": "mese"
+    }
+  ],
+  "scenarios": [],
+  "nodeCounter": 20,
+  "edgeCounter": 24,
+  "widgetCounter": 2,
+  "textItemCounter": 6,
+  "presentationGroupCounter": 2,
+  "presentationGroups": [],
+  "dashboard": null,
+  "execution": {
+    "t0": 0,
+    "dt": 1,
+    "timeUnit": "mese",
+    "t1": 179,
+    "delayMs": 20,
+    "renderEverySteps": 1,
+    "decimals": 3,
+    "integrator": "euler",
+    "strictDefinitions": false,
+    "stopOnRuntimeError": true,
+    "checkRanges": false,
+    "randomSeed": null
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "g_anno",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 121,
+      "width": 120,
+      "height": 30,
+      "fillColor": "#dff2ff",
+      "strokeColor": "",
+      "unit": "anno",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "2018+int(time/12)"
+    },
+    {
+      "id": 2,
+      "name": "ct_tk_hotel",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 950,
+      "y": 189,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "MUSD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 3,
+      "name": "ct_tk_stato",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 950,
+      "y": 119,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "MUSD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 4,
+      "name": "ct_valuation",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 305,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "USD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 5,
+      "name": "st_anno_avvio",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 289,
+      "y": 119,
+      "width": 122,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "anno",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "2026"
+    },
+    {
+      "id": 6,
+      "name": "st_avvio",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 950,
+      "y": 305,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 7,
+      "name": "st_capitale_iniziale",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 1145,
+      "y": 305,
+      "width": 170,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "MUSD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 8,
+      "name": "sw_captable",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 290,
+      "y": 189,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 9,
+      "name": "ct_peso_invest",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 726,
+      "y": 423,
+      "width": 159,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Forza del voto dei soci su flotta e barriere [0-1]. Ipotesi."
+        }
+      ],
+      "valueExpression": "0.5"
+    },
+    {
+      "id": 10,
+      "name": "ct_ticket",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 730,
+      "y": 187,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "USD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "[0,ct_tk_hotel*1000000,ct_tk_stato*1000000]"
+    },
+    {
+      "id": 11,
+      "name": "ct_round",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 510,
+      "y": 187,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "sw_captable*if(g_anno==st_anno_avvio+1,1,0)*if((time % 12)<dt/2,1,0)"
+    },
+    {
+      "id": 12,
+      "name": "ct_incasso",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 510,
+      "y": 116,
+      "width": 120,
+      "height": 40,
+      "fillColor": "#ffe8d6",
+      "strokeColor": "",
+      "unit": "USD/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "ct_round*(ct_ticket[1]+ct_ticket[2])/dt"
+    },
+    {
+      "id": 13,
+      "name": "ct_uscita_stato",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 722,
+      "y": 116,
+      "width": 135,
+      "height": 40,
+      "fillColor": "#ffe8d6",
+      "strokeColor": "",
+      "unit": "USD/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "ct_round*ct_ticket[2]/dt"
+    },
+    {
+      "id": 14,
+      "name": "ct_quote",
+      "output": true,
+      "global": false,
+      "type": "state",
+      "x": 265,
+      "y": 297,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "this+ct_round*((this*ct_valuation+ct_ticket)/max(0.000001,ct_valuation+ct_ticket[1]+ct_ticket[2])-this)",
+      "initialState": "[1,0,0]"
+    },
+    {
+      "id": 15,
+      "name": "ct_versato",
+      "output": true,
+      "global": false,
+      "type": "state",
+      "x": 705,
+      "y": 297,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "USD",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "this+ct_round*ct_ticket+st_avvio*[st_capitale_iniziale*1000000,0,0]",
+      "initialState": "[0,0,0]"
+    },
+    {
+      "id": 16,
+      "name": "ct_multiplo",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 510,
+      "y": 303,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "ct_quote*ct_valuation/max(1,ct_versato)"
+    },
+    {
+      "id": 17,
+      "name": "ct_dir",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 290,
+      "y": 419,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "ct_quote[0]*[0,0,0,1,0,0]+ct_quote[1]*[0,1,0,0,0,0]+ct_quote[2]/6"
+    },
+    {
+      "id": 18,
+      "name": "ct_voto",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 510,
+      "y": 419,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "sw_captable*ct_peso_invest"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from": 2,
+      "to": 10,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 2,
+      "from": 3,
+      "to": 10,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 3,
+      "from": 1,
+      "to": 11,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 4,
+      "from": 5,
+      "to": 11,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 5,
+      "from": 8,
+      "to": 11,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 6,
+      "from": 11,
+      "to": 12,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 7,
+      "from": 10,
+      "to": 12,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 8,
+      "from": 11,
+      "to": 13,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 9,
+      "from": 10,
+      "to": 13,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 10,
+      "from": 11,
+      "to": 14,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 11,
+      "from": 10,
+      "to": 14,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 12,
+      "from": 4,
+      "to": 14,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 13,
+      "from": 11,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 14,
+      "from": 10,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 15,
+      "from": 6,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 16,
+      "from": 7,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": [
+        {
+          "x": 1120,
+          "y": 241
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "from": 14,
+      "to": 16,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 18,
+      "from": 4,
+      "to": 16,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": [
+        {
+          "x": 460,
+          "y": 403
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "from": 15,
+      "to": 16,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 20,
+      "from": 14,
+      "to": 17,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 21,
+      "from": 9,
+      "to": 18,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 22,
+      "from": 8,
+      "to": 18,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    }
+  ],
+  "notes": {
+    "markdown": ""
+  },
+  "textItems": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 10,
+      "width": 1200,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Soci: quote, aumento di capitale, capitale versato e multipli, direzione e forza del voto"
+    },
+    {
+      "id": 2,
+      "x": 10,
+      "y": 72,
+      "width": 429,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Aumento di capitale: quando, quanto e chi versa"
+    },
+    {
+      "id": 3,
+      "x": 10,
+      "y": 259,
+      "width": 317,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Quote, capitale versato e multipli"
+    },
+    {
+      "id": 4,
+      "x": 10,
+      "y": 375,
+      "width": 205,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Voto sull&#x27;allocazione"
+    }
+  ],
+  "widgets": []
+}

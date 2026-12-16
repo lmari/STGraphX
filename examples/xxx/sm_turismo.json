@@ -1,0 +1,859 @@
+{
+  "version": 1,
+  "modelTitle": "Turismo: reputazione, stress, occupazione e spesa turistica per zona",
+  "localFunctions": [],
+  "view": {
+    "zoom": 1,
+    "showGrid": true,
+    "highlightNodeEdges": true,
+    "showNodeValues": false,
+    "checkUnits": true,
+    "gridSize": 20,
+    "tooltipDelayMs": 300,
+    "scrollLeft": 0,
+    "scrollTop": 0
+  },
+  "debug": {
+    "watches": [],
+    "breakpointEnabled": false,
+    "breakpointExpression": "",
+    "breakpointMessage": ""
+  },
+  "modelProperties": [
+    {
+      "key": "description",
+      "value": "Turismo: reputazione, stress, occupazione e spesa turistica per zona"
+    },
+    {
+      "key": "time unit",
+      "value": "mese (0 = gennaio 2018)"
+    }
+  ],
+  "unitDefinitions": [
+    {
+      "symbol": "t",
+      "expression": "kg"
+    },
+    {
+      "symbol": "Mt",
+      "expression": "kg"
+    },
+    {
+      "symbol": "chilometro",
+      "expression": "m"
+    },
+    {
+      "symbol": "MUSD",
+      "expression": "USD"
+    },
+    {
+      "symbol": "giorno",
+      "expression": "mese"
+    },
+    {
+      "symbol": "anno",
+      "expression": "mese"
+    }
+  ],
+  "scenarios": [],
+  "nodeCounter": 23,
+  "edgeCounter": 28,
+  "widgetCounter": 2,
+  "textItemCounter": 4,
+  "presentationGroupCounter": 2,
+  "presentationGroups": [],
+  "dashboard": null,
+  "execution": {
+    "t0": 0,
+    "dt": 1,
+    "timeUnit": "mese",
+    "t1": 179,
+    "delayMs": 20,
+    "renderEverySteps": 1,
+    "decimals": 3,
+    "integrator": "euler",
+    "strictDefinitions": false,
+    "stopOnRuntimeError": true,
+    "checkRanges": false,
+    "randomSeed": null
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "g_mese",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 120,
+      "width": 120,
+      "height": 30,
+      "fillColor": "#dff2ff",
+      "strokeColor": "",
+      "unit": "mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "int(time % 12)"
+    },
+    {
+      "id": 2,
+      "name": "qr_decomposizione",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 55,
+      "y": 188,
+      "width": 160,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "t/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 3,
+      "name": "qr_kgm",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 258,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "kg/m",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 4,
+      "name": "qr_sem",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 70,
+      "y": 328,
+      "width": 120,
+      "height": 34,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "0"
+    },
+    {
+      "id": 5,
+      "name": "qr_occ_rif",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 730,
+      "y": 190,
+      "width": 120,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Occupazione di riferimento senza sargassum [frazione, 6 zone]. Calibrazione."
+        }
+      ],
+      "valueExpression": "[0.82,0.89,0.84,0.87,0.82,0.55]"
+    },
+    {
+      "id": 6,
+      "name": "qr_esposizione",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 506,
+      "y": 190,
+      "width": 161,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Esposizione dell'occupazione alla reputazione [adim]. Calibrazione."
+        }
+      ],
+      "valueExpression": "[0.25,0.65,0.88,0.95,1,0.8]"
+    },
+    {
+      "id": 7,
+      "name": "qr_k_sem",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 290,
+      "y": 330,
+      "width": 120,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Effetto del semaforo sull'occupazione [adim]. Calibrazione."
+        }
+      ],
+      "valueExpression": "[0.05,0.06,0.08,0.1,0.12,0.08]"
+    },
+    {
+      "id": 8,
+      "name": "qr_k_stress",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 510,
+      "y": 330,
+      "width": 128,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Effetto dello stress sull'occupazione [adim]. Calibrazione."
+        }
+      ],
+      "valueExpression": "[0.1,0.15,0.42,0.55,0.85,0.45]"
+    },
+    {
+      "id": 9,
+      "name": "qr_quota_camere",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 942,
+      "y": 330,
+      "width": 157,
+      "height": 30,
+      "fillColor": "#fff7d8",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "[0.05,0.42,0.06,0.35,0.09,0.03]"
+    },
+    {
+      "id": 10,
+      "name": "qr_spesa_zona",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 1169,
+      "y": 330,
+      "width": 163,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "USD/persona",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Spesa per turista in ogni zona [USD/turista]. Dato."
+        }
+      ],
+      "valueExpression": "[790,1000,875,960,965,220]"
+    },
+    {
+      "id": 11,
+      "name": "qr_turisti_base",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 1162,
+      "y": 190,
+      "width": 157,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "persona/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Turisti di riferimento senza sargassum [persone/mese]. Dato."
+        }
+      ],
+      "valueExpression": "1750000"
+    },
+    {
+      "id": 12,
+      "name": "qr_tau_reputazione",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 272,
+      "y": 120,
+      "width": 200,
+      "height": 30,
+      "fillColor": "#eef2f6",
+      "strokeColor": "",
+      "unit": "mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": "Memoria della reputazione [mesi]. Letteratura."
+        }
+      ],
+      "valueExpression": "7"
+    },
+    {
+      "id": 13,
+      "name": "qr_reputazione",
+      "output": true,
+      "global": false,
+      "type": "state",
+      "x": 265,
+      "y": 180,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "min(1,max(0.1, this+((1-4*qr_decomposizione/1000000)-this)*dt/qr_tau_reputazione))",
+      "initialState": "1"
+    },
+    {
+      "id": 14,
+      "name": "qr_stress",
+      "output": false,
+      "global": false,
+      "type": "state",
+      "x": 265,
+      "y": 250,
+      "width": 170,
+      "height": 50,
+      "fillColor": "#dff6ec",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "stateTransition": "min(1,max(0, this+(min(1,max(0,(qr_kgm-400)/550))-this)*dt/2))",
+      "initialState": "[0,0,0,0,0,0]"
+    },
+    {
+      "id": 15,
+      "name": "qr_occupancy",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 510,
+      "y": 256,
+      "width": 125,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "max(0.10, min(1, qr_occ_rif*(1-qr_esposizione*(1-qr_reputazione))*(1-qr_k_sem*qr_sem/4-qr_k_stress*qr_stress)))"
+    },
+    {
+      "id": 16,
+      "name": "qr_stag_turismo",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 942,
+      "y": 116,
+      "width": 135,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "if(g_mese==0,1.1, g_mese==1,1.15, g_mese==2,1.2, g_mese==3,1.15, g_mese==4,1.0, g_mese==5,0.95, g_mese==6,1.05, g_mese==7,1.05, g_mese==8,0.8, g_mese==9,0.85, g_mese==10,0.95, 1.15)"
+    },
+    {
+      "id": 17,
+      "name": "qr_turisti",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 730,
+      "y": 256,
+      "width": 120,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "persona/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "qr_turisti_base*qr_quota_camere*qr_stag_turismo*qr_occupancy/qr_occ_rif"
+    },
+    {
+      "id": 18,
+      "name": "qr_turisti_mese",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 942,
+      "y": 186,
+      "width": 137,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "persona/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "(qr_turisti[0]+qr_turisti[1]+qr_turisti[2]+qr_turisti[3]+qr_turisti[4]+qr_turisti[5])"
+    },
+    {
+      "id": 19,
+      "name": "qr_derrama_mese",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 942,
+      "y": 256,
+      "width": 156,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "USD/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "qr_turisti[0]*qr_spesa_zona[0]+qr_turisti[1]*qr_spesa_zona[1]+qr_turisti[2]*qr_spesa_zona[2]+qr_turisti[3]*qr_spesa_zona[3]+qr_turisti[4]*qr_spesa_zona[4]+qr_turisti[5]*qr_spesa_zona[5]"
+    },
+    {
+      "id": 20,
+      "name": "qr_occupancy_media",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 712,
+      "y": 326,
+      "width": 184,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "1",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "qr_quota_camere[0]*qr_occupancy[0]+qr_quota_camere[1]*qr_occupancy[1]+qr_quota_camere[2]*qr_occupancy[2]+qr_quota_camere[3]*qr_occupancy[3]+qr_quota_camere[4]*qr_occupancy[4]+qr_quota_camere[5]*qr_occupancy[5]"
+    },
+    {
+      "id": 21,
+      "name": "qr_perdita_derrama",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 1152,
+      "y": 256,
+      "width": 170,
+      "height": 38,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "USD/mese",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "max(0, qr_turisti_base*qr_stag_turismo*(qr_quota_camere[0]*qr_spesa_zona[0]+qr_quota_camere[1]*qr_spesa_zona[1]+qr_quota_camere[2]*qr_spesa_zona[2]+qr_quota_camere[3]*qr_spesa_zona[3]+qr_quota_camere[4]*qr_spesa_zona[4]+qr_quota_camere[5]*qr_spesa_zona[5])-qr_derrama_mese)"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from": 2,
+      "to": 13,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 2,
+      "from": 12,
+      "to": 13,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 3,
+      "from": 3,
+      "to": 14,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 4,
+      "from": 6,
+      "to": 15,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 5,
+      "from": 7,
+      "to": 15,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 6,
+      "from": 8,
+      "to": 15,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 7,
+      "from": 5,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 8,
+      "from": 13,
+      "to": 15,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 9,
+      "from": 4,
+      "to": 15,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 10,
+      "from": 14,
+      "to": 15,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 11,
+      "from": 1,
+      "to": 16,
+      "color": "",
+      "influence": "unknown",
+      "controlPoints": []
+    },
+    {
+      "id": 12,
+      "from": 5,
+      "to": 17,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 13,
+      "from": 15,
+      "to": 17,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 14,
+      "from": 9,
+      "to": 17,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 15,
+      "from": 16,
+      "to": 17,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 16,
+      "from": 11,
+      "to": 17,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 17,
+      "from": 17,
+      "to": 18,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 18,
+      "from": 10,
+      "to": 19,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 19,
+      "from": 17,
+      "to": 19,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 20,
+      "from": 15,
+      "to": 20,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 21,
+      "from": 9,
+      "to": 20,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 22,
+      "from": 19,
+      "to": 21,
+      "color": "",
+      "influence": "negative",
+      "controlPoints": []
+    },
+    {
+      "id": 23,
+      "from": 9,
+      "to": 21,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 24,
+      "from": 10,
+      "to": 21,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 25,
+      "from": 16,
+      "to": 21,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    },
+    {
+      "id": 26,
+      "from": 11,
+      "to": 21,
+      "color": "",
+      "influence": "positive",
+      "controlPoints": []
+    }
+  ],
+  "notes": {
+    "markdown": ""
+  },
+  "textItems": [
+    {
+      "id": 1,
+      "x": 10,
+      "y": 10,
+      "width": 1200,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Turismo: reputazione, stress, occupazione e spesa turistica per zona"
+    },
+    {
+      "id": 2,
+      "x": 10,
+      "y": 72,
+      "width": 626,
+      "height": 36,
+      "fillColor": "",
+      "strokeColor": "",
+      "dashboardPageId": null,
+      "html": "Reputazione e stress, occupazione, turisti e spesa turistica, per zona"
+    }
+  ],
+  "widgets": []
+}
