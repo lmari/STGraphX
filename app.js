@@ -7578,11 +7578,13 @@ async function loadI18n() {
 }
 
 function setStatus(text) {
-  statusText.textContent = text;
+  const message = String(text ?? "");
+  statusText.textContent = message;
+  statusText.title = message;
   refreshActiveTooltip();
   const activeTab = currentWorkspaceTab();
   if (activeTab?.state?.context) {
-    activeTab.state.context.statusMessage = String(text ?? "");
+    activeTab.state.context.statusMessage = message;
   }
   syncSubmodelWorkspaceTabsFromActiveParent();
 }

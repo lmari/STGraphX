@@ -46,9 +46,18 @@ body {
 }
 
 .menu-roots {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 2px;
+  min-width: 0;
+}
+
+.menu-secondary {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -175,13 +184,20 @@ body {
 
 .menu-status {
   margin-left: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
   color: var(--muted);
   font-size: 0.95rem;
   padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .menu-file-status {
   margin-left: auto;
+  min-width: 0;
+  flex: 0 1 36vw;
   color: #3d556b;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -191,6 +207,7 @@ body {
 }
 
 .menu-time {
+  flex: 0 0 auto;
   margin-left: 12px;
   color: #3d556b;
   font-size: 0.9rem;
@@ -198,6 +215,7 @@ body {
 }
 
 .menu-run-toolbar {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -5620,9 +5638,9 @@ body.tablet-sidebar-layout .menu-roots .menu-root {
 }
 
 body.tablet-sidebar-layout .menu-status {
-  flex: 1 1 100%;
+  flex: 1 1 0;
   order: 20;
-  margin-left: 0;
+  margin-left: 10px;
   padding-right: 0;
   font-size: 0.9rem;
 }
@@ -5631,6 +5649,10 @@ body.tablet-sidebar-layout .menu-file-status,
 body.tablet-sidebar-layout .menu-time {
   margin-left: 0;
   max-width: none;
+}
+
+body.tablet-sidebar-layout .menu-time {
+  order: 20;
 }
 
 body.tablet-sidebar-layout .menu-shortcut {
@@ -5700,6 +5722,11 @@ body.tablet-sidebar-layout .menu-run-btn {
   height: 40px;
 }
 
+body.tablet-sidebar-layout .menu-secondary {
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+}
+
 /* The desktop header needs more room than the canvas/sidebar layout. Keep
  * those layouts unchanged: menus occupy the first row, while execution and
  * status stay together on the second row. */
@@ -5721,6 +5748,11 @@ body.tablet-sidebar-layout .menu-run-btn {
     scrollbar-width: none;
   }
 
+  .menu-secondary {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+
   .menu-roots::-webkit-scrollbar {
     display: none;
   }
@@ -5740,6 +5772,10 @@ body.tablet-sidebar-layout .menu-run-btn {
   .menu-status {
     order: 1;
   }
+
+  .menu-status {
+    min-width: 0;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -5758,6 +5794,12 @@ body.tablet-sidebar-layout .menu-run-btn {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+  }
+
+  .menu-secondary {
+    flex: 0 0 100%;
+    width: 100%;
+    flex-wrap: wrap;
   }
 
   .menu-roots::-webkit-scrollbar {
