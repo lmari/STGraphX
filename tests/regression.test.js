@@ -92,6 +92,10 @@ async function run() {
   assert.throws(() => fit([0, 0, 1], [1, 2, 3], 2), /distinct x/);
   assert.throws(() => fit([0, 1e-310], [0, 1]), /numeric precision or range/);
   const evaluate = context.window.GraphSemantics.evaluateValueExpression;
+  assert.equal(evaluate("abs").reason, "type");
+  const functionOperand = evaluate("1+abs");
+  assert.equal(functionOperand.ok, false);
+  assert.equal(functionOperand.message, "type");
   vectorNear(evaluate("polynomialRegression([0,1,2],[1,4,9],2)").value, [1, 2, 1, 1, 0]);
   near(evaluate("linearRegression([0,1,2],[1,3,5])[2]").value, 1);
   near(evaluate("linearRegression([0,1,2],[1,3,5])[1]").value, 2);

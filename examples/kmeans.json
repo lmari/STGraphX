@@ -67,7 +67,7 @@
           "value": ""
         }
       ],
-      "valueExpression": "append(\n\tappend(\n\t\tarray(20,2,rand()),\n\t\tarray(20,2,rand(4,5))\n\t),\n\tarray(20,2,rand(7,8))\n)"
+      "valueExpression": "[[0,0],[0,2],[2,0],[10,10],[10,12],[12,10],[20,0],[20,2],[22,0]]"
     },
     {
       "id": 2,
@@ -327,7 +327,7 @@
         }
       ],
       "input": true,
-      "valueExpression": "7"
+      "valueExpression": "3"
     },
     {
       "id": 15,

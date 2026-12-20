@@ -990,6 +990,11 @@
   }
 
   function vectorizedBinaryOperation(left, right, scalarFn) {
+    // Functions can be passed to higher-order functions such as reduce(), but
+    // they are not expression values and must never be coerced by operators.
+    if (typeof left === "function" || typeof right === "function") {
+      throw new Error("type");
+    }
     if (Array.isArray(left) || Array.isArray(right)) {
       const schemaSource = Array.isArray(left) && getNamedColumnNames(left)
         ? left

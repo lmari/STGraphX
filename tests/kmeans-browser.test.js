@@ -14,6 +14,19 @@ async function exerciseEditor() {
   try {
     await wait(); await wait();
     check(!window.__stgraphxBootError, window.__stgraphxBootError);
+    for (const language of ["it", "en"]) {
+      currentLang = language;
+      const message = "kmeans k must be an integer between 1 and the number of observations";
+      check(localizeExpressionErrorMessage(message) === t("expr.error.kmeansK"), "Untranslated k-means error");
+      [
+        "append expects at least 2 arguments",
+        "append requires at least 2 arguments",
+        "append richiede at least 2 argomenti",
+      ].forEach((appendMessage) => {
+        check(localizeExpressionErrorMessage(appendMessage) === t("expr.error.appendMinArguments"), "Untranslated append arity error");
+      });
+      check(t("expr.help.fit").includes("kmeans"), "Missing fit help");
+    }
     const example = await (await fetch("/examples/kmeans.json")).json();
     importGraphData(example);
     render();
@@ -26,12 +39,6 @@ async function exerciseEditor() {
     check(GraphFunctions.helpers.isEstimator(value("estimator")), "Estimator identity lost in the editor");
     check(Object.isFrozen(value("estimator").learned.centers[0]), "Estimator is not immutable");
     check(document.querySelector("canvas.xy-chart-canvas")?.width > 0, "Missing scatter chart");
-    for (const language of ["it", "en"]) {
-      currentLang = language;
-      const message = "kmeans k must be an integer between 1 and the number of observations";
-      check(localizeExpressionErrorMessage(message) === t("expr.error.kmeansK"), "Untranslated k-means error");
-      check(t("expr.help.fit").includes("kmeans"), "Missing fit help");
-    }
     const source = STGraphXMathSource.createCodec(semantics).serialize(exportGraphData());
     importGraphData(STGraphXMathSource.createCodec(semantics).parse(source));
     await executeNodeExpressions();

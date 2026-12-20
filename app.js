@@ -2345,6 +2345,9 @@ function localizeExpressionErrorMessage(message) {
   if (expectsRangeArgsMatch) {
     return t("expr.error.expectsArgRange", { name: expectsRangeArgsMatch[1], min: expectsRangeArgsMatch[2], max: expectsRangeArgsMatch[3] });
   }
+  if (/^(?:error:\s*)?append\s+(?:expects|requires|richiede)\s+(?:at least|almeno)\s+2\s+(?:arguments|argomenti)\.?$/i.test(raw)) {
+    return t("expr.error.appendMinArguments");
+  }
   const finiteBoundsMatch = raw.match(/^([A-Za-z_$][A-Za-z0-9_$]*) expects finite numeric bounds$/i);
   if (finiteBoundsMatch) {
     return t("expr.error.finiteNumericBounds", { name: finiteBoundsMatch[1] });
@@ -2646,9 +2649,6 @@ function localizeExpressionErrorMessage(message) {
     || lower === "append expects a vector or matrix as first argument, or a scalar followed by a vector"
   ) {
     return t("expr.error.appendArguments");
-  }
-  if (lower === "append expects at least 2 arguments") {
-    return t("expr.error.appendMinArguments");
   }
   if (lower === "append on matrices expects a vector row as second argument") {
     return t("expr.error.appendSecondArgVectorRow");
@@ -4435,13 +4435,11 @@ function renderExpressionLibrary() {
   }
   const entries = expressionCatalogForEditor();
   const manualFilter = String(expressionSymbolsFilter?.value || "").trim().toLowerCase();
-  const autoFilter = String(ui.expressionEditor?.autoFilter || "").trim().toLowerCase();
-  const filter = manualFilter || autoFilter;
+  const filter = manualFilter;
   const selectedName = String(ui.expressionEditor?.librarySelectedName || "").trim();
   const filteredEntries = entries
     .filter((entry) => {
-      // Model inputs remain available while the caret filter narrows the
-      // general catalog, so they can always be inserted immediately.
+      // Linked and global variables remain visible while a manual filter is active.
       if (entry.linkedNode || entry.globalNode) {
         return true;
       }
@@ -4621,6 +4619,7 @@ function setSelectedLibraryEntry(name, entry = null) {
     return;
   }
   ui.expressionEditor.librarySelectedName = nextName;
+  ui.expressionEditor.librarySelectionPinned = true;
   const resolvedEntry = entry || expressionCatalogForEditor().find((item) => item.name === nextName) || null;
   if (resolvedEntry) {
     setExpressionHelp(resolvedEntry);
@@ -5965,28 +5964,45 @@ function setExpressionHelp(entry = null) {
     expressionHelp.textContent = t("expr.help.empty");
     return;
   }
-  const kindKey = `expr.help.kind.${entry.kind || "function"}`;
-  const kindLabel = t(kindKey);
   const description = normalizedExpressionHelpDescription(entry);
   const exampleMatch = description.match(/\s+(?:Esempio|Esempi|Example|Examples):\s*([\s\S]+)$/i);
   const bodyText = exampleMatch ? description.slice(0, exampleMatch.index).trim() : description;
   const examplesText = exampleMatch ? exampleMatch[1].trim() : "";
+  const guidedEditor = guidedEditorForExpressionEntry(entry);
+  const hasGuidedEditor = ["singleArgument", "arguments", "variadic", "variants", "conditional"].includes(guidedEditor?.kind);
+  const compactGuidedDescription = hasGuidedEditor && bodyText.length > 140;
   expressionHelp.replaceChildren();
-
-  const title = document.createElement("div");
-  title.className = "expression-help-entry-title";
-  title.textContent = `${entry.name} (${kindLabel})`;
-  expressionHelp.append(title);
 
   const signatureText = String(entry.signature ?? "").trim();
   const entryName = String(entry.name ?? "").trim();
-  if (signatureText && signatureText !== entryName) {
+  if (hasGuidedEditor) {
+    const summary = document.createElement("div");
+    summary.className = "expression-help-guided-summary";
+    if (signatureText && signatureText !== entryName) {
+      const signature = document.createElement("code");
+      signature.className = "expression-help-signature";
+      signature.textContent = signatureText;
+      if (compactGuidedDescription) {
+        setTooltipText(signature, bodyText);
+        signature.classList.add("has-help-tooltip");
+      }
+      summary.append(signature);
+    }
+    if (bodyText && !compactGuidedDescription) {
+      const body = document.createElement("span");
+      body.className = "expression-help-guided-description";
+      appendExpressionHelpInlineText(body, bodyText);
+      summary.append(body);
+    }
+    expressionHelp.append(summary);
+  } else if (signatureText && signatureText !== entryName) {
     const signature = document.createElement("code");
     signature.className = "expression-help-signature";
     signature.textContent = signatureText;
     expressionHelp.append(signature);
   }
-  if (bodyText) {
+  appendGuidedFunctionBuilder(entry, guidedEditor);
+  if (bodyText && !hasGuidedEditor) {
     const body = document.createElement("p");
     body.className = "expression-help-description";
     appendExpressionHelpInlineText(body, bodyText);
@@ -6005,6 +6021,276 @@ function setExpressionHelp(entry = null) {
     });
     expressionHelp.append(examples);
   }
+}
+
+function guidedEditorForExpressionEntry(entry) {
+  return entry?.guidedEditor || null;
+}
+
+function appendConditionalGuidedFunctionBuilder(entry, guidedEditor, core) {
+  const builder = document.createElement("div");
+  builder.className = "expression-guided-builder expression-guided-conditional";
+  const rows = document.createElement("div");
+  rows.className = "expression-guided-conditional-rows";
+  const controls = document.createElement("div");
+  controls.className = "expression-guided-conditional-controls";
+  const inputEl = activeExpressionEditorInput();
+  const call = inputEl ? core.findCallAtCursor(inputEl.value, entry.name, inputEl.selectionStart ?? 0) : null;
+  const argumentsList = call ? core.splitTopLevelArguments(call.argument) : [];
+  const validCall = argumentsList.length >= 3 && argumentsList.length % 2 === 1;
+  const pairs = validCall
+    ? Array.from({ length: (argumentsList.length - 1) / 2 }, (_, index) => ({
+      condition: argumentsList[index * 2],
+      value: argumentsList[index * 2 + 1],
+    }))
+    : [{ condition: "", value: "" }];
+  let defaultValue = validCall ? argumentsList.at(-1) : "";
+
+  const createTextField = (labelKey, tooltipKey, placeholder, value, onChange) => {
+    const field = document.createElement("label");
+    field.className = "expression-guided-field";
+    const caption = document.createElement("span");
+    caption.textContent = t(labelKey);
+    const tooltip = t(tooltipKey);
+    setTooltipText(field, tooltip);
+    const input = document.createElement("input");
+    input.type = "text";
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    input.placeholder = placeholder;
+    input.value = value;
+    input.className = "expression-guided-argument";
+    setTooltipText(input, tooltip);
+    input.addEventListener("input", () => onChange(input.value));
+    input.addEventListener("keydown", (event) => {
+      if (handleExpressionInputClipboardShortcut(event, input)) return;
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      applyGuidedCall();
+    });
+    input.addEventListener("contextmenu", (event) => openExpressionInputContextMenu(event, input));
+    field.append(caption, input);
+    return field;
+  };
+
+  const renderRows = () => {
+    rows.replaceChildren();
+    pairs.forEach((pair, index) => {
+      const row = document.createElement("div");
+      row.className = "expression-guided-conditional-row";
+      row.append(
+        createTextField(guidedEditor.conditionKey, guidedEditor.conditionTooltipKey, "condition", pair.condition, (value) => { pair.condition = value; }),
+        createTextField(guidedEditor.valueKey, guidedEditor.valueTooltipKey, "value", pair.value, (value) => { pair.value = value; }),
+      );
+      if (pairs.length > 1) {
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "expression-guided-conditional-remove";
+        removeButton.textContent = "−";
+        removeButton.title = t("tooltip.expr.guided.if.removeCondition");
+        removeButton.addEventListener("click", () => {
+          pairs.splice(index, 1);
+          renderRows();
+        });
+        row.append(removeButton);
+      }
+      rows.append(row);
+    });
+  };
+  const applyGuidedCall = () => {
+    const currentInput = activeExpressionEditorInput();
+    if (!currentInput || currentInput.disabled) return;
+    const nextArguments = pairs.flatMap((pair) => [pair.condition, pair.value]);
+    nextArguments.push(defaultValue);
+    const update = core.applyFunctionCall(
+      currentInput.value,
+      entry.name,
+      nextArguments,
+      currentInput.selectionStart ?? 0,
+      currentInput.selectionEnd ?? currentInput.selectionStart ?? 0,
+    );
+    currentInput.value = update.expression;
+    currentInput.focus();
+    currentInput.setSelectionRange(update.selectionStart, update.selectionEnd);
+    refreshExpressionEditorValidation();
+  };
+
+  renderRows();
+  const defaultField = createTextField(
+    guidedEditor.defaultKey,
+    guidedEditor.defaultTooltipKey,
+    "defaultValue",
+    defaultValue,
+    (value) => { defaultValue = value; },
+  );
+  const addButton = document.createElement("button");
+  addButton.type = "button";
+  addButton.textContent = t("expr.guided.if.addCondition");
+  addButton.title = t("tooltip.expr.guided.if.addCondition");
+  addButton.addEventListener("click", () => {
+    pairs.push({ condition: "", value: "" });
+    renderRows();
+  });
+  const applyButton = document.createElement("button");
+  applyButton.type = "button";
+  applyButton.textContent = t("expr.guided.apply");
+  applyButton.title = t("tooltip.expr.guided.apply");
+  applyButton.addEventListener("click", applyGuidedCall);
+  controls.append(defaultField, addButton, applyButton);
+  builder.append(rows, controls);
+  expressionHelp.append(builder);
+}
+
+function appendGuidedFunctionBuilder(entry, guidedEditor = guidedEditorForExpressionEntry(entry)) {
+  const core = window.STGraphXGuidedFunctionEditorCore;
+  if (!expressionHelp || !["singleArgument", "arguments", "variadic", "variants", "conditional"].includes(guidedEditor?.kind) || !core) {
+    return;
+  }
+  if (guidedEditor.kind === "conditional") {
+    appendConditionalGuidedFunctionBuilder(entry, guidedEditor, core);
+    return;
+  }
+
+  const builder = document.createElement("div");
+  builder.className = "expression-guided-builder";
+  const fieldContainer = document.createElement("div");
+  fieldContainer.className = "expression-guided-fields";
+  let fields = [];
+  let selectedVariant = null;
+
+  const standardFieldSpecs = () => (guidedEditor.kind === "singleArgument"
+    ? [{
+      argumentKey: guidedEditor.argumentKey || "expr.guided.argument",
+      tooltipKey: guidedEditor.argumentTooltipKey || "expr.guided.type.expression",
+      placeholder: "time",
+    }]
+    : guidedEditor.kind === "variadic"
+      ? [{
+        argumentKey: guidedEditor.argumentKey || "expr.guided.argument",
+        tooltipKey: guidedEditor.argumentTooltipKey || "expr.guided.type.expression",
+        placeholder: guidedEditor.placeholder || "a, b",
+        variadic: true,
+      }]
+      : (guidedEditor.arguments || []));
+  const currentFieldSpecs = () => (selectedVariant?.arguments || standardFieldSpecs());
+  const currentFixedArguments = () => (selectedVariant?.fixedArguments || []);
+
+  const populateArgument = () => {
+    const inputEl = activeExpressionEditorInput();
+    if (!inputEl) return;
+    const call = core.findCallAtCursor(inputEl.value, entry.name, inputEl.selectionStart ?? 0);
+    const selected = inputEl.value.slice(inputEl.selectionStart ?? 0, inputEl.selectionEnd ?? 0).trim();
+    const values = call ? core.splitTopLevelArguments(call.argument) : [selected];
+    let argumentIndex = 0;
+    fields.forEach(({ spec, input }, index) => {
+      if (!spec.variadic) {
+        input.value = values[argumentIndex] || "";
+        argumentIndex += 1;
+        return;
+      }
+      const followingFields = fields.slice(index + 1).filter((field) => !field.spec.variadic).length;
+      const endIndex = Math.max(argumentIndex, values.length - followingFields);
+      input.value = call ? values.slice(argumentIndex, endIndex).join(", ") : selected;
+      argumentIndex = endIndex;
+    });
+  };
+  const renderFields = (populate = true) => {
+    fieldContainer.replaceChildren();
+    fields = currentFieldSpecs().map((spec, index) => {
+      const field = document.createElement("label");
+      field.className = "expression-guided-field";
+      const caption = document.createElement("span");
+      caption.textContent = t(spec.argumentKey || "expr.guided.argument");
+      const fieldTooltip = t(spec.tooltipKey || "expr.guided.type.expression");
+      setTooltipText(field, fieldTooltip);
+      const input = document.createElement("input");
+      input.id = `expressionGuidedArgument-${entry.name}-${index}`;
+      input.type = "text";
+      input.spellcheck = false;
+      input.autocomplete = "off";
+      input.placeholder = spec.placeholder || "x";
+      input.className = "expression-guided-argument";
+      setTooltipText(input, fieldTooltip);
+      field.append(caption, input);
+      fieldContainer.append(field);
+      input.addEventListener("keydown", (event) => {
+        if (handleExpressionInputClipboardShortcut(event, input)) return;
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        applyGuidedCall();
+      });
+      input.addEventListener("contextmenu", (event) => {
+        openExpressionInputContextMenu(event, input);
+      });
+      return { spec, input };
+    });
+    if (populate) populateArgument();
+  };
+
+  if (guidedEditor.kind === "variants") {
+    const variants = guidedEditor.variants || [];
+    const inputEl = activeExpressionEditorInput();
+    const call = inputEl ? core.findCallAtCursor(inputEl.value, entry.name, inputEl.selectionStart ?? 0) : null;
+    const callArguments = call ? core.splitTopLevelArguments(call.argument) : [];
+    const argumentCount = callArguments.length;
+    selectedVariant = variants.find((variant) => (
+      (variant.argumentCounts || []).includes(argumentCount)
+      && (variant.fixedArguments || []).every((value, index) => (
+        callArguments[callArguments.length - variant.fixedArguments.length + index] === value
+      ))
+    )) || variants.find((variant) => (variant.argumentCounts || []).includes(argumentCount)) || variants[0] || null;
+    const variantField = document.createElement("label");
+    variantField.className = "expression-guided-field expression-guided-variant";
+    const variantCaption = document.createElement("span");
+    variantCaption.textContent = t(guidedEditor.variantKey || "expr.guided.form");
+    const variantSelect = document.createElement("select");
+    variants.forEach((variant) => {
+      const option = document.createElement("option");
+      option.value = variant.id;
+      option.textContent = t(variant.labelKey || variant.id);
+      variantSelect.append(option);
+    });
+    variantSelect.value = selectedVariant?.id || "";
+    const variantTooltip = t(guidedEditor.variantTooltipKey || "expr.guided.type.form");
+    setTooltipText(variantField, variantTooltip);
+    setTooltipText(variantSelect, variantTooltip);
+    variantSelect.addEventListener("change", () => {
+      selectedVariant = variants.find((variant) => variant.id === variantSelect.value) || variants[0] || null;
+      renderFields(false);
+    });
+    variantField.append(variantCaption, variantSelect);
+    builder.append(variantField);
+  }
+  builder.append(fieldContainer);
+  const applyButton = document.createElement("button");
+  applyButton.type = "button";
+  applyButton.textContent = t("expr.guided.apply");
+  applyButton.title = t("tooltip.expr.guided.apply");
+  builder.append(applyButton);
+
+  const applyGuidedCall = () => {
+    const inputEl = activeExpressionEditorInput();
+    if (!inputEl || inputEl.disabled) {
+      return;
+    }
+    const argumentsList = fields.flatMap(({ spec, input }) => (
+      spec.variadic ? core.splitTopLevelArguments(input.value) : [input.value]
+    )).concat(currentFixedArguments());
+    const update = core.applyFunctionCall(
+      inputEl.value,
+      entry.name,
+      argumentsList,
+      inputEl.selectionStart ?? 0,
+      inputEl.selectionEnd ?? inputEl.selectionStart ?? 0,
+    );
+    inputEl.value = update.expression;
+    inputEl.focus();
+    inputEl.setSelectionRange(update.selectionStart, update.selectionEnd);
+    refreshExpressionEditorValidation();
+  };
+  applyButton.addEventListener("click", applyGuidedCall);
+  renderFields();
+  expressionHelp.append(builder);
 }
 
 function setExpressionEntryTooltip(entry = null) {
@@ -6298,6 +6584,11 @@ function renderExpressionAutocomplete() {
   const exactToken = identifierAtCaret(inputEl.value, caret);
   const allEntries = expressionCatalogForEditor();
   ui.expressionEditor.catalog = allEntries;
+  const tokenChanged = ui.expressionEditor.caretToken !== exactToken;
+  ui.expressionEditor.caretToken = exactToken;
+  if (tokenChanged) {
+    ui.expressionEditor.librarySelectionPinned = false;
+  }
   ui.expressionEditor.autoFilter = tokenInfo?.prefix || exactToken || "";
 
   let helpEntry = null;
@@ -6335,10 +6626,23 @@ function renderExpressionAutocomplete() {
       helpEntry = allEntries.find((entry) => entry.name === exactToken) || null;
     }
   }
+  if (!helpEntry) {
+    const guidedCore = window.STGraphXGuidedFunctionEditorCore;
+    let enclosing = null;
+    allEntries.forEach((entry) => {
+      const call = guidedCore?.findCallAtCursor?.(inputEl.value, entry.name, caret);
+      if (!call || (enclosing && call.end - call.start >= enclosing.call.end - enclosing.call.start)) {
+        return;
+      }
+      enclosing = { entry, call };
+    });
+    helpEntry = enclosing?.entry || null;
+  }
   const preferred = exactToken
     ? (allEntries.find((entry) => entry.name === exactToken) || null)
-    : (ui.expressionEditor.completion?.entries?.[ui.expressionEditor.completion.activeIndex] || null);
-  if (preferred && ui.expressionEditor.librarySelectedName !== preferred.name) {
+    : (helpEntry || ui.expressionEditor.completion?.entries?.[ui.expressionEditor.completion.activeIndex] || null);
+  if (preferred && (!ui.expressionEditor.librarySelectionPinned || tokenChanged)
+    && ui.expressionEditor.librarySelectedName !== preferred.name) {
     ui.expressionEditor.librarySelectedName = preferred.name;
   }
   if (!helpEntry && ui.expressionEditor?.librarySelectedName) {
@@ -18273,6 +18577,7 @@ if (expressionEditorTextarea) {
     }
   });
   expressionEditorTextarea.addEventListener("input", () => {
+    if (ui.expressionEditor) ui.expressionEditor.librarySelectionPinned = false;
     refreshExpressionEditorValidation();
   });
   expressionEditorTextarea.addEventListener("scroll", () => {
@@ -18336,6 +18641,7 @@ if (expressionStateInitialInput) {
     }
   });
   expressionStateInitialInput.addEventListener("input", () => {
+    if (ui.expressionEditor) ui.expressionEditor.librarySelectionPinned = false;
     refreshExpressionEditorValidation();
   });
   expressionStateInitialInput.addEventListener("scroll", () => {

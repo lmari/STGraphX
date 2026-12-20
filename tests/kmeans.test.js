@@ -188,7 +188,7 @@ async function main() {
   const outputs = demo.getOutputs();
   near(outputs.inertia, 16);
   assert.equal(new Set(outputs.labels).size, 3);
-  assert.deepEqual(plain(outputs.predictions), [outputs.labels[0], outputs.labels[3], outputs.labels[6]]);
+  assert.deepEqual(plain(outputs.m.map((row) => row[2])), plain(outputs.labels));
   for (const pair of example.widgets[0].xyPairs) {
     if (pair.sourceMode === "matrix") {
       assert.ok(Array.isArray(outputs[pair.matrixSource]));

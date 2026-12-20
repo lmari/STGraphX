@@ -2444,6 +2444,551 @@
     return Object.freeze(scope);
   }
 
+  const unaryValueGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.unary.value",
+    argumentTooltipKey: "expr.guided.type.numericValue",
+  });
+  const numericArrayWithAxisGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.numericArray" }),
+      Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+    ]),
+  });
+  const arrayWithAxisGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+      Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+    ]),
+  });
+  const numericArrayGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.array.values",
+    argumentTooltipKey: "expr.guided.type.numericArray",
+  });
+  const arrayConstructorGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.array.array",
+    argumentTooltipKey: "expr.guided.type.array",
+  });
+  const matrixGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.matrix.matrix",
+    argumentTooltipKey: "expr.guided.type.matrix",
+  });
+  const vectorGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.vector.vector",
+    argumentTooltipKey: "expr.guided.type.vector",
+  });
+  const twoVectorsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.vector.first", placeholder: "vectorA", tooltipKey: "expr.guided.type.vector" }),
+      Object.freeze({ argumentKey: "expr.guided.vector.second", placeholder: "vectorB", tooltipKey: "expr.guided.type.vector" }),
+    ]),
+  });
+  const regressionVectorsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.stats.x", placeholder: "x", tooltipKey: "expr.guided.type.regressionX" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.y", placeholder: "y", tooltipKey: "expr.guided.type.regressionY" }),
+    ]),
+  });
+  const polynomialRegressionGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.stats.x", placeholder: "x", tooltipKey: "expr.guided.type.regressionX" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.y", placeholder: "y", tooltipKey: "expr.guided.type.regressionY" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.degree", placeholder: "degree", tooltipKey: "expr.guided.type.regressionDegree" }),
+    ]),
+  });
+  const rangeGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "stop",
+        labelKey: "expr.guided.range.stopForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.range.stop", placeholder: "stop", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "startStop",
+        labelKey: "expr.guided.range.startStopForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.range.start", placeholder: "start", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.range.stop", placeholder: "stop", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.range.step", placeholder: "step", tooltipKey: "expr.guided.type.nonZeroFiniteNumber" }),
+        ]),
+      }),
+    ]),
+  });
+  const randomGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "max",
+        labelKey: "expr.guided.random.maxForm",
+        argumentCounts: Object.freeze([0, 1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "bounds",
+        labelKey: "expr.guided.random.boundsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.min", placeholder: "min", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+    ]),
+  });
+  const randomIntegerGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "max",
+        labelKey: "expr.guided.random.maxForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.integer" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "bounds",
+        labelKey: "expr.guided.random.boundsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.min", placeholder: "min", tooltipKey: "expr.guided.type.integer" }),
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.integer" }),
+        ]),
+      }),
+    ]),
+  });
+  function distributionGuidedEditor(parameterKey, parameterPlaceholder, parameterTooltipKey) {
+    return Object.freeze({
+      kind: "variants",
+      variantKey: "expr.guided.form",
+      variantTooltipKey: "expr.guided.type.form",
+      variants: Object.freeze([
+        Object.freeze({
+          id: "defaultSample",
+          labelKey: "expr.guided.distribution.defaultSampleForm",
+          argumentCounts: Object.freeze([0]),
+          arguments: Object.freeze([]),
+        }),
+        Object.freeze({
+          id: "parameterizedSample",
+          labelKey: "expr.guided.distribution.parameterizedSampleForm",
+          argumentCounts: Object.freeze([1]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: parameterKey, placeholder: parameterPlaceholder, tooltipKey: parameterTooltipKey }),
+          ]),
+        }),
+        Object.freeze({
+          id: "defaultEvaluation",
+          labelKey: "expr.guided.distribution.defaultEvaluationForm",
+          argumentCounts: Object.freeze([1, 2]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: "expr.guided.distribution.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.mode", placeholder: "mode", tooltipKey: "expr.guided.type.distributionMode" }),
+          ]),
+        }),
+        Object.freeze({
+          id: "parameterizedEvaluation",
+          labelKey: "expr.guided.distribution.parameterizedEvaluationForm",
+          argumentCounts: Object.freeze([2, 3]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: parameterKey, placeholder: parameterPlaceholder, tooltipKey: parameterTooltipKey }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.mode", placeholder: "mode", tooltipKey: "expr.guided.type.distributionMode" }),
+          ]),
+        }),
+      ]),
+    });
+  }
+  const uniformGuidedEditor = distributionGuidedEditor("expr.guided.distribution.uniform.parameters", "[min, max]", "expr.guided.type.uniformParameters");
+  const gaussianGuidedEditor = distributionGuidedEditor("expr.guided.distribution.gaussian.parameters", "[mu, sigma]", "expr.guided.type.gaussianParameters");
+  const exponentialGuidedEditor = distributionGuidedEditor("expr.guided.distribution.exponential.parameters", "[rate]", "expr.guided.type.exponentialParameters");
+  const poissonGuidedEditor = distributionGuidedEditor("expr.guided.distribution.poisson.parameters", "[rate]", "expr.guided.type.poissonParameters");
+  const bernoulliGuidedEditor = distributionGuidedEditor("expr.guided.distribution.bernoulli.parameters", "[p]", "expr.guided.type.bernoulliParameters");
+  const binomialGuidedEditor = distributionGuidedEditor("expr.guided.distribution.binomial.parameters", "[n, p]", "expr.guided.type.binomialParameters");
+  const countGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "values",
+        labelKey: "expr.guided.count.valuesForm",
+        argumentCounts: Object.freeze([1, 2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "condition",
+        labelKey: "expr.guided.count.conditionForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const indicesWhereGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "truthy",
+        labelKey: "expr.guided.indicesWhere.truthyForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "condition",
+        labelKey: "expr.guided.indicesWhere.conditionForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+    ]),
+  });
+  const frequencyGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "inferred",
+        labelKey: "expr.guided.frequency.inferredForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "count",
+        labelKey: "expr.guided.frequency.countForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.binCount", placeholder: "10", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "categories",
+        labelKey: "expr.guided.frequency.categoriesForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"categories\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.categories", placeholder: "[0, 10, 20]", tooltipKey: "expr.guided.type.numericVector" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "edges",
+        labelKey: "expr.guided.frequency.edgesForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"edges\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.edges", placeholder: "[0, 1, 2]", tooltipKey: "expr.guided.type.strictlyIncreasingVector" }),
+        ]),
+      }),
+    ]),
+  });
+  const readDataGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "cell",
+        labelKey: "expr.guided.readData.cellForm",
+        argumentCounts: Object.freeze([4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.readData.path", placeholder: '"data.xlsx"', tooltipKey: "expr.guided.type.xlsxPath" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.sheet", placeholder: '"Sheet1"', tooltipKey: "expr.guided.type.sheetName" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.row", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.column", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "range",
+        labelKey: "expr.guided.readData.rangeForm",
+        argumentCounts: Object.freeze([6]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.readData.path", placeholder: '"data.xlsx"', tooltipKey: "expr.guided.type.xlsxPath" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.sheet", placeholder: '"Sheet1"', tooltipKey: "expr.guided.type.sheetName" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.startRow", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.startColumn", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.endRow", placeholder: "10", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.endColumn", placeholder: "2", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+    ]),
+  });
+  const appendGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "values",
+        labelKey: "expr.guided.append.valuesForm",
+        argumentCounts: Object.freeze([2, 3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.append.values", placeholder: "a, b", tooltipKey: "expr.guided.type.appendValues", variadic: true }),
+        ]),
+      }),
+      Object.freeze({
+        id: "axis",
+        labelKey: "expr.guided.append.axisForm",
+        argumentCounts: Object.freeze([3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.append.first", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.append.additional", placeholder: "value", tooltipKey: "expr.guided.type.appendValues", variadic: true }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.matrixAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const arrayGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "dimensions",
+        labelKey: "expr.guided.array.dimensionsForm",
+        argumentCounts: Object.freeze([2, 3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.dimensions", placeholder: "n0, n1", tooltipKey: "expr.guided.type.arrayDimensions", variadic: true }),
+          Object.freeze({ argumentKey: "expr.guided.array.expression", placeholder: "$0", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "namedColumns",
+        labelKey: "expr.guided.array.namedColumnsForm",
+        argumentCounts: Object.freeze([4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.columnNames", placeholder: '["X", "Y"]', tooltipKey: "expr.guided.type.columnNames" }),
+          Object.freeze({ argumentKey: "expr.guided.array.rows", placeholder: "rows", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.columns", placeholder: "columns", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.expression", placeholder: "0", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+    ]),
+  });
+  const filterGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "elements",
+        labelKey: "expr.guided.filter.elementsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "rows",
+        labelKey: "expr.guided.filter.rowsForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"rows\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value[0] > 0", tooltipKey: "expr.guided.type.rowCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "columns",
+        labelKey: "expr.guided.filter.columnsForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"cols\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value[0] > 0", tooltipKey: "expr.guided.type.columnCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+        ]),
+      }),
+    ]),
+  });
+  const ifGuidedEditor = Object.freeze({
+    kind: "conditional",
+    conditionKey: "expr.guided.if.condition",
+    conditionTooltipKey: "expr.guided.type.booleanCondition",
+    valueKey: "expr.guided.if.value",
+    valueTooltipKey: "expr.guided.type.expression",
+    defaultKey: "expr.guided.if.defaultValue",
+    defaultTooltipKey: "expr.guided.type.expression",
+  });
+  const removeGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "fromEnd",
+        labelKey: "expr.guided.remove.fromEndForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.remove.count", placeholder: "n", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "fromStart",
+        labelKey: "expr.guided.remove.fromStartForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.remove.count", placeholder: "n", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+    ]),
+  });
+  const removeAtGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "vector",
+        labelKey: "expr.guided.removeAt.vectorForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.vector.vector", placeholder: "vector", tooltipKey: "expr.guided.type.vector" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrix",
+        labelKey: "expr.guided.removeAt.matrixForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.matrixAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const setAtGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "vector",
+        labelKey: "expr.guided.setAt.vectorForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.vector.vector", placeholder: "vector", tooltipKey: "expr.guided.type.vector" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrixCell",
+        labelKey: "expr.guided.setAt.matrixCellForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.setAt.coordinates", placeholder: "[row, col]", tooltipKey: "expr.guided.type.matrixCoordinates" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrixRow",
+        labelKey: "expr.guided.setAt.matrixRowForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "row", tooltipKey: "expr.guided.type.rowIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.row", placeholder: "rowValues", tooltipKey: "expr.guided.type.matrixRow" }),
+        ]),
+      }),
+    ]),
+  });
+  const matrixRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "i", tooltipKey: "expr.guided.type.rowIndex" }),
+    ]),
+  });
+  const matrixColumnGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.column", placeholder: "j", tooltipKey: "expr.guided.type.columnIndex" }),
+    ]),
+  });
+  const appendRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.rowValue", placeholder: "row", tooltipKey: "expr.guided.type.rowValue" }),
+    ]),
+  });
+  const setRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "i", tooltipKey: "expr.guided.type.rowIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.rowValue", placeholder: "row", tooltipKey: "expr.guided.type.rowValue" }),
+    ]),
+  });
+  const setColumnGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.column", placeholder: "j", tooltipKey: "expr.guided.type.columnIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.columnValue", placeholder: "column", tooltipKey: "expr.guided.type.columnValue" }),
+    ]),
+  });
+  const coordsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+    ]),
+  });
+  const resizeGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+      Object.freeze({ argumentKey: "expr.guided.resize.rowsOrLength", placeholder: "size", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+      Object.freeze({ argumentKey: "expr.guided.resize.columns", placeholder: "columns", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+    ]),
+  });
+
   const expressionDocs = Object.freeze({
     variables: {
       // Pipeline placeholder
@@ -2470,11 +3015,11 @@
       // General functions
       getModelProperty: { kind: "function", signature: "getModelProperty(name, fallback)", descriptionKey: "expr.help.getModelProperty", insertText: "getModelProperty()", cursorOffset: 17 },
       getProperty: { kind: "function", signature: "getProperty(name, fallback)", descriptionKey: "expr.help.getProperty", insertText: "getProperty()", cursorOffset: 12 },
-      if: { kind: "function", signature: "if(condition, value[, condition, value, ...], defaultValue)", descriptionKey: "expr.help.if", insertText: "if()", cursorOffset: 3 },
+      if: { kind: "function", signature: "if(condition, value[, condition, value, ...], defaultValue)", descriptionKey: "expr.help.if", insertText: "if()", cursorOffset: 3, guidedEditor: ifGuidedEditor },
       integral: { kind: "function", signature: "integral(x)", descriptionKey: "expr.help.integral", insertText: "integral()", cursorOffset: 9 },
       map: { kind: "function", signature: "map(expr, array)", descriptionKey: "expr.help.map", insertText: "map()", cursorOffset: 4 },
-      range: { kind: "function", signature: "range(stop) | range(start, stop[, step])", descriptionKey: "expr.help.range", insertText: "range()", cursorOffset: 6 },
-      readData: { kind: "function", signature: "readData(path, sheet, row, column) | readData(path, sheet, row1, column1, row2, column2)", descriptionKey: "expr.help.readData", insertText: "readData(\"file.xlsx\", \"Sheet1\", 1, 1)", cursorOffset: 9 },
+      range: { kind: "function", signature: "range(stop) | range(start, stop[, step])", descriptionKey: "expr.help.range", insertText: "range()", cursorOffset: 6, guidedEditor: rangeGuidedEditor },
+      readData: { kind: "function", signature: "readData(path, sheet, row, column) | readData(path, sheet, row1, column1, row2, column2)", descriptionKey: "expr.help.readData", insertText: "readData(\"file.xlsx\", \"Sheet1\", 1, 1)", cursorOffset: 9, guidedEditor: readDataGuidedEditor },
       reduce: { kind: "function", signature: "reduce(op|fn, vector[, init]) | reduce(op|fn, matrix, axis[, init])", descriptionKey: "expr.help.reduce", insertText: "reduce()", cursorOffset: 7 },
       setModelProperty: { kind: "function", signature: "setModelProperty(name, value)", descriptionKey: "expr.help.setModelProperty", insertText: "setModelProperty()", cursorOffset: 17 },
       setProperty: { kind: "function", signature: "setProperty(name, value)", descriptionKey: "expr.help.setProperty", insertText: "setProperty()", cursorOffset: 12 },
@@ -2491,93 +3036,181 @@
       spaceMatrix: { kind: "agent", signature: "spaceMatrix(space)", descriptionKey: "expr.help.spaceMatrix", insertText: "spaceMatrix()", cursorOffset: 12, helpSection: "agent" },
 
       // Array functions
-      append: { kind: "array", signature: "append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)", descriptionKey: "expr.help.append", insertText: "append()", cursorOffset: 7 },
-      argmax: { kind: "array", signature: "argmax(vector|matrix)", descriptionKey: "expr.help.argmax", insertText: "argmax()", cursorOffset: 7 },
-      argmin: { kind: "array", signature: "argmin(vector|matrix)", descriptionKey: "expr.help.argmin", insertText: "argmin()", cursorOffset: 7 },
-      array: { kind: "array", signature: "array(n0[, n1, ...], expr) | array(columnNames, rows, cols, expr)", descriptionKey: "expr.help.array", insertText: "array()", cursorOffset: 6 },
-      appendRow: { kind: "array", signature: "appendRow(matrix, row|value)", descriptionKey: "expr.help.appendRow", insertText: "appendRow()", cursorOffset: 10 },
-      col: { kind: "array", signature: "col(matrix, j)", descriptionKey: "expr.help.col", insertText: "col()", cursorOffset: 4 },
-      coords: { kind: "array", signature: "coords(matrix[, value])", descriptionKey: "expr.help.coords", insertText: "coords()", cursorOffset: 7 },
-      filter: { kind: "array", signature: "filter(cond, array[, mode])", descriptionKey: "expr.help.filter", insertText: "filter()", cursorOffset: 7 },
-      flatten: { kind: "array", signature: "flatten(matrix)", descriptionKey: "expr.help.flatten", insertText: "flatten()", cursorOffset: 8 },
-      frequency: { kind: "array", signature: "frequency(vector[, n|bins, mode])", descriptionKey: "expr.help.frequency", insertText: "frequency()", cursorOffset: 10 },
+      append: { kind: "array", signature: "append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)", descriptionKey: "expr.help.append", insertText: "append()", cursorOffset: 7, guidedEditor: appendGuidedEditor },
+      argmax: { kind: "array", signature: "argmax(vector|matrix)", descriptionKey: "expr.help.argmax", insertText: "argmax()", cursorOffset: 7, guidedEditor: numericArrayGuidedEditor },
+      argmin: { kind: "array", signature: "argmin(vector|matrix)", descriptionKey: "expr.help.argmin", insertText: "argmin()", cursorOffset: 7, guidedEditor: numericArrayGuidedEditor },
+      array: { kind: "array", signature: "array(n0[, n1, ...], expr) | array(columnNames, rows, cols, expr)", descriptionKey: "expr.help.array", insertText: "array()", cursorOffset: 6, guidedEditor: arrayConstructorGuidedEditor },
+      appendRow: { kind: "array", signature: "appendRow(matrix, row|value)", descriptionKey: "expr.help.appendRow", insertText: "appendRow()", cursorOffset: 10, guidedEditor: appendRowGuidedEditor },
+      col: { kind: "array", signature: "col(matrix, j)", descriptionKey: "expr.help.col", insertText: "col()", cursorOffset: 4, guidedEditor: matrixColumnGuidedEditor },
+      coords: { kind: "array", signature: "coords(matrix[, value])", descriptionKey: "expr.help.coords", insertText: "coords()", cursorOffset: 7, guidedEditor: coordsGuidedEditor },
+      filter: { kind: "array", signature: "filter(cond, array[, mode])", descriptionKey: "expr.help.filter", insertText: "filter()", cursorOffset: 7, guidedEditor: filterGuidedEditor },
+      flatten: { kind: "array", signature: "flatten(matrix)", descriptionKey: "expr.help.flatten", insertText: "flatten()", cursorOffset: 8, guidedEditor: matrixGuidedEditor },
+      frequency: { kind: "array", signature: "frequency(vector[, n|bins, mode])", descriptionKey: "expr.help.frequency", insertText: "frequency()", cursorOffset: 10, guidedEditor: frequencyGuidedEditor },
       grid: { kind: "array", signature: "grid(rows, cols[, [nRows, nCols][, collisions[, value]]])", descriptionKey: "expr.help.grid", insertText: "grid()", cursorOffset: 5 },
-      indicesWhere: { kind: "array", signature: "indicesWhere(array) | indicesWhere(cond, array)", descriptionKey: "expr.help.indicesWhere", insertText: "indicesWhere()", cursorOffset: 13 },
-      intersection: { kind: "array", signature: "intersection(vectorA, vectorB)", descriptionKey: "expr.help.intersection", insertText: "intersection()", cursorOffset: 13 },
+      indicesWhere: { kind: "array", signature: "indicesWhere(array) | indicesWhere(cond, array)", descriptionKey: "expr.help.indicesWhere", insertText: "indicesWhere()", cursorOffset: 13, guidedEditor: indicesWhereGuidedEditor },
+      intersection: { kind: "array", signature: "intersection(vectorA, vectorB)", descriptionKey: "expr.help.intersection", insertText: "intersection()", cursorOffset: 13, guidedEditor: twoVectorsGuidedEditor },
       neighbors: { kind: "array", signature: "neighbors(matrix, row, col[, diagonals[, toroidal]])", descriptionKey: "expr.help.neighbors", insertText: "neighbors()", cursorOffset: 10 },
-      ncols: { kind: "array", signature: "ncols(matrix)", descriptionKey: "expr.help.ncols", insertText: "ncols()", cursorOffset: 6 },
-      nrows: { kind: "array", signature: "nrows(matrix)", descriptionKey: "expr.help.nrows", insertText: "nrows()", cursorOffset: 6 },
-      remove: { kind: "array", signature: "remove(array, n) | remove(n, array)", descriptionKey: "expr.help.remove", insertText: "remove()", cursorOffset: 7 },
-      removeAt: { kind: "array", signature: "removeAt(vector, index) | removeAt(matrix, index[, axis])", descriptionKey: "expr.help.removeAt", insertText: "removeAt()", cursorOffset: 9 },
-      removeRow: { kind: "array", signature: "removeRow(matrix, i)", descriptionKey: "expr.help.removeRow", insertText: "removeRow()", cursorOffset: 10 },
-      resize: { kind: "array", signature: "resize(vector, length) | resize(matrix, rows, cols)", descriptionKey: "expr.help.resize", insertText: "resize()", cursorOffset: 7 },
-      row: { kind: "array", signature: "row(matrix, i)", descriptionKey: "expr.help.row", insertText: "row()", cursorOffset: 4 },
-      set: { kind: "array", signature: "set(vector)", descriptionKey: "expr.help.set", insertText: "set()", cursorOffset: 4 },
-      setAt: { kind: "array", signature: "setAt(vector, index, value) | setAt(matrix, [row,col], value) | setAt(matrix, row, rowVector)", descriptionKey: "expr.help.setAt", insertText: "setAt()", cursorOffset: 6 },
-      setCol: { kind: "array", signature: "setCol(matrix, j, vector|value)", descriptionKey: "expr.help.setCol", insertText: "setCol()", cursorOffset: 7 },
-      setRow: { kind: "array", signature: "setRow(matrix, i, row|value)", descriptionKey: "expr.help.setRow", insertText: "setRow()", cursorOffset: 7 },
-      shuffle: { kind: "array", signature: "shuffle(vector|matrix)", descriptionKey: "expr.help.shuffle", insertText: "shuffle()", cursorOffset: 8 },
-      size: { kind: "array", signature: "size(array[, axis])", descriptionKey: "expr.help.size", insertText: "size()", cursorOffset: 5 },
-      sort: { kind: "array", signature: "sort(vector)", descriptionKey: "expr.help.sort", insertText: "sort()", cursorOffset: 5 },
-      sum: { kind: "array", signature: "sum(array[, axis])", descriptionKey: "expr.help.sum", insertText: "sum()", cursorOffset: 4 },
-      transpose: { kind: "array", signature: "transpose(vector|matrix)", descriptionKey: "expr.help.transpose", insertText: "transpose()", cursorOffset: 10 },
-      union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6 },
+      ncols: { kind: "array", signature: "ncols(matrix)", descriptionKey: "expr.help.ncols", insertText: "ncols()", cursorOffset: 6, guidedEditor: matrixGuidedEditor },
+      nrows: { kind: "array", signature: "nrows(matrix)", descriptionKey: "expr.help.nrows", insertText: "nrows()", cursorOffset: 6, guidedEditor: matrixGuidedEditor },
+      remove: { kind: "array", signature: "remove(array, n) | remove(n, array)", descriptionKey: "expr.help.remove", insertText: "remove()", cursorOffset: 7, guidedEditor: removeGuidedEditor },
+      removeAt: { kind: "array", signature: "removeAt(vector, index) | removeAt(matrix, index[, axis])", descriptionKey: "expr.help.removeAt", insertText: "removeAt()", cursorOffset: 9, guidedEditor: removeAtGuidedEditor },
+      removeRow: { kind: "array", signature: "removeRow(matrix, i)", descriptionKey: "expr.help.removeRow", insertText: "removeRow()", cursorOffset: 10, guidedEditor: matrixRowGuidedEditor },
+      resize: { kind: "array", signature: "resize(vector, length) | resize(matrix, rows, cols)", descriptionKey: "expr.help.resize", insertText: "resize()", cursorOffset: 7, guidedEditor: resizeGuidedEditor },
+      row: { kind: "array", signature: "row(matrix, i)", descriptionKey: "expr.help.row", insertText: "row()", cursorOffset: 4, guidedEditor: matrixRowGuidedEditor },
+      set: { kind: "array", signature: "set(vector)", descriptionKey: "expr.help.set", insertText: "set()", cursorOffset: 4, guidedEditor: vectorGuidedEditor },
+      setAt: { kind: "array", signature: "setAt(vector, index, value) | setAt(matrix, [row,col], value) | setAt(matrix, row, rowVector)", descriptionKey: "expr.help.setAt", insertText: "setAt()", cursorOffset: 6, guidedEditor: setAtGuidedEditor },
+      setCol: { kind: "array", signature: "setCol(matrix, j, vector|value)", descriptionKey: "expr.help.setCol", insertText: "setCol()", cursorOffset: 7, guidedEditor: setColumnGuidedEditor },
+      setRow: { kind: "array", signature: "setRow(matrix, i, row|value)", descriptionKey: "expr.help.setRow", insertText: "setRow()", cursorOffset: 7, guidedEditor: setRowGuidedEditor },
+      shuffle: { kind: "array", signature: "shuffle(vector|matrix)", descriptionKey: "expr.help.shuffle", insertText: "shuffle()", cursorOffset: 8, guidedEditor: arrayGuidedEditor },
+      size: { kind: "array", signature: "size(array[, axis])", descriptionKey: "expr.help.size", insertText: "size()", cursorOffset: 5, guidedEditor: arrayWithAxisGuidedEditor },
+      sort: { kind: "array", signature: "sort(vector)", descriptionKey: "expr.help.sort", insertText: "sort()", cursorOffset: 5, guidedEditor: vectorGuidedEditor },
+      sum: { kind: "array", signature: "sum(array[, axis])", descriptionKey: "expr.help.sum", insertText: "sum()", cursorOffset: 4, guidedEditor: numericArrayWithAxisGuidedEditor },
+      transpose: { kind: "array", signature: "transpose(vector|matrix)", descriptionKey: "expr.help.transpose", insertText: "transpose()", cursorOffset: 10, guidedEditor: arrayGuidedEditor },
+      union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6, guidedEditor: twoVectorsGuidedEditor },
 
       // Statistical and probabilistic functions
       fit: { kind: "probability", signature: "fit(method, X, options)", descriptionKey: "expr.help.fit", insertText: "fit()", cursorOffset: 4 },
       predict: { kind: "probability", signature: "predict(estimator, X)", descriptionKey: "expr.help.predict", insertText: "predict()", cursorOffset: 8 },
       modelParameters: { kind: "probability", signature: "modelParameters(estimator)", descriptionKey: "expr.help.modelParameters", insertText: "modelParameters()", cursorOffset: 16 },
       modelInfo: { kind: "probability", signature: "modelInfo(estimator)", descriptionKey: "expr.help.modelInfo", insertText: "modelInfo()", cursorOffset: 10 },
-      polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21 },
-      linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17 },
-      median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7 },
-      mode: { kind: "probability", signature: "mode(array[, axis])", descriptionKey: "expr.help.mode", insertText: "mode()", cursorOffset: 5 },
-      correlation: { kind: "probability", signature: "correlation(x, y)", descriptionKey: "expr.help.correlation", insertText: "correlation()", cursorOffset: 12 },
-      average: { kind: "probability", signature: "average(array[, axis])", descriptionKey: "expr.help.average", insertText: "average()", cursorOffset: 8 },
-      bernoulli: { kind: "probability", signature: "bernoulli([p], x, mode)", descriptionKey: "expr.help.bernoulli", insertText: "bernoulli()", cursorOffset: 10 },
-      binomial: { kind: "probability", signature: "binomial([n, p], x, mode)", descriptionKey: "expr.help.binomial", insertText: "binomial()", cursorOffset: 9 },
-      choice: { kind: "probability", signature: "choice(vector|matrix)", descriptionKey: "expr.help.choice", insertText: "choice()", cursorOffset: 7 },
-      count: { kind: "probability", signature: "count(array[, axis]) | count(cond, array[, axis])", descriptionKey: "expr.help.count", insertText: "count()", cursorOffset: 6 },
-      exponential: { kind: "probability", signature: "exponential([params], x, mode)", descriptionKey: "expr.help.exponential", insertText: "exponential()", cursorOffset: 12 },
-      gaussian: { kind: "probability", signature: "gaussian([mu, sigma], x, mode)", descriptionKey: "expr.help.gaussian", insertText: "gaussian()", cursorOffset: 9 },
-      poisson: { kind: "probability", signature: "poisson([rate], x, mode)", descriptionKey: "expr.help.poisson", insertText: "poisson()", cursorOffset: 8 },
-      rand: { kind: "probability", signature: "rand([max]) | rand(min, max)", descriptionKey: "expr.help.rand", insertText: "rand()", cursorOffset: 5 },
-      randInt: { kind: "probability", signature: "randInt(max) | randInt(min, max)", descriptionKey: "expr.help.randInt", insertText: "randInt()", cursorOffset: 8 },
-      stdev: { kind: "probability", signature: "stdev(array[, axis])", descriptionKey: "expr.help.stdev", insertText: "stdev()", cursorOffset: 6 },
-      uniform: { kind: "probability", signature: "uniform([min, max], x, mode)", descriptionKey: "expr.help.uniform", insertText: "uniform()", cursorOffset: 8 },
+      polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21, guidedEditor: polynomialRegressionGuidedEditor },
+      linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17, guidedEditor: regressionVectorsGuidedEditor },
+      median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7, guidedEditor: numericArrayWithAxisGuidedEditor },
+      mode: { kind: "probability", signature: "mode(array[, axis])", descriptionKey: "expr.help.mode", insertText: "mode()", cursorOffset: 5, guidedEditor: numericArrayWithAxisGuidedEditor },
+      correlation: { kind: "probability", signature: "correlation(x, y)", descriptionKey: "expr.help.correlation", insertText: "correlation()", cursorOffset: 12, guidedEditor: regressionVectorsGuidedEditor },
+      average: { kind: "probability", signature: "average(array[, axis])", descriptionKey: "expr.help.average", insertText: "average()", cursorOffset: 8, guidedEditor: numericArrayWithAxisGuidedEditor },
+      bernoulli: { kind: "probability", signature: "bernoulli([p], x, mode)", descriptionKey: "expr.help.bernoulli", insertText: "bernoulli()", cursorOffset: 10, guidedEditor: bernoulliGuidedEditor },
+      binomial: { kind: "probability", signature: "binomial([n, p], x, mode)", descriptionKey: "expr.help.binomial", insertText: "binomial()", cursorOffset: 9, guidedEditor: binomialGuidedEditor },
+      choice: { kind: "probability", signature: "choice(vector|matrix)", descriptionKey: "expr.help.choice", insertText: "choice()", cursorOffset: 7, guidedEditor: arrayGuidedEditor },
+      count: { kind: "probability", signature: "count(array[, axis]) | count(cond, array[, axis])", descriptionKey: "expr.help.count", insertText: "count()", cursorOffset: 6, guidedEditor: countGuidedEditor },
+      exponential: { kind: "probability", signature: "exponential([params], x, mode)", descriptionKey: "expr.help.exponential", insertText: "exponential()", cursorOffset: 12, guidedEditor: exponentialGuidedEditor },
+      gaussian: { kind: "probability", signature: "gaussian([mu, sigma], x, mode)", descriptionKey: "expr.help.gaussian", insertText: "gaussian()", cursorOffset: 9, guidedEditor: gaussianGuidedEditor },
+      poisson: { kind: "probability", signature: "poisson([rate], x, mode)", descriptionKey: "expr.help.poisson", insertText: "poisson()", cursorOffset: 8, guidedEditor: poissonGuidedEditor },
+      rand: { kind: "probability", signature: "rand([max]) | rand(min, max)", descriptionKey: "expr.help.rand", insertText: "rand()", cursorOffset: 5, guidedEditor: randomGuidedEditor },
+      randInt: { kind: "probability", signature: "randInt(max) | randInt(min, max)", descriptionKey: "expr.help.randInt", insertText: "randInt()", cursorOffset: 8, guidedEditor: randomIntegerGuidedEditor },
+      stdev: { kind: "probability", signature: "stdev(array[, axis])", descriptionKey: "expr.help.stdev", insertText: "stdev()", cursorOffset: 6, guidedEditor: numericArrayWithAxisGuidedEditor },
+      uniform: { kind: "probability", signature: "uniform([min, max], x, mode)", descriptionKey: "expr.help.uniform", insertText: "uniform()", cursorOffset: 8, guidedEditor: uniformGuidedEditor },
 
       // Math and logical functions
-      abs: { kind: "math", signature: "abs(x)", descriptionKey: "expr.help.abs", insertText: "abs()", cursorOffset: 4 },
-      acos: { kind: "math", signature: "acos(x)", descriptionKey: "expr.help.acos", insertText: "acos()", cursorOffset: 5 },
+      abs: { kind: "math", signature: "abs(x)", descriptionKey: "expr.help.abs", insertText: "abs()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      acos: { kind: "math", signature: "acos(x)", descriptionKey: "expr.help.acos", insertText: "acos()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
       and: { kind: "math", signature: "a and b", descriptionKey: "expr.help.and", insertText: " and ", cursorOffset: 5 },
-      asin: { kind: "math", signature: "asin(x)", descriptionKey: "expr.help.asin", insertText: "asin()", cursorOffset: 5 },
-      atan: { kind: "math", signature: "atan(x)", descriptionKey: "expr.help.atan", insertText: "atan()", cursorOffset: 5 },
-      atan2: { kind: "math", signature: "atan2(y, x)", descriptionKey: "expr.help.atan2", insertText: "atan2()", cursorOffset: 6 },
-      ceil: { kind: "math", signature: "ceil(x)", descriptionKey: "expr.help.ceil", insertText: "ceil()", cursorOffset: 5 },
-      cos: { kind: "math", signature: "cos(x)", descriptionKey: "expr.help.cos", insertText: "cos()", cursorOffset: 4 },
-      cosh: { kind: "math", signature: "cosh(x)", descriptionKey: "expr.help.cosh", insertText: "cosh()", cursorOffset: 5 },
-      exp: { kind: "math", signature: "exp(x)", descriptionKey: "expr.help.exp", insertText: "exp()", cursorOffset: 4 },
-      floor: { kind: "math", signature: "floor(x)", descriptionKey: "expr.help.floor", insertText: "floor()", cursorOffset: 6 },
-      int: { kind: "math", signature: "int(x)", descriptionKey: "expr.help.int", insertText: "int()", cursorOffset: 4 },
-      log: { kind: "math", signature: "log(x[, base])", descriptionKey: "expr.help.log", insertText: "log()", cursorOffset: 4 },
-      max: { kind: "math", signature: "max(x1, x2, ...)", descriptionKey: "expr.help.max", insertText: "max()", cursorOffset: 4 },
-      min: { kind: "math", signature: "min(x1, x2, ...)", descriptionKey: "expr.help.min", insertText: "min()", cursorOffset: 4 },
+      asin: { kind: "math", signature: "asin(x)", descriptionKey: "expr.help.asin", insertText: "asin()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      atan: { kind: "math", signature: "atan(x)", descriptionKey: "expr.help.atan", insertText: "atan()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      atan2: {
+        kind: "math",
+        signature: "atan2(y, x)",
+        descriptionKey: "expr.help.atan2",
+        insertText: "atan2()",
+        cursorOffset: 6,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.atan2.y", placeholder: "y", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.atan2.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      ceil: { kind: "math", signature: "ceil(x)", descriptionKey: "expr.help.ceil", insertText: "ceil()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      cos: { kind: "math", signature: "cos(x)", descriptionKey: "expr.help.cos", insertText: "cos()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      cosh: { kind: "math", signature: "cosh(x)", descriptionKey: "expr.help.cosh", insertText: "cosh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      exp: { kind: "math", signature: "exp(x)", descriptionKey: "expr.help.exp", insertText: "exp()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      floor: { kind: "math", signature: "floor(x)", descriptionKey: "expr.help.floor", insertText: "floor()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
+      int: { kind: "math", signature: "int(x)", descriptionKey: "expr.help.int", insertText: "int()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      log: {
+        kind: "math",
+        signature: "log(x[, base])",
+        descriptionKey: "expr.help.log",
+        insertText: "log()",
+        cursorOffset: 4,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.log.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.log.base", placeholder: "base", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      max: {
+        kind: "math",
+        signature: "max(x1, x2, ...)",
+        descriptionKey: "expr.help.max",
+        insertText: "max()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "variadic", argumentKey: "expr.guided.max.arguments", argumentTooltipKey: "expr.guided.type.compatibleNumericValues", placeholder: "a, b, c" },
+      },
+      min: {
+        kind: "math",
+        signature: "min(x1, x2, ...)",
+        descriptionKey: "expr.help.min",
+        insertText: "min()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "variadic", argumentKey: "expr.guided.min.arguments", argumentTooltipKey: "expr.guided.type.compatibleNumericValues", placeholder: "a, b, c" },
+      },
       "%": { kind: "math", signature: "a % b", descriptionKey: "expr.help.modulo", insertText: " % ", cursorOffset: 3 },
       "|>": { kind: "math", signature: "value |> expression", descriptionKey: "expr.help.pipeline", insertText: " |> _", cursorOffset: 4 },
       not: { kind: "math", signature: "not x", descriptionKey: "expr.help.not", insertText: "not ", cursorOffset: 4 },
       or: { kind: "math", signature: "a or b", descriptionKey: "expr.help.or", insertText: " or ", cursorOffset: 4 },
-      piecewise: { kind: "math", signature: "piecewise(cx, cy, x)", descriptionKey: "expr.help.piecewise", insertText: "piecewise()", cursorOffset: 10 },
-      pos: { kind: "math", signature: "pos(x)", descriptionKey: "expr.help.pos", insertText: "pos()", cursorOffset: 4 },
-      pow: { kind: "math", signature: "pow(base, exp)", descriptionKey: "expr.help.pow", insertText: "pow()", cursorOffset: 4 },
-      round: { kind: "math", signature: "round(x)", descriptionKey: "expr.help.round", insertText: "round()", cursorOffset: 6 },
-      sign: { kind: "math", signature: "sign(x)", descriptionKey: "expr.help.sign", insertText: "sign()", cursorOffset: 5 },
-      sin: { kind: "math", signature: "sin(x)", descriptionKey: "expr.help.sin", insertText: "sin()", cursorOffset: 4 },
-      sinh: { kind: "math", signature: "sinh(x)", descriptionKey: "expr.help.sinh", insertText: "sinh()", cursorOffset: 5 },
-      spline: { kind: "math", signature: "spline(cx, cy, x)", descriptionKey: "expr.help.spline", insertText: "spline()", cursorOffset: 7 },
-      sqrt: { kind: "math", signature: "sqrt(x)", descriptionKey: "expr.help.sqrt", insertText: "sqrt()", cursorOffset: 5 },
-      tan: { kind: "math", signature: "tan(x)", descriptionKey: "expr.help.tan", insertText: "tan()", cursorOffset: 4 },
-      tanh: { kind: "math", signature: "tanh(x)", descriptionKey: "expr.help.tanh", insertText: "tanh()", cursorOffset: 5 },
-      trunc: { kind: "math", signature: "trunc(x)", descriptionKey: "expr.help.trunc", insertText: "trunc()", cursorOffset: 6 },
+      piecewise: {
+        kind: "math",
+        signature: "piecewise(cx, cy, x)",
+        descriptionKey: "expr.help.piecewise",
+        insertText: "piecewise()",
+        cursorOffset: 10,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.signal.cx", placeholder: "cx", tooltipKey: "expr.guided.type.signalCx" },
+            { argumentKey: "expr.guided.signal.cy", placeholder: "cy", tooltipKey: "expr.guided.type.signalCy" },
+            { argumentKey: "expr.guided.signal.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      pos: { kind: "math", signature: "pos(x)", descriptionKey: "expr.help.pos", insertText: "pos()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      pow: {
+        kind: "math",
+        signature: "pow(base, exp)",
+        descriptionKey: "expr.help.pow",
+        insertText: "pow()",
+        cursorOffset: 4,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.pow.base", placeholder: "base", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.pow.exponent", placeholder: "exp", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      round: { kind: "math", signature: "round(x)", descriptionKey: "expr.help.round", insertText: "round()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
+      sign: { kind: "math", signature: "sign(x)", descriptionKey: "expr.help.sign", insertText: "sign()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      sin: {
+        kind: "math",
+        signature: "sin(x)",
+        descriptionKey: "expr.help.sin",
+        insertText: "sin()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "singleArgument", argumentKey: "expr.guided.sin.argument", argumentTooltipKey: "expr.guided.type.numericValue" },
+      },
+      sinh: { kind: "math", signature: "sinh(x)", descriptionKey: "expr.help.sinh", insertText: "sinh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      spline: {
+        kind: "math",
+        signature: "spline(cx, cy, x)",
+        descriptionKey: "expr.help.spline",
+        insertText: "spline()",
+        cursorOffset: 7,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.signal.cx", placeholder: "cx", tooltipKey: "expr.guided.type.signalCx" },
+            { argumentKey: "expr.guided.signal.cy", placeholder: "cy", tooltipKey: "expr.guided.type.signalCy" },
+            { argumentKey: "expr.guided.signal.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      sqrt: { kind: "math", signature: "sqrt(x)", descriptionKey: "expr.help.sqrt", insertText: "sqrt()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      tan: { kind: "math", signature: "tan(x)", descriptionKey: "expr.help.tan", insertText: "tan()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      tanh: { kind: "math", signature: "tanh(x)", descriptionKey: "expr.help.tanh", insertText: "tanh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      trunc: { kind: "math", signature: "trunc(x)", descriptionKey: "expr.help.trunc", insertText: "trunc()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
     },
   });
 

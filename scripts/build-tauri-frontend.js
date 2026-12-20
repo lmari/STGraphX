@@ -14,6 +14,7 @@ const files = [
   "index.html",
   "styles.css",
   "app.js",
+  "guided-function-editor-core.js",
   "math-source-core.js",
   "math-source-ui.js",
   "widgets.js",

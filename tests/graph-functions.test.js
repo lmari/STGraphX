@@ -13,6 +13,48 @@ assert.equal(scope.pi, Math.PI);
 assert.equal(scope.e, Math.E);
 assert.ok(context.window.GraphFunctions.expressionDocs.variables.pi);
 assert.ok(context.window.GraphFunctions.expressionDocs.variables.e);
+const guidedFunctionNames = new Set([
+  "sin", "log", "max", "min", "pow", "atan2",
+  "abs", "ceil", "floor", "int", "pos", "round", "sign", "sqrt", "trunc",
+  "acos", "asin", "atan", "cos", "cosh", "exp", "sinh", "tan", "tanh",
+  "piecewise", "spline",
+  "sum", "size", "average", "median", "mode", "stdev",
+  "argmax", "argmin", "flatten", "ncols", "nrows", "transpose",
+  "row", "col", "appendRow", "setRow", "setCol",
+  "set", "sort", "shuffle", "union", "intersection",
+  "correlation", "linearRegression", "polynomialRegression",
+  "coords", "removeRow", "resize",
+  "range", "choice", "rand", "randInt", "remove", "removeAt", "setAt",
+  "uniform", "gaussian", "exponential", "poisson", "bernoulli", "binomial",
+  "count", "indicesWhere", "frequency", "readData",
+  "append", "array", "filter",
+  "if",
+]);
+for (const name of guidedFunctionNames) {
+  assert.ok(context.window.GraphFunctions.expressionDocs.functions[name].guidedEditor, `${name} requires guided editor metadata`);
+}
+Object.entries(context.window.GraphFunctions.expressionDocs.functions).forEach(([name, entry]) => {
+  assert.equal(Boolean(entry.guidedEditor), guidedFunctionNames.has(name), `${name} guided editor availability`);
+  if (!entry.guidedEditor) return;
+  if (entry.guidedEditor.kind === "arguments") {
+    entry.guidedEditor.arguments.forEach((argument) => {
+      assert.ok(argument.tooltipKey, `${name} guided argument requires a type tooltip`);
+    });
+  } else if (entry.guidedEditor.kind === "variants") {
+    entry.guidedEditor.variants.forEach((variant) => {
+      assert.ok(Array.isArray(variant.argumentCounts) && variant.argumentCounts.length, `${name} guided variant requires argument counts`);
+      variant.arguments.forEach((argument) => {
+        assert.ok(argument.tooltipKey, `${name} guided variant argument requires a type tooltip`);
+      });
+    });
+  } else if (entry.guidedEditor.kind === "conditional") {
+    assert.ok(entry.guidedEditor.conditionTooltipKey, `${name} guided condition requires a type tooltip`);
+    assert.ok(entry.guidedEditor.valueTooltipKey, `${name} guided value requires a type tooltip`);
+    assert.ok(entry.guidedEditor.defaultTooltipKey, `${name} guided default requires a type tooltip`);
+  } else {
+    assert.ok(entry.guidedEditor.argumentTooltipKey, `${name} guided argument requires a type tooltip`);
+  }
+});
 const deterministicValues = [0.25, 0.75, 0.1, 0.9];
 let deterministicIndex = 0;
 const deterministicScope = context.window.GraphFunctions.createMathScope({
