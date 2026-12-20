@@ -137,3 +137,12 @@ Il test `node tests/mlp-example.test.js`, incluso in `npm run check`, verifica
 il modello con il motore JavaScript: gradienti mediante differenze finite,
 aggiornamenti simultanei, convergenza, riproducibilità, congelamento, variazioni
 del numero di neuroni e indipendenza dai target del testing.
+
+## K-means
+
+[`kmeans.json`](kmeans.json) usa `fit`, `predict`, `modelParameters` e `modelInfo`
+per raggruppare nove punti in tre gruppi. Lo stimatore è un parametro, quindi
+viene appreso all'inizializzazione; il grafico mostra dati e centroidi. Il seme
+42 rende riproducibili le assegnazioni. L'esempio richiede il motore JavaScript.
+Opzioni e contratto sono descritti in
+[README-MACHINE-LEARNING.md](../README-MACHINE-LEARNING.md).

@@ -24,6 +24,13 @@ const synced = helpers.buildSyncedWidgetRuntimeStates([
 ], runtimeNodes, 2);
 assert.equal(synced[0].rows[0].values.out.value, 4);
 assert.deepEqual(synced[1].xyPairs[0].seriesData[0].points, [{ x: 2, y: 4 }]);
+const matrixSynced = helpers.buildSyncedWidgetRuntimeStates([
+  { id: 5, type: "xychart", xyPairs: [{ sourceMode: "matrix", matrixSource: "out", showTimeSeries: false, showInstantProfile: true }] },
+], [{ name: "out", output: true, computedValue: [[1, 2, 0], [3, 4, 1]], computedError: "" }], 2);
+assert.deepEqual(matrixSynced[0].xyPairs[0].instantSeriesData[0].points, [
+  { x: 1, y: 2, colorCode: 0 },
+  { x: 3, y: 4, colorCode: 1 },
+]);
 assert.equal(
   helpers.buildSubmodelSimulationHistory([], { execution: { currentTime: 2 }, nodes: runtimeNodes })[0].values.out.value,
   4,

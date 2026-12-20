@@ -52,6 +52,11 @@ nuovo, verificare che non richieda una delle capacità seguenti.
 
 ### Non Supportato
 
+- **Apprendimento automatico e record**: record letterali `{k: 3}`, valori
+  stimatore e funzioni `fit`, `predict`, `modelParameters`, `modelInfo` sono
+  disponibili soltanto nel motore JavaScript. Il contratto iniziale k-means è
+  descritto in [README-MACHINE-LEARNING.md](../README-MACHINE-LEARNING.md).
+
 - **ABM e spazio degli agenti**: `agents`, `agentSpace`, query di vicinato,
   griglie, operazioni vettoriali sugli agenti e variabili di sistema relative.
 - **Valori testuali**: stringhe, proprietà testuali, colonne nominate create

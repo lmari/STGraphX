@@ -2560,6 +2560,31 @@ function localizeExpressionErrorMessage(message) {
   if (reducerCallableMatch) {
     return t("expr.error.notCallable", { name: reducerCallableMatch[1] });
   }
+  const learningErrors = {
+    "expected an estimator produced by fit": "expr.error.estimatorExpected",
+    "learning data must be a non-empty rectangular matrix of finite numbers": "expr.error.learningMatrix",
+    "learning data must be a rectangular numeric matrix with the expected number of features": "expr.error.learningFeatures",
+    "learning calculation exceeds numeric precision or range": "expr.error.learningRange",
+    "fit expects method, data and an options record": "expr.error.fitArguments",
+    "fit currently supports only kmeans": "expr.error.fitMethod",
+    "fit options must be a record": "expr.error.fitOptions",
+    "kmeans k must be an integer between 1 and the number of observations": "expr.error.kmeansK",
+    "kmeans init must be kmeans++ or random": "expr.error.kmeansInit",
+    "kmeans maxiterations must be a positive integer": "expr.error.kmeansIterations",
+    "kmeans tolerance must be a finite non-negative number": "expr.error.kmeansTolerance",
+    "kmeans standardize must be true or false": "expr.error.kmeansStandardize",
+    "kmeans seed must be an integer between 0 and 4294967295": "expr.error.kmeansSeed",
+    "predict expects an estimator and a matrix": "expr.error.predictArguments",
+    "modelparameters expects one estimator": "expr.error.modelParametersArguments",
+    "modelinfo expects one estimator": "expr.error.modelInfoArguments",
+    "use modelparameters or modelinfo to inspect an estimator": "expr.error.estimatorAccess",
+    "expected a record field name": "expr.error.recordField",
+  };
+  if (Object.prototype.hasOwnProperty.call(learningErrors, lower)) return t(learningErrors[lower]);
+  const learningOptionError = raw.match(/^Unknown kmeans option: (.*)$/u);
+  if (learningOptionError) return t("expr.error.kmeansUnknownOption", { name: learningOptionError[1] });
+  const recordFieldError = raw.match(/^Invalid or duplicate record field: (.*)$/u);
+  if (recordFieldError) return t("expr.error.recordInvalidField", { name: recordFieldError[1] });
   const regressionErrors = {
     "regression expects two non-empty numeric vectors of equal length": "expr.error.regressionVectors",
     "regression degree must be a non-negative integer smaller than the number of observations": "expr.error.regressionDegree",
@@ -2636,6 +2661,12 @@ function localizeExpressionErrorMessage(message) {
   }
   if (lower === "appended column length does not match matrix row count") {
     return t("expr.error.appendColumnLength");
+  }
+  if (lower === "appended matrix column count does not match") {
+    return t("expr.error.appendMatrixColumns");
+  }
+  if (lower === "appended matrix row count does not match") {
+    return t("expr.error.appendMatrixRows");
   }
   if (lower === "append axis 1 is not supported for agent matrices") {
     return t("expr.error.appendAgentColumn");
@@ -8816,6 +8847,7 @@ function propagateNodeRenameInExpressions(oldName, newName) {
           ...pair,
           xSource: pair.xSource === oldName ? newName : pair.xSource,
           ySource: pair.ySource === oldName ? newName : pair.ySource,
+          matrixSource: pair.matrixSource === oldName ? newName : pair.matrixSource,
         }));
       }
     }
@@ -8858,7 +8890,9 @@ function removeNodeFromAllWidgetDisplays(nodeName) {
     }
     if (widget.type === "xychart") {
       if (Array.isArray(widget.xyPairs)) {
-        widget.xyPairs = widget.xyPairs.filter((pair) => pair.xSource !== nodeName && pair.ySource !== nodeName);
+        widget.xyPairs = widget.xyPairs.filter((pair) => (
+          pair.xSource !== nodeName && pair.ySource !== nodeName && pair.matrixSource !== nodeName
+        ));
       }
     }
   });
@@ -10741,6 +10775,8 @@ function exportGraphData() {
         ? w.xyPairs.map((pair, idx) => ({
           xSource: String(pair.xSource ?? "time"),
           ySource: String(pair.ySource ?? ""),
+          sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+          matrixSource: String(pair?.matrixSource ?? ""),
           showTimeSeries: normalizeChartSeriesToggle(pair?.showTimeSeries, pair?.seriesMode !== "instant"),
           showInstantProfile: normalizeChartSeriesToggle(pair?.showInstantProfile, pair?.seriesMode === "instant" ? true : false),
           color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : defaultChartSeriesColor(idx),
@@ -11049,6 +11085,8 @@ function applyGraphData(data) {
           ? w.xyPairs.map((pair, idx) => ({
             xSource: String(pair.xSource ?? "time"),
             ySource: String(pair.ySource ?? ""),
+            sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+            matrixSource: String(pair?.matrixSource ?? ""),
             showTimeSeries: normalizeChartSeriesToggle(pair?.showTimeSeries, pair?.seriesMode !== "instant"),
             showInstantProfile: normalizeChartSeriesToggle(pair?.showInstantProfile, pair?.seriesMode === "instant" ? true : false),
             color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : defaultChartSeriesColor(idx),
@@ -14254,6 +14292,8 @@ function importGraphData(data) {
           ? w.xyPairs.map((pair, idx) => ({
             xSource: String(pair.xSource ?? "time"),
             ySource: String(pair.ySource ?? ""),
+            sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+            matrixSource: String(pair?.matrixSource ?? ""),
             showTimeSeries: normalizeChartSeriesToggle(pair?.showTimeSeries, pair?.seriesMode !== "instant"),
             showInstantProfile: normalizeChartSeriesToggle(pair?.showInstantProfile, pair?.seriesMode === "instant" ? true : false),
             color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : defaultChartSeriesColor(idx),

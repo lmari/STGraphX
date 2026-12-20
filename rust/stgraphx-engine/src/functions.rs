@@ -2041,10 +2041,10 @@ fn append(arguments: &[Value]) -> Result<Value, String> {
     if let Some(matrix_index) = values.iter().position(is_matrix) {
         let mut result = values[matrix_index].clone();
         for value in values[..matrix_index].iter().rev() {
-            result = append_matrix_vector(&result, value, axis, true)?;
+            result = append_matrix_value(&result, value, axis, true)?;
         }
         for value in &values[matrix_index + 1..] {
-            result = append_matrix_vector(&result, value, axis, false)?;
+            result = append_matrix_value(&result, value, axis, false)?;
         }
         return Ok(result);
     }
@@ -2188,6 +2188,81 @@ fn append_matrix_vector(
             Value::tensor(vec![rows, output_columns], elements)
         }
         1 => Err("appended column length does not match matrix row count".to_string()),
+        _ => Err("append matrix axis must be 0 or 1".to_string()),
+    }
+}
+
+fn append_matrix_value(
+    matrix: &Value,
+    value: &Value,
+    axis: usize,
+    prepend: bool,
+) -> Result<Value, String> {
+    if is_matrix(value) {
+        return append_matrices(matrix, value, axis, prepend);
+    }
+    append_matrix_vector(matrix, value, axis, prepend)
+}
+
+fn append_matrices(
+    matrix: &Value,
+    appended: &Value,
+    axis: usize,
+    prepend: bool,
+) -> Result<Value, String> {
+    let matrix = matrix
+        .as_tensor()
+        .filter(|value| value.rank() == 2)
+        .expect("append matrix selection must produce a matrix");
+    let appended = appended
+        .as_tensor()
+        .filter(|value| value.rank() == 2)
+        .expect("appended matrix must be a matrix");
+    let rows = matrix.shape()[0];
+    let columns = matrix.shape()[1];
+    let appended_rows = appended.shape()[0];
+    let appended_columns = appended.shape()[1];
+
+    match axis {
+        0 if columns == appended_columns => {
+            let output_rows = rows
+                .checked_add(appended_rows)
+                .ok_or_else(|| "append result is too large".to_string())?;
+            let mut elements =
+                Vec::with_capacity(matrix.elements().len() + appended.elements().len());
+            if prepend {
+                elements.extend_from_slice(appended.elements());
+                elements.extend_from_slice(matrix.elements());
+            } else {
+                elements.extend_from_slice(matrix.elements());
+                elements.extend_from_slice(appended.elements());
+            }
+            Value::tensor(vec![output_rows, columns], elements)
+        }
+        0 => Err("appended matrix column count does not match".to_string()),
+        1 if rows == appended_rows => {
+            let output_columns = columns
+                .checked_add(appended_columns)
+                .ok_or_else(|| "append result is too large".to_string())?;
+            let mut elements =
+                Vec::with_capacity(matrix.elements().len() + appended.elements().len());
+            for row_index in 0..rows {
+                let matrix_start = row_index * columns;
+                let appended_start = row_index * appended_columns;
+                let matrix_row = &matrix.elements()[matrix_start..matrix_start + columns];
+                let appended_row =
+                    &appended.elements()[appended_start..appended_start + appended_columns];
+                if prepend {
+                    elements.extend_from_slice(appended_row);
+                    elements.extend_from_slice(matrix_row);
+                } else {
+                    elements.extend_from_slice(matrix_row);
+                    elements.extend_from_slice(appended_row);
+                }
+            }
+            Value::tensor(vec![rows, output_columns], elements)
+        }
+        1 => Err("appended matrix row count does not match".to_string()),
         _ => Err("append matrix axis must be 0 or 1".to_string()),
     }
 }
@@ -2541,6 +2616,23 @@ mod tests {
             evaluate("append", &[matrix, vector, Value::scalar(1.0)], None)
                 .expect("column should append"),
             Value::tensor(vec![2, 3], vec![1.0, 2.0, 1.0, 3.0, 4.0, 2.0])
+                .expect("tensor should be valid")
+        );
+
+        let appended =
+            Value::tensor(vec![2, 2], vec![5.0, 6.0, 7.0, 8.0]).expect("matrix should be valid");
+        let matrix =
+            Value::tensor(vec![2, 2], vec![1.0, 2.0, 3.0, 4.0]).expect("matrix should be valid");
+        assert_eq!(
+            evaluate("append", &[matrix.clone(), appended.clone()], None)
+                .expect("matrices should append by rows"),
+            Value::tensor(vec![4, 2], vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+                .expect("tensor should be valid")
+        );
+        assert_eq!(
+            evaluate("append", &[matrix, appended, Value::scalar(1.0)], None)
+                .expect("matrices should append by columns"),
+            Value::tensor(vec![2, 4], vec![1.0, 2.0, 5.0, 6.0, 3.0, 4.0, 7.0, 8.0])
                 .expect("tensor should be valid")
         );
     }

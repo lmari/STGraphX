@@ -93,7 +93,22 @@
       });
     }
 
+    function isEstimatorValue(value) {
+      // Formatting also accepts serialized output snapshots, which do not carry
+      // the runtime identity required by predict().
+      return value?.type === "estimator" && value?.version === 1
+        && value?.method === "kmeans" && Number.isInteger(value?.input?.features)
+        && Array.isArray(value?.learned?.centers);
+    }
+
+    function formatEstimatorSummary(value) {
+      return translate("text.estimatorSummary", {
+        method: value.method, groups: value.learned.centers.length, features: value.input.features,
+      });
+    }
+
     function formatComputedValue(value) {
+      if (isEstimatorValue(value)) return formatEstimatorSummary(value);
       if (value === null || value === undefined) {
         return "-";
       }
@@ -146,6 +161,7 @@
         return { text: translate("text.nodeValueError"), error: true };
       }
       const value = node?.computedValue;
+      if (isEstimatorValue(value)) return { text: formatEstimatorSummary(value), error: false };
       if (isAgentSpaceValue(value)) {
         return { text: formatAgentSpaceSummary(value), error: false };
       }
@@ -180,6 +196,7 @@
     }
 
     function describeExpressionPreviewShape(value) {
+      if (isEstimatorValue(value)) return translate("expr.preview.shape.estimator");
       if (value === null || value === undefined) {
         return translate("expr.preview.shape.empty");
       }

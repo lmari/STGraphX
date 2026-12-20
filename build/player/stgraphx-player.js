@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-12-11T18:22:56.618Z
+ * Generated: 2026-12-20T14:02:46.757Z
  */
 
 /* --- i18n-inline.js --- */
@@ -13,7 +13,7 @@
 
 window.STGraphXAppMeta = {
   author: "Luca Mari",
-  releaseDate: "2026.12.11",
+  releaseDate: "2026.12.20",
   license: "MPL-2.0",
   copyright: "Copyright (c) 2026 Luca Mari",
 };
@@ -266,7 +266,7 @@ window.STGraphXI18nBundles = {
     "menu.view.options": "Opzioni visualizzazione...",
     "menu.view.presentationGroups": "Gruppi di presentazione...",
     "menu.view.showGrid": "Mostra griglia",
-    "menu.view.showNodeValues": "Mostra valori correnti nelle variabili",
+    "menu.view.showNodeValues": "Mostra valori correnti nei nodi",
     "menu.view.snap": "Snap griglia",
     "menu.view.toggleGraph": "Mostra grafo",
     "menu.view.toggleWidgets": "Mostra widget",
@@ -433,7 +433,7 @@ window.STGraphXI18nBundles = {
     "expr.help.agentSpace": "Un indice spaziale per una popolazione di agenti con coordinate intere non negative nelle colonne xCol e yCol. Se specifichi idCol, nelle celle dello spazio vengono memorizzati i valori di quella proprietà invece degli indici di riga. neighborhood puo valere 'moore' o 'vonNeumann'. Esempio: `agentSpace(agents, X, Y)`.",
     "expr.help.allNeighborCounts": "Un vettore con il numero di vicini di ogni agente. Esempio: `allNeighborCounts(agents, space)`.",
     "expr.help.and": "Congiunzione logica (equivalente a `&&`). Esempio: `a and b`.",
-    "expr.help.append": "Concatena in sequenza due o piu valori. Su vettori aggiunge elementi o concatena vettori. Se è presente una matrice, axis=0 (default) concatena righe e axis=1 colonne: l'ordine degli argomenti stabilisce se sono inserite prima o dopo la matrice. Le matrici agents supportano solo axis=0. Esempi: append([1,2], 3, [4,5]) ; append([[1,2]], [3,4], [5,6]) ; append([[1,2],[3,4]], [5,6], 1) ; append([5,6], [[1,2],[3,4]], 1).",
+    "expr.help.append": "Concatena in sequenza due o piu valori. Su vettori aggiunge elementi o concatena vettori. Se è presente una matrice, axis=0 (default) concatena righe e axis=1 colonne; le matrici devono avere uguale dimensione sull'altro asse. L'ordine degli argomenti stabilisce se sono inserite prima o dopo la matrice. Le matrici agents supportano solo axis=0. Esempi: append([1,2], 3, [4,5]) ; append([[1,2]], [3,4], [5,6]) ; append([[1,2],[3,4]], [[5,6],[7,8]]) ; append([[1,2],[3,4]], [[5,6],[7,8]], 1).",
     "expr.help.appendRow": "Una copia della matrice con una nuova riga aggiunta in fondo. Il secondo argomento puo essere un vettore riga o uno scalare, ripetuto in ogni colonna. Per matrici agents aggiunge un nuovo agente. Esempi: `appendRow([[1,2]], [3,4])` ; `appendRow([[1,2]], 0)` ; `appendRow(agents, [3,1])`.",
     "expr.help.argmax": "L'indice del primo valore massimo. Per un vettore restituisce un indice; per una matrice restituisce [riga, colonna]. In caso di parita sceglie il primo elemento in ordine di righe e colonne. Esempi: argmax([2,7,4]) -> 1 ; argmax([[1,5],[5,2]]) -> [0,1].",
     "expr.help.argmin": "L'indice del primo valore minimo. Per un vettore restituisce un indice; per una matrice restituisce [riga, colonna]. In caso di parita sceglie il primo elemento in ordine di righe e colonne. Esempi: argmin([2,-1,4]) -> 1 ; argmin([[3,2],[1,1]]) -> [1,0].",
@@ -447,6 +447,30 @@ window.STGraphXI18nBundles = {
     "expr.help.polynomialRegression": "Regressione polinomiale ai minimi quadrati, con intercetta. `degree` è un intero non negativo, predefinito 1; occorrono almeno degree+1 osservazioni e valori x distinti sufficienti. Restituisce il vettore [a0,a1,...,R²,RMSE]: coefficienti in ordine crescente di potenza (a0+a1*x+...) seguiti da R² e RMSE. RMSE è sqrt(sum((y-yStimata)^2)/n), nelle unità di y, senza correzione per i gradi di libertà. Il grado 0 stima la media. Con y costante R² vale 1. Usa QR con dati riscalati; segnala basi numericamente dipendenti o risultati non rappresentabili. Con gradi elevati o x molto traslati, i coefficienti nelle coordinate originali possono perdere precisione. Esempi: polynomialRegression([0,1,2],[1,4,9],2) -> circa [1,2,1,1,0].",
     "expr.help.pipelinePlaceholder": "Segnaposto della pipeline `|>`. Nella parte destra rappresenta il valore, calcolato una sola volta, della parte sinistra. `|>` ha la precedenza più bassa ed è associativo a sinistra. Esempi: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
     "expr.help.pipeline": "Applica l'espressione a destra al valore prodotto a sinistra. Nella parte destra `_` indica quel valore, calcolato una sola volta. `|>` ha la precedenza più bassa ed è associativo a sinistra; `_` è valido solo a destra di una pipeline. Esempi: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
+    "expr.help.fit": "Apprende uno stimatore immutabile: fit(\"kmeans\", X, {k: 3, seed: 42}). X è una matrice numerica non vuota con osservazioni sulle righe e variabili sulle colonne. Opzioni: k obbligatorio (1..numero righe), init=\"kmeans++\" oppure \"random\", maxIterations=100, tolerance=0.0001 (spostamento massimo dei centroidi), standardize=false, seed intero 0..4294967295. Se manca seed, viene estratto dal generatore del modello e conservato in modelInfo. Una sola inizializzazione, distanza euclidea al quadrato; i gruppi vuoti conservano il centroide precedente. Usare un parametro o uno stato con transizione this per conservare lo stimatore durante la simulazione. Solo motore JavaScript.",
+    "expr.help.predict": "Assegna ogni riga di X al centroide più vicino dello stimatore k-means; restituisce un vettore di indici da 0 a k-1. Richiede lo stesso numero e ordine di variabili dell’addestramento e applica la trasformazione appresa, se presente. A parità sceglie l’indice minore; [] produce []. Non modifica lo stimatore. Esempio: predict(stimatore, [[1,2],[3,4]]).",
+    "expr.help.modelParameters": "Restituisce una copia dei parametri appresi. Per k-means è il record {centers: matrice}, con un centroide per riga nello spazio usato per l’addestramento (standardizzato se richiesto). Esempio: modelParameters(stimatore).centers.",
+    "expr.help.modelInfo": "Restituisce un record con type, method, version, input, options e diagnostics. input contiene features e preprocessing; con standardizzazione anche mean e scale. diagnostics contiene iterations, converged e inertia (somma delle distanze al quadrato nello spazio di addestramento). Esempio: modelInfo(stimatore).diagnostics.inertia.",
+    "expr.error.estimatorExpected": "È richiesto uno stimatore prodotto da fit",
+    "expr.error.learningMatrix": "I dati di apprendimento devono essere una matrice rettangolare non vuota di numeri finiti",
+    "expr.error.learningFeatures": "I dati devono essere una matrice numerica rettangolare con il numero di variabili atteso",
+    "expr.error.learningRange": "Il calcolo di apprendimento supera la precisione o l’intervallo numerico disponibile",
+    "expr.error.fitArguments": "fit richiede metodo, dati e un record di opzioni",
+    "expr.error.fitMethod": "fit supporta attualmente soltanto kmeans",
+    "expr.error.fitOptions": "Le opzioni di fit devono essere un record",
+    "expr.error.kmeansK": "k di kmeans deve essere un intero tra 1 e il numero di osservazioni",
+    "expr.error.kmeansInit": "init di kmeans deve essere kmeans++ oppure random",
+    "expr.error.kmeansIterations": "maxIterations di kmeans deve essere un intero positivo",
+    "expr.error.kmeansTolerance": "tolerance di kmeans deve essere un numero finito non negativo",
+    "expr.error.kmeansStandardize": "standardize di kmeans deve essere true oppure false",
+    "expr.error.kmeansSeed": "seed di kmeans deve essere un intero tra 0 e 4294967295",
+    "expr.error.predictArguments": "predict richiede uno stimatore e una matrice",
+    "expr.error.modelParametersArguments": "modelParameters richiede uno stimatore",
+    "expr.error.modelInfoArguments": "modelInfo richiede uno stimatore",
+    "expr.error.estimatorAccess": "Usare modelParameters o modelInfo per ispezionare uno stimatore",
+    "expr.error.recordField": "È richiesto il nome di un campo del record",
+    "expr.error.kmeansUnknownOption": "Opzione kmeans sconosciuta: {name}",
+    "expr.error.recordInvalidField": "Campo del record non valido o duplicato: {name}",
     "expr.help.linearRegression": "Regressione lineare ai minimi quadrati con intercetta, equivalente a polynomialRegression(x,y,1). Restituisce il vettore [a0,a1,...,R²,RMSE]: coefficienti in ordine crescente di potenza (a0+a1*x+...) seguiti da R² e RMSE. RMSE è sqrt(sum((y-yStimata)^2)/n), nelle unità di y, senza correzione per i gradi di libertà. Richiede almeno due coppie numeriche e valori x non tutti uguali. Esempi: linearRegression([0,1,2],[1,3,5]) -> circa [1,2,1,0].",
     "expr.error.regressionVectors": "La regressione richiede due vettori numerici non vuoti della stessa lunghezza",
     "expr.error.regressionDegree": "Il grado della regressione deve essere un intero non negativo minore del numero di osservazioni",
@@ -467,6 +491,7 @@ window.STGraphXI18nBundles = {
     "expr.help.cosh": "Coseno iperbolico di `x`. Esempio: `cosh(0) -> 1`.",
     "expr.help.count": "Numero degli elementi truthy oppure di quelli che soddisfano la condizione `cond`, usando `$value` e gli indici locali `$0`, `$1`, ... (vedi per analogia `filter()`). Esempi: count([1,0,1]) -> 2 ; count($value>0, [-2,0,3]) -> 1 ; count($value==1, [[1,0],[1,1]], 1) -> [1,2].",
     "expr.help.dt": "Passo temporale dell'esecuzione.",
+    "expr.help.e": "Costante di Eulero, base dei logaritmi naturali. Vale circa `2.718281828`. Esempio: `log(e) -> 1`.",
     "expr.help.empty": "Seleziona o scrivi un simbolo per vedere l'help contestuale.",
     "expr.help.examples": "Esempi",
     "expr.help.exp": "Esponenziale naturale `e^x`. Esempio: `exp(0) -> 1`.",
@@ -509,6 +534,7 @@ window.STGraphXI18nBundles = {
     "expr.help.nrows": "Il numero di righe della matrice. Per una popolazione di agenti coincide con il numero di agenti. Esempi: `nrows([[1,2],[3,4]]) -> 2` ; `nrows(agents)`.",
     "expr.help.or": "Disgiunzione logica (equivalente a `||`). Esempio: `a or b`.",
     "expr.help.piecewise": "Segnale definito dai punti di controllo `cx` e `cy` con interpolazione lineare: `cx` e `cy` sono vettori numerici della stessa lunghezza, con almeno due elementi; `cx` deve essere strettamente crescente. `x` puo essere scalare, vettore o matrice. Fuori dall'intervallo di `cx` restituisce il valore dell'estremo piu vicino. Esempio: piecewise([0,2,5], [0,10,4], time).",
+    "expr.help.pi": "Costante pi greco, rapporto tra circonferenza e diametro. Vale circa `3.141592654`. Esempio: `sin(pi/2) -> 1`.",
     "expr.help.poisson": "Distribuzione di Poisson (parametro predefinito: `rate=1`). Se `x` manca, estrae un campione. Con `mode=0` calcola la pmf, con `mode=1` la cdf, con `mode=2` il quantile discreto. Esempi: `poisson()`; `poisson([4], 2, 0)`.",
     "expr.help.pos": "Parte positiva di `x`: `x` se positivo, altrimenti `0`. Esempio: `pos(-2) -> 0`.",
     "expr.help.pow": "Potenza: `base` elevata a `exp`. Esempio: `pow(2, 3) -> 8`.",
@@ -564,6 +590,8 @@ window.STGraphXI18nBundles = {
     "expr.preview.shape.array": "array",
     "expr.preview.shape.empty": "vuoto",
     "expr.preview.shape.matrix": "matrice ({rows} x {cols})",
+    "expr.preview.shape.estimator": "stimatore appreso",
+    "text.estimatorSummary": "Stimatore {method} ({groups} gruppi, {features} variabili)",
     "expr.preview.shape.object": "oggetto",
     "expr.preview.shape.scalar": "scalare",
     "expr.preview.shape.text": "testo",
@@ -605,6 +633,8 @@ window.STGraphXI18nBundles = {
     "expr.error.appendAxis": "L'axis di append su matrici deve essere 0 o 1",
     "expr.error.appendColumnVector": "Con axis=1, append richiede una colonna vettore",
     "expr.error.appendColumnLength": "La lunghezza della colonna aggiunta non coincide con il numero di righe della matrice",
+    "expr.error.appendMatrixColumns": "Le matrici aggiunte devono avere lo stesso numero di colonne",
+    "expr.error.appendMatrixRows": "Le matrici aggiunte con axis=1 devono avere lo stesso numero di righe",
     "expr.error.appendAgentColumn": "append con axis=1 non è supportato per matrici agents",
     "expr.error.arrayDimensionNonNegative": "La dimensione {index} di array deve essere un intero non negativo",
     "expr.error.arrayIndexInteger": "L'indice dell'array deve essere un intero",
@@ -778,9 +808,9 @@ window.STGraphXI18nBundles = {
     "localFunctions.updated": "Funzioni locali aggiornate.",
 
     // Widgets
-    "widget.activePairLabel": "Coppia attiva",
+    "widget.activePairLabel": "Serie attiva",
     "widget.addColumn": "Aggiungi colonna",
-    "widget.addPair": "Aggiungi coppia",
+    "widget.addPair": "Aggiungi serie",
     "widget.addSeries": "Aggiungi serie Y",
     "widget.autoOption": "auto",
     "widget.axisLimitsLabel": "Assi e griglia",
@@ -811,6 +841,7 @@ window.STGraphXI18nBundles = {
     "widget.chartTitle": "Grafico x-y {id}",
     "widget.clear": "Svuota",
     "widget.columnEmpty": "(nessuna variabile)",
+    "widget.value": "Valore",
     "widget.color": "Colore",
     "widget.customTitleLabel": "Titolo",
     "widget.customTitlePlaceholder": "Lascia vuoto per titolo automatico",
@@ -891,6 +922,8 @@ window.STGraphXI18nBundles = {
     "widget.seriesColor": "Colore curva",
     "widget.seriesLine": "Linea",
     "widget.seriesPoints": "Punti",
+    "widget.seriesSourceMode.xy": "Coppia X-Y",
+    "widget.seriesSourceMode.matrix": "Matrice X-Y",
     "widget.seriesPointsMode.all": "Punti",
     "widget.seriesPointsMode.last": "Ultimo punto",
     "widget.seriesPointsMode.none": "No punti",
@@ -1077,7 +1110,7 @@ window.STGraphXI18nBundles = {
     "text.noneProps": "Nessuna proprietà",
     "text.submodelBindingDefault": "Seleziona una variabile connessa oppure lascia vuoto per usare il valore definito nel sottomodello.",
     "text.submodelError": "Errore sottomodello: {reason}",
-    "text.submodelInterfaceSummary": "Ingressi: {inputs} | Uscite: {outputs}",
+    "text.submodelInterfaceSummary": "Uscite: {outputs}",
     "text.submodelTooltipTitle": "Sottomodello: {title}",
     "text.dropModelFile": "Rilascia il file JSON del modello per aprirlo in una nuova scheda",
     "text.submodelNoInputs": "Nessun input esposto dal sottomodello.",
@@ -1191,13 +1224,13 @@ window.STGraphXI18nBundles = {
     "modelNotes.questions": "Domande aperte",
     "modelNotes.empty": "Non ci sono ancora appunti per questo modello.",
     "modelNotes.canvasButton": "Apri gli appunti del modello",
-    "modelNotes.nodeReferenceHelp": "Scrivi [[nomeNodo|testo]] per creare un collegamento alla variabile; il testo dopo | è facoltativo.",
-    "modelNotes.insertNodeLink": "Inserisci un collegamento a una variabile",
+    "modelNotes.nodeReferenceHelp": "Scrivi [[nomeNodo|testo]] per creare un collegamento al nodo; il testo dopo | è facoltativo.",
+    "modelNotes.insertNodeLink": "Inserisci un collegamento a un nodo",
     "modelNotes.insertFormula": "Inserisci una formula LaTeX",
     "tooltip.text.insertFormula": "Inserisce una formula LaTeX in linea, delimitata da $...$.",
     "tooltip.text.insertVariable": "Inserisce un riferimento al valore corrente di una variabile: {{nomeVariabile}}.",
     "tooltip.menu.view.showGrid": "Mostra o nasconde la griglia sul canvas.",
-    "tooltip.menu.view.showNodeValues": "Durante l'esecuzione mostra il valore corrente sotto il nome di ciascuna variabile.",
+    "tooltip.menu.view.showNodeValues": "Durante l'esecuzione mostra il valore corrente sotto il nome di ciascun nodo.",
     "tooltip.menu.view.snap": "Aggancia movimenti e ridimensionamenti alla griglia.",
     "tooltip.menu.view.toggleGraph": "Mostra o nasconde il grafo nella finestra principale.",
     "tooltip.menu.view.toggleWidgets": "Mostra o nasconde widget e testi nella finestra principale.",
@@ -1422,6 +1455,8 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.tableDecimals": "Numero di cifre decimali da mostrare; 'Modello' usa la precisione generale del modello.",
     "tooltip.widget.xSource": "Variabile o tempo da usare come coordinata orizzontale della coppia selezionata.",
     "tooltip.widget.ySource": "Variabile o tempo da usare come coordinata verticale della coppia selezionata.",
+    "tooltip.widget.seriesSourceMode": "Sceglie se la serie usa due variabili distinte oppure una matrice con colonne X, Y e, opzionalmente, codice colore.",
+    "tooltip.widget.matrixSeriesSource": "Matrice con due colonne per X e Y, oppure tre colonne se la terza contiene un codice numerico di colore per punto.",
 
     // Help, examples, and analysis
     "analysis.badge.error": "Errore",
@@ -1613,9 +1648,30 @@ window.STGraphXI18nBundles = {
     "error.evalStepFailed": "Errore nel passo temporale (variabile: {node}, motivo: {reason}, tempo: {time}).",
     "error.evalPlayFailed": "Errore in playmode (variabile: {node}, motivo: {reason}).",
     "error.rustEngineBreakpoint": "Il comando Rust sperimentale non gestisce ancora i breakpoint.",
+    "error.rustEngineDependencyCycle": "Ciclo di dipendenze tra le variabili: {nodes}.",
+    "error.rustEngineEmptyExpression": "La variabile '{node}' non ha un'espressione.",
+    "error.rustEngineEmptyInitialState": "La variabile di stato '{node}' non ha uno stato iniziale.",
+    "error.rustEngineEmptyTransition": "La variabile di stato '{node}' non ha una transizione.",
+    "error.rustEngineEvaluation": "Impossibile valutare la variabile '{node}': {reason}",
+    "error.rustEngineExpressionSyntax": "Espressione non valida per la variabile '{node}': {reason}",
     "error.rustEngineFailed": "Esecuzione con il motore Rust non riuscita: {message}",
+    "error.rustEngineInitializationCycle": "Ciclo nelle dipendenze degli stati iniziali: {nodes}.",
+    "error.rustEngineInvalidSubmodelInput": "Il sottomodello '{node}' associa un input inesistente: '{input}'.",
+    "error.rustEngineInvalidTimeDirection": "Il passo temporale punta in direzione opposta al tempo finale.",
+    "error.rustEngineInvalidTimeStep": "Il passo temporale non può essere zero.",
+    "error.rustEngineMissingDependency": "La variabile '{node}' fa riferimento a '{reference}' senza una freccia entrante.",
+    "error.rustEngineMissingSubmodel": "Il sottomodello '{node}' non riesce a caricare '{path}'.",
+    "error.rustEngineNonFinite": "La variabile '{node}' ha prodotto un valore non finito.",
+    "error.rustEngineNullCondition": "null non può essere usato come condizione.",
+    "error.rustEngineNullNumeric": "null non può essere usato in un'operazione numerica.",
     "error.rustEngineUnsupportedNode": "Il motore Rust non supporta ancora la variabile {name} di tipo {type}.",
+    "error.rustEngineUnsupportedFunction": "La funzione '{name}' non è supportata dal motore Rust.",
+    "error.rustEngineUnsupportedRk4Transition": "RK4 richiede che la variabile di stato '{node}' usi integral(derivata) come intera transizione.",
     "error.rustEngineSubmodelUnavailable": "Il sottomodello Rust {path} non è disponibile.",
+    "error.rustEngineTechnicalDetail": "Errore tecnico del motore Rust.",
+    "error.rustEngineTensorCondition": "Un array non può essere usato come singola condizione.",
+    "error.rustEngineUnitMismatch": "Unità di misura incompatibili nella variabile '{node}': {reason}",
+    "error.rustEngineUnknownReference": "La variabile '{node}' fa riferimento a una variabile inesistente: '{reference}'.",
     "error.functionNodeName": "Nome variabile non valido: coincide con il nome di una funzione disponibile.",
     "error.invalidJson": "Formato JSON non valido.",
     "error.invalidNodeName": "Nome variabile non valido: usa solo lettere, numeri e underscore, senza iniziare con un numero.",
@@ -1903,7 +1959,7 @@ window.STGraphXI18nBundles = {
     "menu.view.options": "View options...",
     "menu.view.presentationGroups": "Presentation groups...",
     "menu.view.showGrid": "Show grid",
-    "menu.view.showNodeValues": "Show current variable values",
+    "menu.view.showNodeValues": "Show current node values",
     "menu.view.snap": "Snap to grid",
     "menu.view.toggleGraph": "Show graph",
     "menu.view.toggleWidgets": "Show widgets",
@@ -2070,7 +2126,7 @@ window.STGraphXI18nBundles = {
     "expr.help.agentSpace": "A spatial index for an agent population with non-negative integer coordinates in columns xCol and yCol. If you provide idCol, space cells store that property values instead of row indices. neighborhood can be 'moore' or 'vonNeumann'. Example: `agentSpace(agents, X, Y)`.",
     "expr.help.allNeighborCounts": "A vector with the neighbor count of every agent. Example: `allNeighborCounts(agents, space)`.",
     "expr.help.and": "Boolean operator equivalent to &&. Example: a and b.",
-    "expr.help.append": "Concatenates two or more values in sequence. On vectors it appends elements or vectors. If a matrix is present, axis=0 (default) concatenates rows and axis=1 columns: argument order determines whether they are placed before or after the matrix. Agent matrices support axis=0 only. Examples: append([1,2], 3, [4,5]) ; append([[1,2]], [3,4], [5,6]) ; append([[1,2],[3,4]], [5,6], 1) ; append([5,6], [[1,2],[3,4]], 1).",
+    "expr.help.append": "Concatenates two or more values in sequence. On vectors it appends elements or vectors. If a matrix is present, axis=0 (default) concatenates rows and axis=1 columns; matrices must have equal size on the other axis. Argument order determines whether they are placed before or after the matrix. Agent matrices support axis=0 only. Examples: append([1,2], 3, [4,5]) ; append([[1,2]], [3,4], [5,6]) ; append([[1,2],[3,4]], [[5,6],[7,8]]) ; append([[1,2],[3,4]], [[5,6],[7,8]], 1).",
     "expr.help.appendRow": "A copy of the matrix with a new row appended at the end. The second argument can be a row vector or a scalar repeated in every column. For agent matrices it adds a new agent. Examples: `appendRow([[1,2]], [3,4])` ; `appendRow([[1,2]], 0)` ; `appendRow(agents, [3,1])`.",
     "expr.help.argmax": "The index of the first maximum value. For a vector it returns an index; for a matrix it returns [row, column]. In a tie it selects the first element in row and column order. Example: `argmax([2,7,4]) -> 1`.",
     "expr.help.argmin": "The index of the first minimum value. For a vector it returns an index; for a matrix it returns [row, column]. In a tie it selects the first element in row and column order. Example: `argmin([2,-1,4]) -> 1`.",
@@ -2084,6 +2140,30 @@ window.STGraphXI18nBundles = {
     "expr.help.polynomialRegression": "Polynomial least-squares regression with an intercept. `degree` is a non-negative integer, default 1; requires at least degree+1 observations and enough distinct x values. Returns the vector [a0,a1,...,R²,RMSE]: coefficients in ascending power order (a0+a1*x+...), followed by R² and RMSE. RMSE is sqrt(sum((y-yPredicted)^2)/n), in y units, without a degrees-of-freedom correction. Degree 0 estimates the mean. For constant y, R² is 1. Uses QR with scaled data; reports numerically dependent bases or unrepresentable results. For high degrees or strongly shifted x, original-coordinate coefficients may lose precision. Examples: polynomialRegression([0,1,2],[1,4,9],2) -> approximately [1,2,1,1,0].",
     "expr.help.pipelinePlaceholder": "Pipeline placeholder for `|>`. In the right-hand expression it represents the value, evaluated once, from the left-hand expression. `|>` has the lowest precedence and is left-associative. Examples: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
     "expr.help.pipeline": "Applies the expression on the right to the value produced on the left. In the right-hand expression, `_` denotes that value, evaluated once. `|>` has the lowest precedence and is left-associative; `_` is valid only on the right side of a pipeline. Examples: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
+    "expr.help.fit": "Learns an immutable estimator: fit(\"kmeans\", X, {k: 3, seed: 42}). X is a non-empty numeric matrix with observations in rows and features in columns. Options: required k (1..row count), init=\"kmeans++\" or \"random\", maxIterations=100, tolerance=0.0001 (maximum centroid displacement), standardize=false, integer seed 0..4294967295. If omitted, seed is drawn from the model generator and recorded in modelInfo. One initialization, squared Euclidean distance; empty groups retain their previous centroid. Use a parameter or a state with transition this to retain the estimator during simulation. JavaScript engine only.",
+    "expr.help.predict": "Assigns each row of X to the nearest centroid of a k-means estimator; returns a vector of indices from 0 to k-1. Requires the same feature count and order as training and applies the learned preprocessing, if any. Ties choose the lowest index; [] returns []. Does not modify the estimator. Example: predict(estimator, [[1,2],[3,4]]).",
+    "expr.help.modelParameters": "Returns a copy of the learned parameters. For k-means this is the record {centers: matrix}, with one centroid per row in the training coordinate space (standardized when requested). Example: modelParameters(estimator).centers.",
+    "expr.help.modelInfo": "Returns a record with type, method, version, input, options and diagnostics. input contains features and preprocessing; with standardization it also includes mean and scale. diagnostics contains iterations, converged and inertia (sum of squared distances in training space). Example: modelInfo(estimator).diagnostics.inertia.",
+    "expr.error.estimatorExpected": "Expected an estimator produced by fit",
+    "expr.error.learningMatrix": "Learning data must be a non-empty rectangular matrix of finite numbers",
+    "expr.error.learningFeatures": "Learning data must be a rectangular numeric matrix with the expected number of features",
+    "expr.error.learningRange": "Learning calculation exceeds numeric precision or range",
+    "expr.error.fitArguments": "fit expects method, data and an options record",
+    "expr.error.fitMethod": "fit currently supports only kmeans",
+    "expr.error.fitOptions": "fit options must be a record",
+    "expr.error.kmeansK": "kmeans k must be an integer between 1 and the number of observations",
+    "expr.error.kmeansInit": "kmeans init must be kmeans++ or random",
+    "expr.error.kmeansIterations": "kmeans maxIterations must be a positive integer",
+    "expr.error.kmeansTolerance": "kmeans tolerance must be a finite non-negative number",
+    "expr.error.kmeansStandardize": "kmeans standardize must be true or false",
+    "expr.error.kmeansSeed": "kmeans seed must be an integer between 0 and 4294967295",
+    "expr.error.predictArguments": "predict expects an estimator and a matrix",
+    "expr.error.modelParametersArguments": "modelParameters expects one estimator",
+    "expr.error.modelInfoArguments": "modelInfo expects one estimator",
+    "expr.error.estimatorAccess": "Use modelParameters or modelInfo to inspect an estimator",
+    "expr.error.recordField": "Expected a record field name",
+    "expr.error.kmeansUnknownOption": "Unknown kmeans option: {name}",
+    "expr.error.recordInvalidField": "Invalid or duplicate record field: {name}",
     "expr.help.linearRegression": "Linear least-squares regression with an intercept, equivalent to polynomialRegression(x,y,1). Returns the vector [a0,a1,...,R²,RMSE]: coefficients in ascending power order (a0+a1*x+...), followed by R² and RMSE. RMSE is sqrt(sum((y-yPredicted)^2)/n), in y units, without a degrees-of-freedom correction. Requires at least two numeric pairs and non-constant x values. Examples: linearRegression([0,1,2],[1,3,5]) -> approximately [1,2,1,0].",
     "expr.error.regressionVectors": "Regression expects two non-empty numeric vectors of equal length",
     "expr.error.regressionDegree": "Regression degree must be a non-negative integer smaller than the number of observations",
@@ -2104,6 +2184,7 @@ window.STGraphXI18nBundles = {
     "expr.help.cosh": "Hyperbolic cosine. Example: `cosh(0) -> 1`.",
     "expr.help.count": "Counts truthy elements or elements matching the condition, using $value and local indices $0, $1, ... as in filter(). Examples: count([1,0,1]) -> 2 ; count($value>0, [-2,0,3]) -> 1 ; count($value==1, [[1,0],[1,1]], 1) -> [1,2].",
     "expr.help.dt": "Execution time step.",
+    "expr.help.e": "Euler's constant, the base of natural logarithms. It is approximately `2.718281828`. Example: `log(e) -> 1`.",
     "expr.help.empty": "Select or type a symbol to see contextual help.",
     "expr.help.examples": "Examples",
     "expr.help.exp": "Natural exponential e^x. Example: `exp(0) -> 1`.",
@@ -2146,6 +2227,7 @@ window.STGraphXI18nBundles = {
     "expr.help.nrows": "The number of matrix rows. For an agent population it matches the number of agents. Examples: `nrows([[1,2],[3,4]]) -> 2` ; `nrows(agents)`.",
     "expr.help.or": "Boolean operator equivalent to ||. Example: a or b.",
     "expr.help.piecewise": "Signal defined by control points with linear interpolation. cx and cy are numeric vectors of the same length, with at least two items; cx must be strictly increasing. x can be a scalar, vector, or matrix. Outside the cx interval it returns the nearest endpoint value. Example: piecewise([0,2,5], [0,10,4], time).",
+    "expr.help.pi": "The constant pi, the ratio of a circle's circumference to its diameter. It is approximately `3.141592654`. Example: `sin(pi/2) -> 1`.",
     "expr.help.poisson": "Poisson distribution with rate; rate defaults to 1. If x is omitted it samples a value. With mode=0 it computes the probability mass, with mode=1 the cdf, with mode=2 the discrete quantile. Examples: poisson() ; poisson([4], 2, 0).",
     "expr.help.pos": "Positive part of x: x if positive, otherwise 0. It also operates element by element on vectors and matrices. Example: `pos(-2) -> 0`.",
     "expr.help.pow": "Power: base raised to exponent. Example: `pow(2, 3) -> 8`.",
@@ -2201,6 +2283,8 @@ window.STGraphXI18nBundles = {
     "expr.preview.shape.array": "array",
     "expr.preview.shape.empty": "empty",
     "expr.preview.shape.matrix": "matrix ({rows} x {cols})",
+    "expr.preview.shape.estimator": "learned estimator",
+    "text.estimatorSummary": "{method} estimator ({groups} groups, {features} features)",
     "expr.preview.shape.object": "object",
     "expr.preview.shape.scalar": "scalar",
     "expr.preview.shape.text": "text",
@@ -2242,6 +2326,8 @@ window.STGraphXI18nBundles = {
     "expr.error.appendAxis": "append matrix axis must be 0 or 1",
     "expr.error.appendColumnVector": "append with axis=1 expects a vector column",
     "expr.error.appendColumnLength": "Appended column length does not match matrix row count",
+    "expr.error.appendMatrixColumns": "Appended matrices must have the same number of columns",
+    "expr.error.appendMatrixRows": "Appended matrices with axis=1 must have the same number of rows",
     "expr.error.appendAgentColumn": "append with axis=1 is not supported for agent matrices",
     "expr.error.arrayDimensionNonNegative": "Array dimension {index} must be a non-negative integer",
     "expr.error.arrayIndexInteger": "Array index must be an integer",
@@ -2415,9 +2501,9 @@ window.STGraphXI18nBundles = {
     "localFunctions.updated": "Local functions updated.",
 
     // Widgets
-    "widget.activePairLabel": "Active pair",
+    "widget.activePairLabel": "Active series",
     "widget.addColumn": "Add column",
-    "widget.addPair": "Add pair",
+    "widget.addPair": "Add series",
     "widget.addSeries": "Add Y series",
     "widget.autoOption": "auto",
     "widget.axisLimitsLabel": "Axes and grid",
@@ -2448,6 +2534,7 @@ window.STGraphXI18nBundles = {
     "widget.chartTitle": "x-y Chart {id}",
     "widget.clear": "Clear",
     "widget.columnEmpty": "(no variable)",
+    "widget.value": "Value",
     "widget.color": "Color",
     "widget.customTitleLabel": "Title",
     "widget.customTitlePlaceholder": "Leave empty for automatic title",
@@ -2528,6 +2615,8 @@ window.STGraphXI18nBundles = {
     "widget.seriesColor": "Series color",
     "widget.seriesLine": "Line",
     "widget.seriesPoints": "Points",
+    "widget.seriesSourceMode.xy": "X-Y pair",
+    "widget.seriesSourceMode.matrix": "X-Y matrix",
     "widget.seriesPointsMode.all": "Points",
     "widget.seriesPointsMode.last": "Last point",
     "widget.seriesPointsMode.none": "No points",
@@ -2714,7 +2803,7 @@ window.STGraphXI18nBundles = {
     "text.noneProps": "No properties",
     "text.submodelBindingDefault": "Select a connected variable, or leave it blank to use the value defined inside the submodel.",
     "text.submodelError": "Submodel error: {reason}",
-    "text.submodelInterfaceSummary": "Inputs: {inputs} | Outputs: {outputs}",
+    "text.submodelInterfaceSummary": "Outputs: {outputs}",
     "text.submodelTooltipTitle": "Submodel: {title}",
     "text.dropModelFile": "Drop a model JSON file to open it in a new tab",
     "text.submodelNoInputs": "The submodel exposes no inputs.",
@@ -2828,13 +2917,13 @@ window.STGraphXI18nBundles = {
     "modelNotes.questions": "Open questions",
     "modelNotes.empty": "There are no notes for this model yet.",
     "modelNotes.canvasButton": "Open model notes",
-    "modelNotes.nodeReferenceHelp": "Write [[nodeName|text]] to create a variable link; text after | is optional.",
-    "modelNotes.insertNodeLink": "Insert a link to a variable",
+    "modelNotes.nodeReferenceHelp": "Write [[nodeName|text]] to create a node link; text after | is optional.",
+    "modelNotes.insertNodeLink": "Insert a link to a node",
     "modelNotes.insertFormula": "Insert a LaTeX formula",
     "tooltip.text.insertFormula": "Inserts an inline LaTeX formula delimited by $...$.",
     "tooltip.text.insertVariable": "Inserts a reference to a variable's current value: {{variableName}}.",
     "tooltip.menu.view.showGrid": "Shows or hides the grid on the canvas.",
-    "tooltip.menu.view.showNodeValues": "During execution, shows the current value below each variable name.",
+    "tooltip.menu.view.showNodeValues": "During execution, shows the current value below each node name.",
     "tooltip.menu.view.snap": "Snaps moves and resizes to the grid.",
     "tooltip.menu.view.toggleGraph": "Shows or hides the graph in the main viewport.",
     "tooltip.menu.view.toggleWidgets": "Shows or hides widgets and text in the main viewport.",
@@ -3059,6 +3148,8 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.tableDecimals": "Number of decimal digits to show; 'Model' uses the model-wide precision.",
     "tooltip.widget.xSource": "Variable or time to use as the horizontal coordinate of the selected pair.",
     "tooltip.widget.ySource": "Variable or time to use as the vertical coordinate of the selected pair.",
+    "tooltip.widget.seriesSourceMode": "Chooses whether the series uses two separate variables or a matrix with X, Y, and optional color-code columns.",
+    "tooltip.widget.matrixSeriesSource": "Matrix with two columns for X and Y, or three columns when the third is a numeric color code for each point.",
 
     // Help, examples, and analysis
     "analysis.badge.error": "Error",
@@ -3250,9 +3341,30 @@ window.STGraphXI18nBundles = {
     "error.evalStepFailed": "Step evaluation failed (variable: {node}, reason: {reason}, time: {time}).",
     "error.evalPlayFailed": "Playmode evaluation failed (variable: {node}, reason: {reason}).",
     "error.rustEngineBreakpoint": "The experimental Rust command does not support breakpoints yet.",
+    "error.rustEngineDependencyCycle": "Dependency cycle involving variables: {nodes}.",
+    "error.rustEngineEmptyExpression": "Variable '{node}' has no expression.",
+    "error.rustEngineEmptyInitialState": "State variable '{node}' has no initial state.",
+    "error.rustEngineEmptyTransition": "State variable '{node}' has no transition.",
+    "error.rustEngineEvaluation": "Cannot evaluate variable '{node}': {reason}",
+    "error.rustEngineExpressionSyntax": "Invalid expression for variable '{node}': {reason}",
     "error.rustEngineFailed": "Rust engine execution failed: {message}",
+    "error.rustEngineInitializationCycle": "Cycle in initial-state dependencies: {nodes}.",
+    "error.rustEngineInvalidSubmodelInput": "Submodel '{node}' binds an unknown input: '{input}'.",
+    "error.rustEngineInvalidTimeDirection": "The time step points away from the final time.",
+    "error.rustEngineInvalidTimeStep": "The time step cannot be zero.",
+    "error.rustEngineMissingDependency": "Variable '{node}' refers to '{reference}' without an incoming edge.",
+    "error.rustEngineMissingSubmodel": "Submodel '{node}' cannot load '{path}'.",
+    "error.rustEngineNonFinite": "Variable '{node}' produced a non-finite value.",
+    "error.rustEngineNullCondition": "null cannot be used as a condition.",
+    "error.rustEngineNullNumeric": "null cannot be used in a numeric operation.",
     "error.rustEngineUnsupportedNode": "The Rust engine does not support variable {name} of type {type} yet.",
+    "error.rustEngineUnsupportedFunction": "Function '{name}' is not supported by the Rust engine.",
+    "error.rustEngineUnsupportedRk4Transition": "RK4 requires state variable '{node}' to use integral(derivative) as its complete transition.",
     "error.rustEngineSubmodelUnavailable": "Rust submodel {path} is unavailable.",
+    "error.rustEngineTechnicalDetail": "Rust engine technical error.",
+    "error.rustEngineTensorCondition": "An array cannot be used as a single condition.",
+    "error.rustEngineUnitMismatch": "Incompatible units in variable '{node}': {reason}",
+    "error.rustEngineUnknownReference": "Variable '{node}' refers to an unknown variable: '{reference}'.",
     "error.functionNodeName": "Invalid variable name: it matches an available function name.",
     "error.invalidJson": "Invalid JSON format.",
     "error.invalidNodeName": "Invalid variable name: use letters, digits and underscore, and do not start with a digit.",
@@ -6035,6 +6147,195 @@ window.STGraphXI18nBundles = {
     return counts.map((count, index) => [(bins[index] + bins[index + 1]) / 2, count]);
   }
 
+  // Estimators are immutable runtime values. JSON is a portable description, not
+  // a constructor: only fit() can create a value accepted by predict().
+  const ESTIMATORS = new WeakSet();
+  const isEstimator = (value) => Boolean(value && typeof value === "object" && ESTIMATORS.has(value));
+
+  function freezeLearnedValue(value) {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      Object.values(value).forEach(freezeLearnedValue);
+      Object.freeze(value);
+    }
+    return value;
+  }
+
+  function cloneExpressionValue(value) {
+    if (!value || typeof value !== "object" || isEstimator(value)) return value;
+    if (Array.isArray(value)) return preserveMatrixColumnSchema(value, value.map(cloneExpressionValue));
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneExpressionValue(item)]));
+  }
+
+  function requireEstimator(value) {
+    if (!isEstimator(value)) throw new Error("Expected an estimator produced by fit");
+    return value;
+  }
+
+  function checkLearningMatrix(value, features = null, allowEmpty = false) {
+    if (!Array.isArray(value) || (!allowEmpty && !value.length)) {
+      throw new Error("Learning data must be a non-empty rectangular matrix of finite numbers");
+    }
+    const width = features ?? value[0]?.length;
+    if (!Number.isInteger(width) || width < 1 || value.some((row) => (
+      !Array.isArray(row) || row.length !== width || row.some((item) => typeof item !== "number" || !Number.isFinite(item))
+    ))) throw new Error("Learning data must be a rectangular numeric matrix with the expected number of features");
+    return width;
+  }
+
+  function learningDistanceSquared(left, right) {
+    let total = 0;
+    for (let j = 0; j < left.length; j += 1) {
+      const difference = left[j] - right[j];
+      const square = difference * difference;
+      if (!Number.isFinite(square) || (difference !== 0 && square === 0)) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      total += square;
+    }
+    if (!Number.isFinite(total)) throw new Error("Learning calculation exceeds numeric precision or range");
+    return total;
+  }
+
+  function nearestLearningCenter(point, centers) {
+    let label = 0;
+    let distance = learningDistanceSquared(point, centers[0]);
+    for (let c = 1; c < centers.length; c += 1) {
+      const candidate = learningDistanceSquared(point, centers[c]);
+      // Ties consistently select the lowest cluster index.
+      if (candidate < distance) { label = c; distance = candidate; }
+    }
+    return { label, distance };
+  }
+
+  function transformLearningData(data, input) {
+    if (input.preprocessing === "none") return data.map((row) => row.slice());
+    return data.map((row) => row.map((value, j) => {
+      const transformed = (value - input.mean[j]) / input.scale[j];
+      if (!Number.isFinite(transformed)) throw new Error("Learning calculation exceeds numeric precision or range");
+      return transformed;
+    }));
+  }
+
+  function fitKMeans(randomSource, ...args) {
+    if (args.length !== 3) throw new Error("fit expects method, data and an options record");
+    const [method, data, options] = args;
+    if (method !== "kmeans") throw new Error("fit currently supports only kmeans");
+    const features = checkLearningMatrix(data);
+    if (!options || typeof options !== "object" || Array.isArray(options) || isEstimator(options)) {
+      throw new Error("fit options must be a record");
+    }
+    const allowed = new Set(["k", "init", "maxIterations", "tolerance", "seed", "standardize"]);
+    for (const key of Object.keys(options)) {
+      if (!allowed.has(key)) throw new Error(`Unknown kmeans option: ${key}`);
+    }
+    const settings = { init: "kmeans++", maxIterations: 100, tolerance: 0.0001, standardize: false, ...options };
+    if (!Number.isInteger(settings.k) || settings.k < 1 || settings.k > data.length) {
+      throw new Error("kmeans k must be an integer between 1 and the number of observations");
+    }
+    if (!["kmeans++", "random"].includes(settings.init)) throw new Error("kmeans init must be kmeans++ or random");
+    if (!Number.isSafeInteger(settings.maxIterations) || settings.maxIterations < 1) throw new Error("kmeans maxIterations must be a positive integer");
+    if (typeof settings.tolerance !== "number" || !Number.isFinite(settings.tolerance) || settings.tolerance < 0) {
+      throw new Error("kmeans tolerance must be a finite non-negative number");
+    }
+    // Boolean node outputs are represented as 0/1 by the expression runtime.
+    if (![true, false, 0, 1].includes(settings.standardize)) throw new Error("kmeans standardize must be true or false");
+    settings.standardize = Boolean(settings.standardize);
+    if (Object.hasOwn(options, "seed") && (!Number.isInteger(settings.seed) || settings.seed < 0 || settings.seed > 4294967295)) {
+      throw new Error("kmeans seed must be an integer between 0 and 4294967295");
+    }
+    if (!Object.hasOwn(options, "seed")) settings.seed = Math.floor(randomSource() * 4294967296);
+    // A private stream makes a recorded fit seed sufficient for replay, without
+    // consuming the simulation random stream once per iteration or center.
+    let randomState = settings.seed;
+    const random = () => {
+      randomState = (randomState + 0x6d2b79f5) >>> 0;
+      let value = Math.imul(randomState ^ (randomState >>> 15), randomState | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+    const input = { features, preprocessing: settings.standardize ? "standardize" : "none" };
+    if (settings.standardize) {
+      input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
+      input.scale = input.mean.map((mean, j) => {
+        // Scale the variance calculation to avoid squaring large raw values.
+        const deviations = data.map((row) => row[j] - mean);
+        const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+        if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
+        if (magnitude === 0) return 1;
+        return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
+      });
+    }
+    const points = transformLearningData(data, input);
+    const selected = new Set();
+    let centers = [];
+    const distances = points.map(() => Infinity);
+    for (let c = 0; c < settings.k; c += 1) {
+      let index;
+      if (c === 0 || settings.init === "random") {
+        const candidates = points.map((_, i) => i).filter((i) => !selected.has(i));
+        index = candidates[Math.floor(random() * candidates.length)];
+      } else {
+        for (let i = 0; i < points.length; i += 1) {
+          distances[i] = Math.min(distances[i], learningDistanceSquared(points[i], centers[c - 1]));
+        }
+        const largest = distances.reduce((max, value) => Math.max(max, value), 0);
+        if (largest === 0) index = points.findIndex((_, i) => !selected.has(i));
+        else {
+          const weights = distances.map((value) => value / largest);
+          let remaining = random() * weights.reduce((sum, value) => sum + value, 0);
+          index = weights.findLastIndex((value) => value > 0);
+          for (let i = 0; i < weights.length; i += 1) {
+            remaining -= weights[i];
+            if (weights[i] > 0 && remaining < 0) { index = i; break; }
+          }
+        }
+      }
+      selected.add(index);
+      centers.push(points[index].slice());
+    }
+    let iterations = 0;
+    let converged = false;
+    while (iterations < settings.maxIterations) {
+      const assignments = points.map((point) => nearestLearningCenter(point, centers).label);
+      const counts = centers.map(() => 0);
+      assignments.forEach((label) => { counts[label] += 1; });
+      const next = centers.map((center, c) => counts[c] ? center.map(() => 0) : center.slice());
+      points.forEach((point, i) => point.forEach((value, j) => { next[assignments[i]][j] += value / counts[assignments[i]]; }));
+      const shift = Math.sqrt(next.reduce((max, center, c) => Math.max(max, learningDistanceSquared(center, centers[c])), 0));
+      centers = next;
+      iterations += 1;
+      if (shift <= settings.tolerance) { converged = true; break; }
+    }
+    const inertia = points.reduce((sum, point) => sum + nearestLearningCenter(point, centers).distance, 0);
+    if (!Number.isFinite(inertia)) throw new Error("Learning calculation exceeds numeric precision or range");
+    const estimator = freezeLearnedValue({
+      type: "estimator", method, version: 1, input,
+      learned: { centers },
+      training: { options: settings, diagnostics: { iterations, converged, inertia } },
+    });
+    ESTIMATORS.add(estimator);
+    return estimator;
+  }
+
+  function predictEstimator(...args) {
+    if (args.length !== 2) throw new Error("predict expects an estimator and a matrix");
+    const [estimator, data] = args;
+    const { input, learned } = requireEstimator(estimator);
+    checkLearningMatrix(data, input.features, true);
+    return transformLearningData(data, input).map((point) => nearestLearningCenter(point, learned.centers).label);
+  }
+
+  function estimatorParameters(...args) {
+    if (args.length !== 1) throw new Error("modelParameters expects one estimator");
+    return cloneExpressionValue(requireEstimator(args[0]).learned);
+  }
+
+  function estimatorInfo(...args) {
+    if (args.length !== 1) throw new Error("modelInfo expects one estimator");
+    const { type, method, version, input, training } = requireEstimator(args[0]);
+    return cloneExpressionValue({ type, method, version, input, ...training });
+  }
+
   function createMathScope(options = {}) {
     const randomSource = typeof options.random === "function" ? options.random : Math.random;
     const scope = {
@@ -6074,6 +6375,10 @@ window.STGraphXI18nBundles = {
       median: medianArrayValues,
       mode: modeArrayValues,
       correlation: correlationOfVectors,
+      fit: (...args) => fitKMeans(randomSource, ...args),
+      predict: predictEstimator,
+      modelParameters: estimatorParameters,
+      modelInfo: estimatorInfo,
       polynomialRegression,
       linearRegression: (x, y) => polynomialRegression(x, y, 1),
       bernoulli: (...args) => bernoulliWithRandom(randomSource, args),
@@ -6176,6 +6481,8 @@ window.STGraphXI18nBundles = {
 
       // Time and state
       dt: { kind: "variable", signature: "dt", descriptionKey: "expr.help.dt" },
+      e: { kind: "variable", signature: "e", descriptionKey: "expr.help.e" },
+      pi: { kind: "variable", signature: "pi", descriptionKey: "expr.help.pi" },
       t0: { kind: "variable", signature: "t0", descriptionKey: "expr.help.t0" },
       t1: { kind: "variable", signature: "t1", descriptionKey: "expr.help.t1" },
       this: { kind: "variable", signature: "this", descriptionKey: "expr.help.this" },
@@ -6244,6 +6551,10 @@ window.STGraphXI18nBundles = {
       union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6 },
 
       // Statistical and probabilistic functions
+      fit: { kind: "probability", signature: "fit(method, X, options)", descriptionKey: "expr.help.fit", insertText: "fit()", cursorOffset: 4 },
+      predict: { kind: "probability", signature: "predict(estimator, X)", descriptionKey: "expr.help.predict", insertText: "predict()", cursorOffset: 8 },
+      modelParameters: { kind: "probability", signature: "modelParameters(estimator)", descriptionKey: "expr.help.modelParameters", insertText: "modelParameters()", cursorOffset: 16 },
+      modelInfo: { kind: "probability", signature: "modelInfo(estimator)", descriptionKey: "expr.help.modelInfo", insertText: "modelInfo()", cursorOffset: 10 },
       polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21 },
       linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17 },
       median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7 },
@@ -6300,6 +6611,8 @@ window.STGraphXI18nBundles = {
   global.GraphFunctions = Object.freeze({
     probability,
     helpers: Object.freeze({
+      isEstimator,
+      cloneExpressionValue,
       attachAgentSchema,
       getAgentFieldNames,
       attachNamedColumns,
@@ -6452,6 +6765,10 @@ window.STGraphXI18nBundles = {
   const FUNCTION_NAMES = new Set(
     Object.keys(MATH_SCOPE).filter((name) => typeof MATH_SCOPE[name] === "function"),
   );
+  // These names were legal variables and local functions in saved documents.
+  // Keep the value namespace compatible while resolving new built-in calls
+  // independently of an identically named node.
+  const NON_RESERVED_FUNCTION_NAMES = new Set(["fit", "predict", "modelParameters", "modelInfo"]);
 
   function mathScopeForEvaluation(options = {}) {
     if (typeof options.random !== "function") {
@@ -6507,6 +6824,10 @@ window.STGraphXI18nBundles = {
     return FUNCTION_NAMES.has(normalizeName(name));
   }
 
+  function isReservedFunctionName(name) {
+    return isFunctionName(name) && !NON_RESERVED_FUNCTION_NAMES.has(normalizeName(name));
+  }
+
   function isUniqueNodeName(nodes, name, exceptId = null) {
     const target = normalizeName(name);
     return !nodes.some((node) => node.id !== exceptId && normalizeName(node.name) === target);
@@ -6517,7 +6838,7 @@ window.STGraphXI18nBundles = {
     if (!isValidVariableName(normalized)) {
       return { ok: false, reason: "invalid", name: normalized };
     }
-    if (isFunctionName(normalized)) {
+    if (isReservedFunctionName(normalized)) {
       return { ok: false, reason: "function", name: normalized };
     }
     if (isReservedWord(normalized)) {
@@ -6537,7 +6858,7 @@ window.STGraphXI18nBundles = {
     while (
       !isUniqueNodeName(nodes, candidate, exceptId) ||
       isReservedWord(candidate) ||
-      isFunctionName(candidate)
+      isReservedFunctionName(candidate)
     ) {
       index += 1;
       candidate = `${seed}_${index}`;
@@ -6644,6 +6965,9 @@ window.STGraphXI18nBundles = {
   }
 
   function validateComputedValue(value) {
+    if (graphFunctions.helpers.isEstimator(value)) {
+      return { ok: true, kind: "estimator", value };
+    }
     if (isFiniteNumber(value)) {
       return { ok: true, kind: "number", value };
     }
@@ -6700,7 +7024,7 @@ window.STGraphXI18nBundles = {
       return { ok: true, kind: "array", value: JSON.parse(JSON.stringify(value)) };
     }
     if (value && typeof value === "object") {
-      return { ok: true, kind: "object", value: JSON.parse(JSON.stringify(value)) };
+      return { ok: true, kind: "object", value: graphFunctions.helpers.cloneExpressionValue(value) };
     }
     return { ok: false, reason: "type" };
   }
@@ -6709,11 +7033,14 @@ window.STGraphXI18nBundles = {
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "_", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -6725,13 +7052,14 @@ window.STGraphXI18nBundles = {
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$(?:i)?[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$(?:i)?[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;
@@ -7058,6 +7386,9 @@ window.STGraphXI18nBundles = {
         return;
       case "array":
         node.elements.forEach((item) => validateAstReferences(item, knownNames, placeholderDepth));
+        return;
+      case "record":
+        node.entries.forEach((entry) => validateAstReferences(entry.value, knownNames, placeholderDepth));
         return;
       case "identifier":
         if (node.name === "_") {
@@ -7588,6 +7919,49 @@ window.STGraphXI18nBundles = {
     return preserveMatrixColumnSchema(matrix, out);
   }
 
+  function appendMatrices(matrix, appendedMatrix, axis = 0, prepend = false) {
+    if (!Number.isInteger(axis) || (axis !== 0 && axis !== 1)) {
+      throw new Error("append matrix axis must be 0 or 1");
+    }
+    if (axis === 1) {
+      if (getAgentFieldNames(matrix) || getAgentFieldNames(appendedMatrix)) {
+        throw new Error("append axis 1 is not supported for agent matrices");
+      }
+      if (getNamedColumnNames(matrix) || getNamedColumnNames(appendedMatrix)) {
+        throw new Error("append axis 1 is not supported for matrices with named columns");
+      }
+    }
+    const matrixColumns = matrix.length > 0 ? matrix[0].length : 0;
+    const appendedColumns = appendedMatrix.length > 0 ? appendedMatrix[0].length : 0;
+    if (!matrix.every((row) => Array.isArray(row) && row.length === matrixColumns)
+      || !appendedMatrix.every((row) => Array.isArray(row) && row.length === appendedColumns)) {
+      throw new Error("append requires a rectangular matrix");
+    }
+    if (axis === 0) {
+      if (matrixColumns !== appendedColumns) {
+        throw new Error("appended matrix column count does not match");
+      }
+      const first = prepend ? appendedMatrix : matrix;
+      const second = prepend ? matrix : appendedMatrix;
+      const out = [...first.map((row) => row.slice()), ...second.map((row) => row.slice())];
+      return preserveMatrixColumnSchema(matrix, out);
+    }
+    if (matrix.length !== appendedMatrix.length) {
+      throw new Error("appended matrix row count does not match");
+    }
+    return matrix.map((row, index) => (
+      prepend
+        ? [...appendedMatrix[index], ...row]
+        : [...row, ...appendedMatrix[index]]
+    ));
+  }
+
+  function appendMatrixValue(matrix, value, axis = 0, prepend = false) {
+    return isAppendMatrix(value)
+      ? appendMatrices(matrix, value, axis, prepend)
+      : appendMatrixVector(matrix, value, axis, prepend);
+  }
+
   function appendArrayValues(target, value, axis = 0) {
     if (!Array.isArray(target)) {
       if (Array.isArray(value) && !value.some((item) => Array.isArray(item))) {
@@ -7604,7 +7978,7 @@ window.STGraphXI18nBundles = {
       const out = [...target, value];
       return preserveMatrixColumnSchema(target, out);
     }
-    return appendMatrixVector(target, value, axis);
+    return appendMatrixValue(target, value, axis);
   }
 
   function removeArrayValues(target, count, fromStart = false) {
@@ -7642,7 +8016,7 @@ window.STGraphXI18nBundles = {
         i += 2;
         continue;
       }
-      if ("+-*/%^<>()[],!:. ".replace(/\s/g, "").includes(ch)) {
+      if ("+-*/%^<>()[]{},!:. ".replace(/\s/g, "").includes(ch)) {
         tokens.push({ type: "op", value: ch });
         i += 1;
         continue;
@@ -7861,6 +8235,26 @@ window.STGraphXI18nBundles = {
       const token = peek();
       if (!token) {
         throw new SyntaxError("Unexpected end of input");
+      }
+      if (match("{")) {
+        const entries = [];
+        const keys = new Set();
+        if (!match("}")) {
+          do {
+            const key = next();
+            if (!key || !["identifier", "string"].includes(key.type)) {
+              throw new SyntaxError("Expected a record field name");
+            }
+            if (["__proto__", "prototype", "constructor"].includes(key.value) || keys.has(key.value)) {
+              throw new SyntaxError(`Invalid or duplicate record field: ${key.value}`);
+            }
+            keys.add(key.value);
+            expect(":");
+            entries.push({ key: key.value, value: parsePipeline() });
+          } while (match(","));
+          expect("}");
+        }
+        return { type: "record", entries };
       }
       if (match("(")) {
         const expr = parsePipeline();
@@ -8194,6 +8588,8 @@ window.STGraphXI18nBundles = {
         return node.value;
       case "array":
         return node.elements.map((item) => evaluateAstNode(item, scope, hooks));
+      case "record":
+        return Object.freeze(Object.fromEntries(node.entries.map((entry) => [entry.key, evaluateAstNode(entry.value, scope, hooks)])));
       case "identifier":
         {
           if (node.name === "_" && scope?.[PIPELINE_PLACEHOLDER_SCOPE_KEY] !== true) {
@@ -8210,6 +8606,9 @@ window.STGraphXI18nBundles = {
         }
       case "member": {
         const target = evaluateAstNode(node.target, scope, hooks);
+        if (graphFunctions.helpers.isEstimator(target)) {
+          throw new Error("Use modelParameters or modelInfo to inspect an estimator");
+        }
         if (target == null || (typeof target !== "object" && !Array.isArray(target))) {
           throw new Error("member access requires an object or array");
         }
@@ -8423,10 +8822,10 @@ window.STGraphXI18nBundles = {
           if (hasMatrix && matrixIndex >= 0 && values.length >= 2) {
             let result = values[matrixIndex];
             for (let index = matrixIndex - 1; index >= 0; index -= 1) {
-              result = appendMatrixVector(result, values[index], axis, true);
+              result = appendMatrixValue(result, values[index], axis, true);
             }
             for (let index = matrixIndex + 1; index < values.length; index += 1) {
-              result = appendMatrixVector(result, values[index], axis);
+              result = appendMatrixValue(result, values[index], axis);
             }
             return result;
           }
@@ -8581,7 +8980,9 @@ window.STGraphXI18nBundles = {
             localFunctionStack: [...stack, node.name],
           });
         }
-        const functionResult = lookupEvaluationScopeValue(scope, node.name);
+        const functionResult = NON_RESERVED_FUNCTION_NAMES.has(node.name)
+          ? { found: true, value: scope[EVALUATION_MATH_SCOPE][node.name] }
+          : lookupEvaluationScopeValue(scope, node.name);
         if (!functionResult.found) {
           throw new ReferenceError(`${node.name} is not defined`);
         }
@@ -8964,6 +9365,7 @@ window.STGraphXI18nBundles = {
       return src;
     }
 
+    const brackets = [];
     let out = "";
     let i = 0;
     let mode = "code";
@@ -8971,6 +9373,8 @@ window.STGraphXI18nBundles = {
       const ch = src[i];
 
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === '"' || ch === "`") {
           mode = ch;
           out += ch;
@@ -8983,8 +9387,11 @@ window.STGraphXI18nBundles = {
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
-          out += token === from && prev !== "." ? to : token;
+          const prev = src.slice(0, i).trimEnd().slice(-1);
+          let k = j;
+          while (k < src.length && /\s/u.test(src[k])) k += 1;
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          out += token === from && prev !== "." && !isRecordKey && src[k] !== "(" ? to : token;
           i = j;
           continue;
         }
@@ -9527,6 +9934,7 @@ window.STGraphXI18nBundles = {
     isValidVariableName,
     isReservedWord,
     isFunctionName,
+    isReservedFunctionName,
     isUniqueNodeName,
     validateNodeName,
     makeUniqueName,
@@ -11175,7 +11583,13 @@ window.STGraphXI18nBundles = {
           node.computedValue = entry.result.value;
           node.computedError = "";
           node.computedErrorMessage = "";
-          successCount += 1;
+          // A submodel node is a container/interface, not an executable
+          // variable.  Its internal evaluation is represented by the
+          // referenced outputs, so do not include the container in the
+          // execution total shown to the user.
+          if (!isSubmodelNode(node)) {
+            successCount += 1;
+          }
         } else {
           node.computedValue = null;
           node.computedError = entry.result.reason || "runtime";
@@ -13078,11 +13492,14 @@ window.STGraphXI18nBundles = {
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -13094,13 +13511,14 @@ window.STGraphXI18nBundles = {
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;
@@ -14043,6 +14461,7 @@ window.STGraphXI18nBundles = {
   const scene2dCore = global.STGraphXScene2D || {};
   const readDataCore = global.STGraphXReadDataCore || {};
   const graphFunctionHelpers = global.GraphFunctions?.helpers || {};
+  const CHART_SERIES_PALETTE = ["#2d7ff9", "#e67e22", "#2ca25f", "#9b59b6", "#d9485f", "#00a6a6", "#8b6f47", "#4d77a8"];
   const SUBMODEL_LIBRARY_ICONS = Object.freeze({
     module: "◆",
     layers: "▤",
@@ -14083,6 +14502,11 @@ window.STGraphXI18nBundles = {
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
+  }
+
+  function automaticChartPointColor(value, fallback) {
+    if (!Number.isFinite(value)) return fallback;
+    return CHART_SERIES_PALETTE[Math.abs(Math.trunc(value)) % CHART_SERIES_PALETTE.length];
   }
 
   function normalizeLang(raw) {
@@ -14304,11 +14728,14 @@ window.STGraphXI18nBundles = {
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -14320,13 +14747,14 @@ window.STGraphXI18nBundles = {
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;
@@ -14699,6 +15127,8 @@ window.STGraphXI18nBundles = {
           label: String(pair?.label ?? ""),
           xSource: String(pair?.xSource ?? "time"),
           ySource: String(pair?.ySource ?? ""),
+          sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+          matrixSource: String(pair?.matrixSource ?? ""),
           showTimeSeries: pair?.showTimeSeries !== false,
           showInstantProfile: pair?.showInstantProfile === true || pair?.seriesMode === "instant",
           color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : "#2d7ff9",
@@ -14971,9 +15401,28 @@ window.STGraphXI18nBundles = {
     return [];
   }
 
+  function buildChartMatrixSeriesDefinitions(pair, matrix) {
+    if (!Array.isArray(matrix) || !matrix.every((row) => Array.isArray(row)
+      && (row.length === 2 || row.length === 3)
+      && Number.isFinite(row[0]) && Number.isFinite(row[1])
+      && (row.length < 3 || Number.isFinite(row[2])))) return [];
+    return matrix.map((row, index) => ({
+      label: `${pair.matrixSource}${matrix.length > 1 ? ` [${index}]` : ""}`,
+      point: { x: row[0], y: row[1], colorCode: row.length >= 3 ? row[2] : null },
+    }));
+  }
+
+  function buildChartMatrixInstantSeriesDefinitions(pair, matrix) {
+    const definitions = buildChartMatrixSeriesDefinitions(pair, matrix);
+    return definitions.length ? [{
+      label: String(pair.matrixSource ?? ""),
+      points: definitions.map((definition) => definition.point),
+    }] : [];
+  }
+
   function appendChartSeriesPoint(series, point) {
     const previous = series.points[series.points.length - 1];
-    if (previous && previous.x === point.x && previous.y === point.y) {
+    if (previous && previous.x === point.x && previous.y === point.y && previous.colorCode === point.colorCode) {
       return;
     }
     series.points.push(point);
@@ -14989,7 +15438,7 @@ window.STGraphXI18nBundles = {
           : [{ label: `${pair.xSource} -> ${pair.ySource}`, points: pair.points || [] }];
         result.push(...seriesData.map((series, index) => ({
           ...pair,
-          label: series.label || `${pair.xSource} -> ${pair.ySource}${seriesData.length > 1 ? ` [${index}]` : ""}`,
+          label: series.label || `${pair.sourceMode === "matrix" ? pair.matrixSource : `${pair.xSource} -> ${pair.ySource}`}${seriesData.length > 1 ? ` [${index}]` : ""}`,
           points: series.points || [],
         })));
       }
@@ -14997,7 +15446,7 @@ window.STGraphXI18nBundles = {
         const instantSeriesData = Array.isArray(pair.instantSeriesData) ? pair.instantSeriesData : [];
         result.push(...instantSeriesData.map((series) => ({
           ...pair,
-          label: series.label || `${pair.xSource} -> ${pair.ySource}`,
+          label: series.label || (pair.sourceMode === "matrix" ? pair.matrixSource : `${pair.xSource} -> ${pair.ySource}`),
           pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
           points: series.points || [],
         })));
@@ -15217,7 +15666,7 @@ window.STGraphXI18nBundles = {
         pointsToDraw.forEach((pt) => {
           const x = sx(pt.x);
           const y = sy(pt.y);
-          ctx.fillStyle = pair.pointColor || pair.color || "#2d7ff9";
+        ctx.fillStyle = automaticChartPointColor(pt.colorCode, pair.pointColor || pair.color || "#2d7ff9");
           ctx.beginPath();
           ctx.arc(x, y, pair.pointSize || 2, 0, Math.PI * 2);
           ctx.fill();
@@ -16850,6 +17299,29 @@ window.STGraphXI18nBundles = {
             })),
           };
           state.pairs.forEach((pair) => {
+            if (pair.sourceMode === "matrix") {
+              const matrix = nodeMap.get(pair.matrixSource)?.computedValue;
+              if (pair.showInstantProfile) {
+                pair.instantSeriesData = buildChartMatrixInstantSeriesDefinitions(pair, matrix);
+              } else {
+                pair.instantSeriesData = [];
+              }
+              if (pair.showTimeSeries) {
+                const seriesDefinitions = buildChartMatrixSeriesDefinitions(pair, matrix);
+                seriesDefinitions.forEach((definition, index) => {
+                  if (!pair.seriesData[index] || pair.seriesData[index].label !== definition.label) {
+                    pair.seriesData[index] = { label: definition.label, points: [] };
+                  }
+                  appendChartSeriesPoint(pair.seriesData[index], definition.point);
+                });
+                if (pair.seriesData.length > seriesDefinitions.length) {
+                  pair.seriesData = pair.seriesData.slice(0, seriesDefinitions.length);
+                }
+              } else {
+                pair.seriesData = [];
+              }
+              return;
+            }
             const xValue = pair.xSource === "time"
               ? Number(timeValue)
               : nodeMap.get(pair.xSource)?.computedValue;

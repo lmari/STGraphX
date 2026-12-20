@@ -1,0 +1,692 @@
+{
+  "version": 1,
+  "modelTitle": "K-means",
+  "localFunctions": [],
+  "view": {
+    "zoom": 0.8,
+    "showGrid": true,
+    "highlightNodeEdges": true,
+    "showNodeValues": true,
+    "checkUnits": true,
+    "gridSize": 20,
+    "tooltipDelayMs": 300,
+    "scrollLeft": 0,
+    "scrollTop": 74
+  },
+  "debug": {
+    "watches": [],
+    "breakpointEnabled": false,
+    "breakpointExpression": "",
+    "breakpointMessage": ""
+  },
+  "modelProperties": [],
+  "unitDefinitions": [],
+  "scenarios": [],
+  "nodeCounter": 17,
+  "edgeCounter": 20,
+  "widgetCounter": 7,
+  "textItemCounter": 4,
+  "presentationGroupCounter": 4,
+  "presentationGroups": [],
+  "dashboard": null,
+  "execution": {
+    "t0": 0,
+    "dt": 1,
+    "timeUnit": "s",
+    "t1": 0,
+    "delayMs": 100,
+    "renderEverySteps": 1,
+    "decimals": 3,
+    "integrator": "euler",
+    "strictDefinitions": false,
+    "stopOnRuntimeError": false,
+    "checkRanges": false,
+    "randomSeed": 42
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "X",
+      "output": false,
+      "global": false,
+      "type": "parameter",
+      "x": 100,
+      "y": 80,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": "[[0,0],[0,2],[2,0],[10,10],[10,12],[12,10],[20,0],[20,2],[22,0]]"
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "valueExpression": "append(\n\tappend(\n\t\tarray(20,2,rand()),\n\t\tarray(20,2,rand(4,5))\n\t),\n\tarray(20,2,rand(7,8))\n)"
+    },
+    {
+      "id": 2,
+      "name": "options",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 220,
+      "y": -20,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "{k: n, seed: 42}"
+    },
+    {
+      "id": 3,
+      "name": "estimator",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 340,
+      "y": 80,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "fit(\"kmeans\", X, options)"
+    },
+    {
+      "id": 4,
+      "name": "labels",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 220,
+      "y": 80,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "predict(estimator, X)"
+    },
+    {
+      "id": 5,
+      "name": "centers",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 340,
+      "y": 180,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "modelParameters(estimator).centers"
+    },
+    {
+      "id": 6,
+      "name": "inertia",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 460,
+      "y": 80,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "modelInfo(estimator).diagnostics.inertia"
+    },
+    {
+      "id": 7,
+      "name": "pointsX",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 40,
+      "y": 160,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "col(X, 0)"
+    },
+    {
+      "id": 8,
+      "name": "pointsY",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 140,
+      "y": 160,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "col(X, 1)"
+    },
+    {
+      "id": 9,
+      "name": "centersX",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 280,
+      "y": 280,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "col(centers, 0)"
+    },
+    {
+      "id": 10,
+      "name": "centersY",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 400,
+      "y": 280,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "col(centers, 1)"
+    },
+    {
+      "id": 12,
+      "name": "n",
+      "output": false,
+      "global": false,
+      "type": "algebraic",
+      "x": 120,
+      "y": -20,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": true,
+      "valueExpression": "7"
+    },
+    {
+      "id": 15,
+      "name": "m",
+      "output": true,
+      "global": false,
+      "type": "algebraic",
+      "x": 220,
+      "y": 160,
+      "width": 54,
+      "height": 54,
+      "fillColor": "",
+      "strokeColor": "",
+      "unit": "",
+      "properties": [
+        {
+          "key": "note formula",
+          "value": ""
+        },
+        {
+          "key": "descrizione",
+          "value": ""
+        }
+      ],
+      "input": false,
+      "valueExpression": "append(X,labels,1)\n"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from": 1,
+      "to": 3,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 2,
+      "from": 2,
+      "to": 3,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 3,
+      "from": 3,
+      "to": 4,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 4,
+      "from": 1,
+      "to": 4,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 5,
+      "from": 3,
+      "to": 5,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 6,
+      "from": 3,
+      "to": 6,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 7,
+      "from": 1,
+      "to": 7,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 8,
+      "from": 1,
+      "to": 8,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 9,
+      "from": 5,
+      "to": 9,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 10,
+      "from": 5,
+      "to": 10,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 14,
+      "from": 12,
+      "to": 2,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 17,
+      "from": 1,
+      "to": 15,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    },
+    {
+      "id": 18,
+      "from": 4,
+      "to": 15,
+      "color": "",
+      "influence": "none",
+      "controlPoints": []
+    }
+  ],
+  "notes": {
+    "markdown": ""
+  },
+  "textItems": [],
+  "widgets": [
+    {
+      "id": 1,
+      "type": "xychart",
+      "customTitle": "K-means",
+      "x": 0,
+      "y": 320,
+      "width": 540,
+      "height": 480,
+      "dashboardPageId": null,
+      "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
+      "outputOnly": false,
+      "showHistory": false,
+      "expandNonScalarValues": false,
+      "tableTextAlign": "left",
+      "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
+      "xMin": "auto",
+      "xMax": "auto",
+      "yMin": "auto",
+      "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "X",
+      "yAxisLabel": "Y",
+      "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
+      "legendPosition": "none",
+      "objects": [],
+      "source": "",
+      "showNumericValues": true,
+      "showIndices": true,
+      "autoFitCells": true,
+      "cellSize": 28,
+      "valueMin": "auto",
+      "valueMax": "auto",
+      "displayRows": null,
+      "displayCols": null,
+      "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "value": 0,
+      "falseLabel": "",
+      "trueLabel": "",
+      "options": [],
+      "mappings": [],
+      "columns": [],
+      "xyPairs": [
+        {
+          "xSource": "time",
+          "ySource": "",
+          "sourceMode": "matrix",
+          "matrixSource": "m",
+          "showTimeSeries": false,
+          "showInstantProfile": true,
+          "color": "#0e7ac4",
+          "pointColor": "#0e7ac4",
+          "showLine": false,
+          "lineWidth": 2.2,
+          "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#0e7ac4",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#0e7ac4",
+          "pointMode": "all",
+          "pointSize": 3
+        },
+        {
+          "xSource": "time",
+          "ySource": "",
+          "sourceMode": "matrix",
+          "matrixSource": "centers",
+          "showTimeSeries": false,
+          "showInstantProfile": true,
+          "color": "#e67e22",
+          "pointColor": "#e67e22",
+          "showLine": false,
+          "lineWidth": 2.2,
+          "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#e67e22",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#e67e22",
+          "pointMode": "all",
+          "pointSize": 7
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "customTitle": "",
+      "x": 520,
+      "y": 20,
+      "width": 120,
+      "height": 120,
+      "dashboardPageId": null,
+      "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 20,
+      "outputOnly": false,
+      "showHistory": false,
+      "expandNonScalarValues": false,
+      "tableTextAlign": "left",
+      "tableDecimalDigits": 0,
+      "tableColumnFormats": {
+        "inertia": {
+          "align": "left",
+          "decimalDigits": null
+        }
+      },
+      "xMin": "auto",
+      "xMax": "auto",
+      "yMin": "auto",
+      "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
+      "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
+      "legendPosition": "top-right",
+      "objects": [],
+      "source": "",
+      "showNumericValues": true,
+      "showIndices": true,
+      "autoFitCells": true,
+      "cellSize": 28,
+      "valueMin": "auto",
+      "valueMax": "auto",
+      "displayRows": null,
+      "displayCols": null,
+      "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "value": 0,
+      "falseLabel": "",
+      "trueLabel": "",
+      "options": [],
+      "mappings": [],
+      "columns": [
+        "inertia"
+      ],
+      "xyPairs": []
+    },
+    {
+      "id": 5,
+      "type": "slider",
+      "customTitle": "",
+      "x": 380,
+      "y": -80,
+      "width": 260,
+      "height": 96,
+      "dashboardPageId": null,
+      "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
+      "outputOnly": false,
+      "showHistory": false,
+      "expandNonScalarValues": false,
+      "tableTextAlign": "left",
+      "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
+      "xMin": "auto",
+      "xMax": "auto",
+      "yMin": "auto",
+      "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
+      "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
+      "legendPosition": "top-right",
+      "objects": [],
+      "source": "n",
+      "showNumericValues": true,
+      "showIndices": true,
+      "autoFitCells": true,
+      "cellSize": 28,
+      "valueMin": "auto",
+      "valueMax": "auto",
+      "displayRows": null,
+      "displayCols": null,
+      "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 3,
+      "falseLabel": "",
+      "trueLabel": "",
+      "options": [],
+      "mappings": [],
+      "columns": [],
+      "xyPairs": []
+    }
+  ]
+}

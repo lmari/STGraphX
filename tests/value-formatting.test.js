@@ -29,4 +29,9 @@ assert.equal(
   "text.agentSpaceSummary:rows=3,cols=4,agents=7",
 );
 
+const estimator = { type: "estimator", method: "kmeans", version: 1, input: { features: 2 }, learned: { centers: [[0, 0], [1, 1]] } };
+assert.equal(format.formatComputedValue(estimator), "text.estimatorSummary:method=kmeans,groups=2,features=2");
+assert.equal(format.summarizeNodeRuntimeValue({ computedValue: estimator }).text, format.formatComputedValue(estimator));
+assert.equal(format.describeExpressionPreviewShape(estimator), "expr.preview.shape.estimator:");
+
 console.log("value-formatting.test.js: ok");

@@ -36,17 +36,18 @@ function setup(selectedIds) {
       { xSource: "a", ySource: "c" },
       { xSource: "time", ySource: "b" },
       { xSource: "time", ySource: "c", color: "#123456" },
+      { sourceMode: "matrix", matrixSource: "a" },
     ] }, { type: "xychart", xyPairs: [{ xSource: "c", ySource: "a" }] }],
   };
 }
 function checkDeleted(names) {
   assert(context.graph.widgets.every((widget) => widget.xyPairs.every((pair) =>
-    !names.includes(pair.xSource) && !names.includes(pair.ySource))));
+    !names.includes(pair.xSource) && !names.includes(pair.ySource) && !names.includes(pair.matrixSource))));
   const remaining = context.graph.widgets[0].xyPairs;
   assert(remaining.some((pair) => pair.ySource === "c" && pair.color === "#123456"));
   assert.equal(context.graph.widgets[1].xyPairs.length, 0);
   assert(context.graph.nodes.every((node) => !names.includes(node.name)));
-  assert.equal(JSON.parse(beforeAction).widgets[0].xyPairs.length, 4, "cleanup belongs inside the undoable action");
+  assert.equal(JSON.parse(beforeAction).widgets[0].xyPairs.length, 5, "cleanup belongs inside the undoable action");
 }
 setup([1]);
 context.Widgets.removeSelected();

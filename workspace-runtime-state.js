@@ -45,6 +45,8 @@
           ? widget.xyPairs.map((pair) => ({
             xSource: String(pair?.xSource ?? "time"),
             ySource: String(pair?.ySource ?? ""),
+            sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+            matrixSource: String(pair?.matrixSource ?? ""),
             points: Array.isArray(pair?.points) ? deepClone(pair.points) : [],
             seriesData: Array.isArray(pair?.seriesData) ? deepClone(pair.seriesData) : [],
             instantSeriesData: Array.isArray(pair?.instantSeriesData) ? deepClone(pair.instantSeriesData) : [],
@@ -86,6 +88,25 @@
         return [{ label, points: xValue.map((x, index) => ({ x, y: yValue[index] })) }];
       }
       return [];
+    }
+
+    function buildChartMatrixSeriesDefinitionsForSync(pair, matrix) {
+      if (!Array.isArray(matrix) || !matrix.every((row) => Array.isArray(row)
+        && (row.length === 2 || row.length === 3)
+        && Number.isFinite(row[0]) && Number.isFinite(row[1])
+        && (row.length < 3 || Number.isFinite(row[2])))) return [];
+      return matrix.map((row, index) => ({
+        label: `${pair.matrixSource}${matrix.length > 1 ? ` [${index}]` : ""}`,
+        point: { x: row[0], y: row[1], colorCode: row.length >= 3 ? row[2] : null },
+      }));
+    }
+
+    function buildChartMatrixInstantSeriesDefinitionsForSync(pair, matrix) {
+      const definitions = buildChartMatrixSeriesDefinitionsForSync(pair, matrix);
+      return definitions.length ? [{
+        label: String(pair.matrixSource ?? ""),
+        points: definitions.map((definition) => definition.point),
+      }] : [];
     }
 
     function buildSubmodelSimulationHistory(previousHistory, runtimeModel) {
@@ -134,17 +155,43 @@
         if (widget?.type === "xychart") {
           const state = cloneRuntimeWidgetState(widget) || { id: Number(widget?.id), type: "xychart", xyPairs: [] };
           const previousPairs = new Map((Array.isArray(previous?.xyPairs) ? previous.xyPairs : []).map((pair) => [
-            `${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}`, pair,
+            `${String(pair?.sourceMode ?? "xy")}__${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}__${String(pair?.matrixSource ?? "")}`, pair,
           ]));
           state.xyPairs = (Array.isArray(widget.xyPairs) ? widget.xyPairs : []).map((pair) => {
-            const key = `${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}`;
+            const key = `${String(pair?.sourceMode ?? "xy")}__${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}__${String(pair?.matrixSource ?? "")}`;
             const previousPair = previousPairs.get(key) || null;
             const nextPair = {
               xSource: String(pair?.xSource ?? "time"), ySource: String(pair?.ySource ?? ""),
+              sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+              matrixSource: String(pair?.matrixSource ?? ""),
               points: Array.isArray(previousPair?.points) ? deepClone(previousPair.points) : [],
               seriesData: Array.isArray(previousPair?.seriesData) ? deepClone(previousPair.seriesData) : [],
               instantSeriesData: [], lastSyncedTime: Number(previousPair?.lastSyncedTime),
             };
+            const matrixNode = nextPair.sourceMode === "matrix" ? nodeMap.get(nextPair.matrixSource) : null;
+            if (nextPair.sourceMode === "matrix") {
+              if (!matrixNode || matrixNode.computedError || (widget.outputOnly && !matrixNode.output)) {
+                nextPair.instantSeriesData = Array.isArray(previousPair?.instantSeriesData) ? deepClone(previousPair.instantSeriesData) : [];
+                return nextPair;
+              }
+              const matrix = matrixNode.computedValue;
+              nextPair.instantSeriesData = pair?.showInstantProfile
+                ? buildChartMatrixInstantSeriesDefinitionsForSync(nextPair, matrix) : [];
+              if (pair?.showTimeSeries !== false && Number.isFinite(timeValue) && nextPair.lastSyncedTime !== timeValue) {
+                const definitions = buildChartMatrixSeriesDefinitionsForSync(nextPair, matrix);
+                definitions.forEach((definition, index) => {
+                  if (!nextPair.seriesData[index] || nextPair.seriesData[index].label !== definition.label) {
+                    nextPair.seriesData[index] = { label: definition.label, points: [] };
+                  }
+                  nextPair.seriesData[index].points.push(definition.point);
+                });
+                if (nextPair.seriesData.length > definitions.length) nextPair.seriesData = nextPair.seriesData.slice(0, definitions.length);
+                nextPair.lastSyncedTime = timeValue;
+              } else if (pair?.showTimeSeries === false) {
+                nextPair.seriesData = [];
+              }
+              return nextPair;
+            }
             const xNode = nextPair.xSource === "time" ? null : nodeMap.get(nextPair.xSource);
             const yNode = nextPair.ySource === "time" ? null : nodeMap.get(nextPair.ySource);
             const xAllowed = !widget.outputOnly || nextPair.xSource === "time" || xNode?.output;
@@ -228,10 +275,10 @@
         else if (widget.type === "matrix") widget.lastMatrixValue = Array.isArray(saved.lastMatrixValue) ? deepClone(saved.lastMatrixValue) : null;
         else if (widget.type === "xychart" && Array.isArray(widget.xyPairs)) {
           const pairs = new Map((Array.isArray(saved.xyPairs) ? saved.xyPairs : []).map((pair) => [
-            `${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}`, pair,
+            `${String(pair?.sourceMode ?? "xy")}__${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}__${String(pair?.matrixSource ?? "")}`, pair,
           ]));
           widget.xyPairs.forEach((pair) => {
-            const savedPair = pairs.get(`${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}`);
+            const savedPair = pairs.get(`${String(pair?.sourceMode ?? "xy")}__${String(pair?.xSource ?? "time")}__${String(pair?.ySource ?? "")}__${String(pair?.matrixSource ?? "")}`);
             pair.points = Array.isArray(savedPair?.points) ? deepClone(savedPair.points) : [];
             pair.seriesData = Array.isArray(savedPair?.seriesData) ? deepClone(savedPair.seriesData) : [];
             pair.instantSeriesData = Array.isArray(savedPair?.instantSeriesData) ? deepClone(savedPair.instantSeriesData) : [];

@@ -2186,7 +2186,7 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
 
 .chart-pair-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(76px, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -2387,7 +2387,7 @@ input.inferred-unit[readonly] { color: #6d7782; background: #f4f6f8; }
   }
 
   .chart-pair-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(76px, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .chart-pair-modes {

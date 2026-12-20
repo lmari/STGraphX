@@ -117,11 +117,14 @@
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -133,13 +136,14 @@
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;

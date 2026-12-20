@@ -2120,6 +2120,195 @@
     return counts.map((count, index) => [(bins[index] + bins[index + 1]) / 2, count]);
   }
 
+  // Estimators are immutable runtime values. JSON is a portable description, not
+  // a constructor: only fit() can create a value accepted by predict().
+  const ESTIMATORS = new WeakSet();
+  const isEstimator = (value) => Boolean(value && typeof value === "object" && ESTIMATORS.has(value));
+
+  function freezeLearnedValue(value) {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      Object.values(value).forEach(freezeLearnedValue);
+      Object.freeze(value);
+    }
+    return value;
+  }
+
+  function cloneExpressionValue(value) {
+    if (!value || typeof value !== "object" || isEstimator(value)) return value;
+    if (Array.isArray(value)) return preserveMatrixColumnSchema(value, value.map(cloneExpressionValue));
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneExpressionValue(item)]));
+  }
+
+  function requireEstimator(value) {
+    if (!isEstimator(value)) throw new Error("Expected an estimator produced by fit");
+    return value;
+  }
+
+  function checkLearningMatrix(value, features = null, allowEmpty = false) {
+    if (!Array.isArray(value) || (!allowEmpty && !value.length)) {
+      throw new Error("Learning data must be a non-empty rectangular matrix of finite numbers");
+    }
+    const width = features ?? value[0]?.length;
+    if (!Number.isInteger(width) || width < 1 || value.some((row) => (
+      !Array.isArray(row) || row.length !== width || row.some((item) => typeof item !== "number" || !Number.isFinite(item))
+    ))) throw new Error("Learning data must be a rectangular numeric matrix with the expected number of features");
+    return width;
+  }
+
+  function learningDistanceSquared(left, right) {
+    let total = 0;
+    for (let j = 0; j < left.length; j += 1) {
+      const difference = left[j] - right[j];
+      const square = difference * difference;
+      if (!Number.isFinite(square) || (difference !== 0 && square === 0)) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      total += square;
+    }
+    if (!Number.isFinite(total)) throw new Error("Learning calculation exceeds numeric precision or range");
+    return total;
+  }
+
+  function nearestLearningCenter(point, centers) {
+    let label = 0;
+    let distance = learningDistanceSquared(point, centers[0]);
+    for (let c = 1; c < centers.length; c += 1) {
+      const candidate = learningDistanceSquared(point, centers[c]);
+      // Ties consistently select the lowest cluster index.
+      if (candidate < distance) { label = c; distance = candidate; }
+    }
+    return { label, distance };
+  }
+
+  function transformLearningData(data, input) {
+    if (input.preprocessing === "none") return data.map((row) => row.slice());
+    return data.map((row) => row.map((value, j) => {
+      const transformed = (value - input.mean[j]) / input.scale[j];
+      if (!Number.isFinite(transformed)) throw new Error("Learning calculation exceeds numeric precision or range");
+      return transformed;
+    }));
+  }
+
+  function fitKMeans(randomSource, ...args) {
+    if (args.length !== 3) throw new Error("fit expects method, data and an options record");
+    const [method, data, options] = args;
+    if (method !== "kmeans") throw new Error("fit currently supports only kmeans");
+    const features = checkLearningMatrix(data);
+    if (!options || typeof options !== "object" || Array.isArray(options) || isEstimator(options)) {
+      throw new Error("fit options must be a record");
+    }
+    const allowed = new Set(["k", "init", "maxIterations", "tolerance", "seed", "standardize"]);
+    for (const key of Object.keys(options)) {
+      if (!allowed.has(key)) throw new Error(`Unknown kmeans option: ${key}`);
+    }
+    const settings = { init: "kmeans++", maxIterations: 100, tolerance: 0.0001, standardize: false, ...options };
+    if (!Number.isInteger(settings.k) || settings.k < 1 || settings.k > data.length) {
+      throw new Error("kmeans k must be an integer between 1 and the number of observations");
+    }
+    if (!["kmeans++", "random"].includes(settings.init)) throw new Error("kmeans init must be kmeans++ or random");
+    if (!Number.isSafeInteger(settings.maxIterations) || settings.maxIterations < 1) throw new Error("kmeans maxIterations must be a positive integer");
+    if (typeof settings.tolerance !== "number" || !Number.isFinite(settings.tolerance) || settings.tolerance < 0) {
+      throw new Error("kmeans tolerance must be a finite non-negative number");
+    }
+    // Boolean node outputs are represented as 0/1 by the expression runtime.
+    if (![true, false, 0, 1].includes(settings.standardize)) throw new Error("kmeans standardize must be true or false");
+    settings.standardize = Boolean(settings.standardize);
+    if (Object.hasOwn(options, "seed") && (!Number.isInteger(settings.seed) || settings.seed < 0 || settings.seed > 4294967295)) {
+      throw new Error("kmeans seed must be an integer between 0 and 4294967295");
+    }
+    if (!Object.hasOwn(options, "seed")) settings.seed = Math.floor(randomSource() * 4294967296);
+    // A private stream makes a recorded fit seed sufficient for replay, without
+    // consuming the simulation random stream once per iteration or center.
+    let randomState = settings.seed;
+    const random = () => {
+      randomState = (randomState + 0x6d2b79f5) >>> 0;
+      let value = Math.imul(randomState ^ (randomState >>> 15), randomState | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+    const input = { features, preprocessing: settings.standardize ? "standardize" : "none" };
+    if (settings.standardize) {
+      input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
+      input.scale = input.mean.map((mean, j) => {
+        // Scale the variance calculation to avoid squaring large raw values.
+        const deviations = data.map((row) => row[j] - mean);
+        const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+        if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
+        if (magnitude === 0) return 1;
+        return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
+      });
+    }
+    const points = transformLearningData(data, input);
+    const selected = new Set();
+    let centers = [];
+    const distances = points.map(() => Infinity);
+    for (let c = 0; c < settings.k; c += 1) {
+      let index;
+      if (c === 0 || settings.init === "random") {
+        const candidates = points.map((_, i) => i).filter((i) => !selected.has(i));
+        index = candidates[Math.floor(random() * candidates.length)];
+      } else {
+        for (let i = 0; i < points.length; i += 1) {
+          distances[i] = Math.min(distances[i], learningDistanceSquared(points[i], centers[c - 1]));
+        }
+        const largest = distances.reduce((max, value) => Math.max(max, value), 0);
+        if (largest === 0) index = points.findIndex((_, i) => !selected.has(i));
+        else {
+          const weights = distances.map((value) => value / largest);
+          let remaining = random() * weights.reduce((sum, value) => sum + value, 0);
+          index = weights.findLastIndex((value) => value > 0);
+          for (let i = 0; i < weights.length; i += 1) {
+            remaining -= weights[i];
+            if (weights[i] > 0 && remaining < 0) { index = i; break; }
+          }
+        }
+      }
+      selected.add(index);
+      centers.push(points[index].slice());
+    }
+    let iterations = 0;
+    let converged = false;
+    while (iterations < settings.maxIterations) {
+      const assignments = points.map((point) => nearestLearningCenter(point, centers).label);
+      const counts = centers.map(() => 0);
+      assignments.forEach((label) => { counts[label] += 1; });
+      const next = centers.map((center, c) => counts[c] ? center.map(() => 0) : center.slice());
+      points.forEach((point, i) => point.forEach((value, j) => { next[assignments[i]][j] += value / counts[assignments[i]]; }));
+      const shift = Math.sqrt(next.reduce((max, center, c) => Math.max(max, learningDistanceSquared(center, centers[c])), 0));
+      centers = next;
+      iterations += 1;
+      if (shift <= settings.tolerance) { converged = true; break; }
+    }
+    const inertia = points.reduce((sum, point) => sum + nearestLearningCenter(point, centers).distance, 0);
+    if (!Number.isFinite(inertia)) throw new Error("Learning calculation exceeds numeric precision or range");
+    const estimator = freezeLearnedValue({
+      type: "estimator", method, version: 1, input,
+      learned: { centers },
+      training: { options: settings, diagnostics: { iterations, converged, inertia } },
+    });
+    ESTIMATORS.add(estimator);
+    return estimator;
+  }
+
+  function predictEstimator(...args) {
+    if (args.length !== 2) throw new Error("predict expects an estimator and a matrix");
+    const [estimator, data] = args;
+    const { input, learned } = requireEstimator(estimator);
+    checkLearningMatrix(data, input.features, true);
+    return transformLearningData(data, input).map((point) => nearestLearningCenter(point, learned.centers).label);
+  }
+
+  function estimatorParameters(...args) {
+    if (args.length !== 1) throw new Error("modelParameters expects one estimator");
+    return cloneExpressionValue(requireEstimator(args[0]).learned);
+  }
+
+  function estimatorInfo(...args) {
+    if (args.length !== 1) throw new Error("modelInfo expects one estimator");
+    const { type, method, version, input, training } = requireEstimator(args[0]);
+    return cloneExpressionValue({ type, method, version, input, ...training });
+  }
+
   function createMathScope(options = {}) {
     const randomSource = typeof options.random === "function" ? options.random : Math.random;
     const scope = {
@@ -2159,6 +2348,10 @@
       median: medianArrayValues,
       mode: modeArrayValues,
       correlation: correlationOfVectors,
+      fit: (...args) => fitKMeans(randomSource, ...args),
+      predict: predictEstimator,
+      modelParameters: estimatorParameters,
+      modelInfo: estimatorInfo,
       polynomialRegression,
       linearRegression: (x, y) => polynomialRegression(x, y, 1),
       bernoulli: (...args) => bernoulliWithRandom(randomSource, args),
@@ -2331,6 +2524,10 @@
       union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6 },
 
       // Statistical and probabilistic functions
+      fit: { kind: "probability", signature: "fit(method, X, options)", descriptionKey: "expr.help.fit", insertText: "fit()", cursorOffset: 4 },
+      predict: { kind: "probability", signature: "predict(estimator, X)", descriptionKey: "expr.help.predict", insertText: "predict()", cursorOffset: 8 },
+      modelParameters: { kind: "probability", signature: "modelParameters(estimator)", descriptionKey: "expr.help.modelParameters", insertText: "modelParameters()", cursorOffset: 16 },
+      modelInfo: { kind: "probability", signature: "modelInfo(estimator)", descriptionKey: "expr.help.modelInfo", insertText: "modelInfo()", cursorOffset: 10 },
       polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21 },
       linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17 },
       median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7 },
@@ -2387,6 +2584,8 @@
   global.GraphFunctions = Object.freeze({
     probability,
     helpers: Object.freeze({
+      isEstimator,
+      cloneExpressionValue,
       attachAgentSchema,
       getAgentFieldNames,
       attachNamedColumns,

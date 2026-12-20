@@ -228,6 +228,8 @@ assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append(1
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append(1, [])").value, [1]);
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([1], 2, [3,4])").value, [1, 2, 3, 4]);
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2]], [3,4], [5,6])").value, [[1, 2], [3, 4], [5, 6]]);
+assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [[5,6],[7,8]])").value, [[1, 2], [3, 4], [5, 6], [7, 8]]);
+assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [[5,6],[7,8]], 1)").value, [[1, 2, 5, 6], [3, 4, 7, 8]]);
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [5,6], 0)").value, [[1, 2], [3, 4], [5, 6]]);
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [5,6], 1)").value, [[1, 2, 5], [3, 4, 6]]);
 assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [5,6], [7,8], 1)").value, [[1, 2, 5, 7], [3, 4, 6, 8]]);
@@ -250,6 +252,8 @@ assert.deepEqual(context.window.GraphSemantics.evaluateValueExpression("resize([
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("resize([1,2], -1)").ok, false);
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("resize(agents([\"X\"], 1), 2, 1)").ok, false);
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [5], 1)").ok, false);
+assert.equal(context.window.GraphSemantics.evaluateValueExpression("append([[1,2]], [[3,4,5]])").ok, false);
+assert.equal(context.window.GraphSemantics.evaluateValueExpression("append([[1,2]], [[3,4],[5,6]], 1)").ok, false);
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("append([[1,2],[3,4]], [5,6], 2)").ok, false);
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("append([1])").ok, false);
 assert.equal(context.window.GraphSemantics.evaluateValueExpression("append(1, [[2,3]])").ok, false);

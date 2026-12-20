@@ -176,6 +176,14 @@
           }
         },
         {
+          "file": "kmeans.json",
+          "label": "K-means",
+          "summary": {
+            "it": "Primo esempio fit/predict: tre gruppi di punti, centroidi, assegnazioni e inerzia. Seme riproducibile, solo motore JavaScript.",
+            "en": "First fit/predict example: three point clusters, centroids, assignments and inertia. Reproducible seed, JavaScript engine only."
+          }
+        },
+        {
           "file": "mlp.json",
           "label": { "it": "Multi-layer perceptron", "en": "Multi-layer perceptron" },
           "summary": {

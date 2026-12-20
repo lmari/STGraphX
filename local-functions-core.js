@@ -104,7 +104,7 @@
         if (!semantics?.isValidVariableName || !semantics.isValidVariableName(definition.name)) {
           return { ok: false, message: t("localFunctions.error.invalidName", { name: definition.name }) };
         }
-        if (semantics.isReservedWord(definition.name) || semantics.isFunctionName(definition.name)) {
+        if (semantics.isReservedWord(definition.name) || (semantics.isReservedFunctionName || semantics.isFunctionName)(definition.name)) {
           return { ok: false, message: t("localFunctions.error.reservedName", { name: definition.name }) };
         }
         if (nameSet.has(definition.name)) {
@@ -117,7 +117,7 @@
         order.push(definition.name);
         const paramSet = new Set();
         for (const paramName of definition.params) {
-          if (!semantics.isValidVariableName(paramName) || semantics.isReservedWord(paramName) || semantics.isFunctionName(paramName)) {
+          if (!semantics.isValidVariableName(paramName) || semantics.isReservedWord(paramName) || (semantics.isReservedFunctionName || semantics.isFunctionName)(paramName)) {
             return { ok: false, message: t("localFunctions.error.invalidParam", { name: paramName, fn: definition.name }) };
           }
           if (paramSet.has(paramName)) {

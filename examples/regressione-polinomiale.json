@@ -22,18 +22,18 @@
   "modelProperties": [],
   "unitDefinitions": [],
   "scenarios": [],
-  "nodeCounter": 9,
-  "edgeCounter": 12,
-  "widgetCounter": 4,
-  "textItemCounter": 1,
-  "presentationGroupCounter": 1,
+  "nodeCounter": 11,
+  "edgeCounter": 14,
+  "widgetCounter": 6,
+  "textItemCounter": 3,
+  "presentationGroupCounter": 3,
   "presentationGroups": [],
   "dashboard": null,
   "execution": {
     "t0": 0,
     "dt": 1,
     "timeUnit": "s",
-    "t1": 10,
+    "t1": 0,
     "delayMs": 100,
     "renderEverySteps": 1,
     "decimals": 3,
@@ -59,11 +59,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -85,11 +85,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -110,11 +110,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -135,11 +135,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -161,11 +161,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -187,11 +187,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -213,11 +213,11 @@
       "unit": "",
       "properties": [
         {
-          "key": "note formula",
+          "key": "formula notes",
           "value": ""
         },
         {
-          "key": "descrizione",
+          "key": "description",
           "value": ""
         }
       ],
@@ -328,7 +328,7 @@
       "showHistory": false,
       "expandNonScalarValues": false,
       "tableTextAlign": "left",
-      "tableDecimalDigits": null,
+      "tableDecimalDigits": 0,
       "tableColumnFormats": {},
       "xMin": "auto",
       "xMax": "auto",
@@ -371,6 +371,8 @@
         {
           "xSource": "x",
           "ySource": "y",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": false,
           "showInstantProfile": true,
           "color": "#0e7ac4",
@@ -390,6 +392,8 @@
         {
           "xSource": "x",
           "ySource": "ystim",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": false,
           "showInstantProfile": true,
           "color": "#e67e22",
@@ -493,7 +497,7 @@
       "showHistory": false,
       "expandNonScalarValues": false,
       "tableTextAlign": "left",
-      "tableDecimalDigits": null,
+      "tableDecimalDigits": 0,
       "tableColumnFormats": {},
       "xMin": "auto",
       "xMax": "auto",
@@ -526,7 +530,7 @@
       "min": 1,
       "max": 8,
       "step": 1,
-      "value": 1,
+      "value": 3,
       "falseLabel": "",
       "trueLabel": "",
       "options": [],

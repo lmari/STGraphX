@@ -1,6 +1,6 @@
 # STGraphX - Quick Function Reference
 
-Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.11).
+Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.20).
 
 Regenerate with `npm run docs:functions`.
 
@@ -689,6 +689,14 @@ Exponential distribution; rate defaults to 1. If x is omitted it samples a value
 
 ---
 
+### `fit`
+
+**Signature:** `fit(method, X, options)`
+
+Learns an immutable estimator: fit("kmeans", X, {k: 3, seed: 42}). X is a non-empty numeric matrix with observations in rows and features in columns. Options: required k (1..row count), init="kmeans++" or "random", maxIterations=100, tolerance=0.0001 (maximum centroid displacement), standardize=false, integer seed 0..4294967295. If omitted, seed is drawn from the model generator and recorded in modelInfo. One initialization, squared Euclidean distance; empty groups retain their previous centroid. Use a parameter or a state with transition this to retain the estimator during simulation. JavaScript engine only.
+
+---
+
 ### `gaussian`
 
 **Signature:** `gaussian([mu, sigma], x, mode)`
@@ -737,6 +745,28 @@ Mode of a non-empty numeric vector or matrix. Returns the most frequent value; t
 
 ---
 
+### `modelInfo`
+
+**Signature:** `modelInfo(estimator)`
+
+Returns a record with type, method, version, input, options and diagnostics. input contains features and preprocessing; with standardization it also includes mean and scale. diagnostics contains iterations, converged and inertia (sum of squared distances in training space).
+
+*Examples*
+- `modelInfo(estimator).diagnostics.inertia`
+
+---
+
+### `modelParameters`
+
+**Signature:** `modelParameters(estimator)`
+
+Returns a copy of the learned parameters. For k-means this is the record {centers: matrix}, with one centroid per row in the training coordinate space (standardized when requested).
+
+*Examples*
+- `modelParameters(estimator).centers`
+
+---
+
 ### `poisson`
 
 **Signature:** `poisson([rate], x, mode)`
@@ -757,6 +787,17 @@ Polynomial least-squares regression with an intercept. `degree` is a non-negativ
 
 *Examples*
 - `polynomialRegression([0,1,2],[1,4,9],2) -> approximately [1,2,1,1,0]`
+
+---
+
+### `predict`
+
+**Signature:** `predict(estimator, X)`
+
+Assigns each row of X to the nearest centroid of a k-means estimator; returns a vector of indices from 0 to k-1. Requires the same feature count and order as training and applies the learned preprocessing, if any. Ties choose the lowest index; [] returns []. Does not modify the estimator.
+
+*Examples*
+- `predict(estimator, [[1,2],[3,4]])`
 
 ---
 

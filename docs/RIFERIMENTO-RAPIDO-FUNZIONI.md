@@ -1,6 +1,6 @@
 # STGraphX - Riferimento rapido alle funzioni
 
-Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.11).
+Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.20).
 
 Rigenerare con `npm run docs:functions`.
 
@@ -691,6 +691,14 @@ Distribuzione di probabilità esponenziale (parametro di default: `rate=1`). Se 
 
 ---
 
+### `fit`
+
+**Firma:** `fit(method, X, options)`
+
+Apprende uno stimatore immutabile: fit("kmeans", X, {k: 3, seed: 42}). X è una matrice numerica non vuota con osservazioni sulle righe e variabili sulle colonne. Opzioni: k obbligatorio (1..numero righe), init="kmeans++" oppure "random", maxIterations=100, tolerance=0.0001 (spostamento massimo dei centroidi), standardize=false, seed intero 0..4294967295. Se manca seed, viene estratto dal generatore del modello e conservato in modelInfo. Una sola inizializzazione, distanza euclidea al quadrato; i gruppi vuoti conservano il centroide precedente. Usare un parametro o uno stato con transizione this per conservare lo stimatore durante la simulazione. Solo motore JavaScript.
+
+---
+
 ### `gaussian`
 
 **Firma:** `gaussian([mu, sigma], x, mode)`
@@ -739,6 +747,28 @@ Moda di un vettore o di una matrice numerici non vuoti. Restituisce il valore pi
 
 ---
 
+### `modelInfo`
+
+**Firma:** `modelInfo(estimator)`
+
+Restituisce un record con type, method, version, input, options e diagnostics. input contiene features e preprocessing; con standardizzazione anche mean e scale. diagnostics contiene iterations, converged e inertia (somma delle distanze al quadrato nello spazio di addestramento).
+
+*Esempi*
+- `modelInfo(stimatore).diagnostics.inertia`
+
+---
+
+### `modelParameters`
+
+**Firma:** `modelParameters(estimator)`
+
+Restituisce una copia dei parametri appresi. Per k-means è il record {centers: matrice}, con un centroide per riga nello spazio usato per l’addestramento (standardizzato se richiesto).
+
+*Esempi*
+- `modelParameters(stimatore).centers`
+
+---
+
 ### `poisson`
 
 **Firma:** `poisson([rate], x, mode)`
@@ -759,6 +789,17 @@ Regressione polinomiale ai minimi quadrati, con intercetta. `degree` è un inter
 
 *Esempi*
 - `polynomialRegression([0,1,2],[1,4,9],2) -> circa [1,2,1,1,0]`
+
+---
+
+### `predict`
+
+**Firma:** `predict(estimator, X)`
+
+Assegna ogni riga di X al centroide più vicino dello stimatore k-means; restituisce un vettore di indici da 0 a k-1. Richiede lo stesso numero e ordine di variabili dell’addestramento e applica la trasformazione appresa, se presente. A parità sceglie l’indice minore; [] produce []. Non modifica lo stimatore.
+
+*Esempi*
+- `predict(stimatore, [[1,2],[3,4]])`
 
 ---
 

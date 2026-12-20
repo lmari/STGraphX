@@ -149,7 +149,7 @@
       if (!input || !output) return { ok: false, error: "selection", rows: [] };
       if (!values) return { ok: false, error: "range", rows: [] };
       if (!Number.isFinite(Number(execution.t0)) || !Number.isFinite(Number(execution.dt)) || !Number.isFinite(Number(execution.t1))
-        || Number(execution.dt) <= 0 || Number(execution.t1) <= Number(execution.t0)) {
+        || Number(execution.dt) <= 0 || Number(execution.t1) < Number(execution.t0)) {
         return { ok: false, error: "time", rows: [] };
       }
       return {
@@ -170,7 +170,7 @@
       const t0 = Number(execution.t0);
       const dt = Number(execution.dt);
       const t1 = Number(execution.t1);
-      if (!Number.isFinite(t0) || !Number.isFinite(dt) || !Number.isFinite(t1) || dt <= 0 || t1 <= t0) {
+      if (!Number.isFinite(t0) || !Number.isFinite(dt) || !Number.isFinite(t1) || dt <= 0 || t1 < t0) {
         return { ok: false, error: "time", rows: [] };
       }
 

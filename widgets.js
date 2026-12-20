@@ -649,8 +649,10 @@ function sanitizeWidgetXYPairs(widget) {
   }
   widget.xyPairs = widget.xyPairs
     .map((pair, idx) => ({
+      sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
       xSource: String(pair?.xSource ?? "time"),
       ySource: String(pair?.ySource ?? ""),
+      matrixSource: String(pair?.matrixSource ?? ""),
       showTimeSeries: normalizeChartSeriesToggle(pair?.showTimeSeries, pair?.seriesMode !== "instant"),
       showInstantProfile: normalizeChartSeriesToggle(pair?.showInstantProfile, pair?.seriesMode === "instant" ? true : false),
       color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : defaultChartSeriesColor(idx),
@@ -671,7 +673,7 @@ function sanitizeWidgetXYPairs(widget) {
           label: String(series?.label ?? ""),
           points: Array.isArray(series?.points)
             ? series.points
-              .map((p) => ({ x: Number(p?.x), y: Number(p?.y) }))
+              .map((p) => ({ x: Number(p?.x), y: Number(p?.y), colorCode: p?.colorCode != null && Number.isFinite(Number(p.colorCode)) ? Number(p.colorCode) : null }))
               .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
             : [],
         }))
@@ -681,18 +683,18 @@ function sanitizeWidgetXYPairs(widget) {
           label: String(series?.label ?? ""),
           points: Array.isArray(series?.points)
             ? series.points
-              .map((p) => ({ x: Number(p?.x), y: Number(p?.y) }))
+              .map((p) => ({ x: Number(p?.x), y: Number(p?.y), colorCode: p?.colorCode != null && Number.isFinite(Number(p.colorCode)) ? Number(p.colorCode) : null }))
               .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
             : [],
         }))
         : [],
       points: Array.isArray(pair?.points)
         ? pair.points
-          .map((p) => ({ x: Number(p?.x), y: Number(p?.y) }))
+          .map((p) => ({ x: Number(p?.x), y: Number(p?.y), colorCode: p?.colorCode != null && Number.isFinite(Number(p.colorCode)) ? Number(p.colorCode) : null }))
           .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
         : [],
     }))
-    .filter((pair) => pair.ySource);
+    .filter((pair) => pair.sourceMode === "matrix" ? pair.matrixSource : pair.ySource);
 }
 
 // Runtime updates append points at every model step. Full sanitization is
@@ -783,6 +785,49 @@ function isFiniteVector(value) {
   return Array.isArray(value) && value.every((item) => isFiniteScalar(item));
 }
 
+function isFiniteChartMatrix(value) {
+  return Array.isArray(value) && value.every((row) => (
+    Array.isArray(row)
+    && (row.length === 2 || row.length === 3)
+    && isFiniteScalar(row[0])
+    && isFiniteScalar(row[1])
+    && (row.length < 3 || isFiniteScalar(row[2]))
+  ));
+}
+
+function chartPairUsesMatrix(pair) {
+  return pair?.sourceMode === "matrix";
+}
+
+function chartPairLabel(pair) {
+  return chartPairUsesMatrix(pair)
+    ? String(pair?.matrixSource ?? "")
+    : `${pair?.xSource ?? "time"} -> ${pair?.ySource ?? ""}`;
+}
+
+function chartSourceValueKind(value) {
+  if (isFiniteScalar(value)) return "xy";
+  if (!Array.isArray(value)) return null;
+  if (value.every((item) => isFiniteScalar(item))) return "xy";
+  if (isFiniteChartMatrix(value)) return "matrix";
+  return null;
+}
+
+function chartPairAxisSource(pair, axis) {
+  if (chartPairUsesMatrix(pair)) {
+    return String(pair?.matrixSource ?? "");
+  }
+  return axis === "x" ? String(pair?.xSource ?? "time") : String(pair?.ySource ?? "");
+}
+
+function chartPointFromMatrixRow(row) {
+  return {
+    x: row[0],
+    y: row[1],
+    colorCode: row.length >= 3 ? row[2] : null,
+  };
+}
+
 function buildChartPairSeriesDefinitions(pair, xValue, yValue) {
   if (isFiniteScalar(xValue) && isFiniteScalar(yValue)) {
     return [
@@ -832,12 +877,97 @@ function buildChartPairInstantSeriesDefinitions(pair, xValue, yValue) {
   return [];
 }
 
+function buildChartMatrixSeriesDefinitions(pair, matrix) {
+  if (!isFiniteChartMatrix(matrix)) {
+    return [];
+  }
+  const label = chartPairLabel(pair);
+  return matrix.map((row, index) => ({
+    label: `${label}${matrix.length > 1 ? ` [${index}]` : ""}`,
+    point: chartPointFromMatrixRow(row),
+  }));
+}
+
+function buildChartMatrixInstantSeriesDefinitions(pair, matrix) {
+  if (!isFiniteChartMatrix(matrix)) {
+    return [];
+  }
+  return [{
+    label: chartPairLabel(pair),
+    points: matrix.map(chartPointFromMatrixRow),
+  }];
+}
+
+function chartPairIsAllowed(pair, nodeMap, outputOnly = false) {
+  if (chartPairUsesMatrix(pair)) {
+    const node = nodeMap.get(pair.matrixSource);
+    return Boolean(node && !node.computedError && (!outputOnly || node.output));
+  }
+  const xAllowed = pair.xSource === "time" || nodeMap.get(pair.xSource)?.output || !outputOnly;
+  const yAllowed = pair.ySource === "time" || nodeMap.get(pair.ySource)?.output || !outputOnly;
+  if (!xAllowed || !yAllowed) return false;
+  const xNode = pair.xSource === "time" ? null : nodeMap.get(pair.xSource);
+  const yNode = pair.ySource === "time" ? null : nodeMap.get(pair.ySource);
+  return Boolean((pair.xSource === "time" || (xNode && !xNode.computedError))
+    && (pair.ySource === "time" || (yNode && !yNode.computedError)));
+}
+
+function chartSeriesListFromPairs(pairs) {
+  return pairs.flatMap((pair) => {
+    const out = [];
+    const pairLabel = chartPairLabel(pair);
+    if (pair.showTimeSeries) {
+      const seriesData = Array.isArray(pair.seriesData) && pair.seriesData.length > 0
+        ? pair.seriesData
+        : [{ label: pairLabel, points: pair.points || [] }];
+      out.push(...seriesData.map((series, idx) => ({
+        label: series.label || `${pairLabel}${seriesData.length > 1 ? ` [${idx}]` : ""}`,
+        color: pair.color,
+        pointColor: pair.pointColor,
+        showLine: pair.showLine,
+        lineWidth: pair.lineWidth,
+        lineStyle: pair.lineStyle,
+        barMode: pair.barMode,
+        showBars: pair.showBars,
+        barColor: pair.barColor,
+        barWidth: pair.barWidth,
+        showArea: pair.showArea,
+        areaColor: pair.areaColor,
+        pointMode: pair.pointMode,
+        pointSize: pair.pointSize,
+        points: series.points || [],
+      })));
+    }
+    if (pair.showInstantProfile) {
+      const instantSeriesData = Array.isArray(pair.instantSeriesData) ? pair.instantSeriesData : [];
+      out.push(...instantSeriesData.map((series) => ({
+        label: series.label || pairLabel,
+        color: pair.color,
+        pointColor: pair.pointColor,
+        showLine: pair.showLine,
+        lineWidth: pair.lineWidth,
+        lineStyle: pair.lineStyle,
+        barMode: pair.barMode,
+        showBars: pair.showBars,
+        barColor: pair.barColor,
+        barWidth: pair.barWidth,
+        showArea: pair.showArea,
+        areaColor: pair.areaColor,
+        pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
+        pointSize: pair.pointSize,
+        points: series.points || [],
+      })));
+    }
+    return out;
+  });
+}
+
 function appendChartSeriesPoint(series, point) {
   const previous = series.points[series.points.length - 1];
   // A chart is a visual trace, not a simulation data store. Consecutive
   // identical coordinates add no visible information, but can occur at every
   // step for vector-valued profiles and grow the trace by millions of points.
-  if (previous && previous.x === point.x && previous.y === point.y) {
+  if (previous && previous.x === point.x && previous.y === point.y && previous.colorCode === point.colorCode) {
     return;
   }
   series.points.push(point);
@@ -1334,6 +1464,9 @@ function drawXYChart(canvas, seriesList = [], options = null) {
     const points = series.points;
     if (points.length <= denseScatterThreshold) {
       points.forEach((p) => {
+        ctx.fillStyle = Number.isFinite(p.colorCode)
+          ? defaultChartSeriesColor(Math.trunc(p.colorCode))
+          : (series.pointColor || series.color);
         const x = sx(p.x);
         const y = sy(p.y);
         if (series.pointSize <= 1) {
@@ -1350,17 +1483,20 @@ function drawXYChart(canvas, seriesList = [], options = null) {
     // At this density individual discs cannot be distinguished. Draw one
     // marker per occupied pixel instead, retaining the visible distribution
     // while avoiding a canvas operation for every historical observation.
-    const occupiedPixels = new Set();
+    const occupiedPixels = new Map();
     points.forEach((p) => {
       const x = Math.round(sx(p.x));
       const y = Math.round(sy(p.y));
       if (x >= leftPad && x <= leftPad + plotW && y >= topPad && y <= topPad + plotH) {
-        occupiedPixels.add(y * width + x);
+        occupiedPixels.set(y * width + x, Number.isFinite(p.colorCode)
+          ? defaultChartSeriesColor(Math.trunc(p.colorCode))
+          : (series.pointColor || series.color));
       }
     });
-    occupiedPixels.forEach((pixel) => {
+    occupiedPixels.forEach((pointColor, pixel) => {
       const x = pixel % width;
       const y = Math.floor(pixel / width);
+      ctx.fillStyle = pointColor;
       ctx.fillRect(x, y, 1, 1);
     });
   };
@@ -1463,6 +1599,9 @@ function drawXYChart(canvas, seriesList = [], options = null) {
         }
         const x = sx(p.x);
         const y = sy(p.y);
+        ctx.fillStyle = Number.isFinite(p.colorCode)
+          ? defaultChartSeriesColor(Math.trunc(p.colorCode))
+          : (series.pointColor || color);
         if (series.pointSize <= 1) {
           ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
           return;
@@ -1616,24 +1755,27 @@ function updateXYWidgetsFromComputedValues(timeValue = null, nodeMap = buildNode
     }
     ensureWidgetXYRuntimeData(widget);
     widget.xyPairs.forEach((pair) => {
-      if (widget.outputOnly) {
-        const xAllowed = pair.xSource === "time" || nodeMap.get(pair.xSource)?.output;
-        const yAllowed = pair.ySource === "time" || nodeMap.get(pair.ySource)?.output;
-        if (!xAllowed || !yAllowed) {
-          return;
+      if (!chartPairIsAllowed(pair, nodeMap, widget.outputOnly)) return;
+      if (chartPairUsesMatrix(pair)) {
+        const matrix = nodeMap.get(pair.matrixSource)?.computedValue;
+        pair.instantSeriesData = pair.showInstantProfile
+          ? buildChartMatrixInstantSeriesDefinitions(pair, matrix)
+          : [];
+        if (pair.showTimeSeries) {
+          const seriesDefs = buildChartMatrixSeriesDefinitions(pair, matrix);
+          seriesDefs.forEach((seriesDef, idx) => {
+            if (!pair.seriesData[idx] || pair.seriesData[idx].label !== seriesDef.label) {
+              pair.seriesData[idx] = { label: seriesDef.label, points: [] };
+            }
+            appendChartSeriesPoint(pair.seriesData[idx], seriesDef.point);
+          });
+          if (pair.seriesData.length > seriesDefs.length) {
+            pair.seriesData = pair.seriesData.slice(0, seriesDefs.length);
+          }
+        } else {
+          pair.seriesData = [];
         }
-      }
-      if (pair.xSource !== "time") {
-        const xNode = nodeMap.get(pair.xSource);
-        if (!xNode || xNode.computedError) {
-          return;
-        }
-      }
-      if (pair.ySource !== "time") {
-        const yNode = nodeMap.get(pair.ySource);
-        if (!yNode || yNode.computedError) {
-          return;
-        }
+        return;
       }
       const xVal = pair.xSource === "time"
         ? currentTime
@@ -3042,65 +3184,14 @@ function refreshChartWidgetRuntimeBody(root, widget, nodeMap = buildNodeNameMap(
     return;
   }
   const displayedPairs = widget.outputOnly
-    ? widget.xyPairs.filter((pair) => {
-      const xAllowed = pair.xSource === "time" || nodeMap.get(pair.xSource)?.output;
-      const yAllowed = pair.ySource === "time" || nodeMap.get(pair.ySource)?.output;
-      return xAllowed && yAllowed;
-    })
+    ? widget.xyPairs.filter((pair) => chartPairIsAllowed(pair, nodeMap, true))
     : widget.xyPairs;
-  const seriesList = displayedPairs.flatMap((pair) => {
-    const out = [];
-    if (pair.showTimeSeries) {
-      const seriesData = Array.isArray(pair.seriesData) && pair.seriesData.length > 0
-        ? pair.seriesData
-        : [{ label: `${pair.xSource} -> ${pair.ySource}`, points: pair.points || [] }];
-      out.push(...seriesData.map((series, idx) => ({
-        label: series.label || `${pair.xSource} -> ${pair.ySource}${seriesData.length > 1 ? ` [${idx}]` : ""}`,
-        color: pair.color,
-        pointColor: pair.pointColor,
-        showLine: pair.showLine,
-        lineWidth: pair.lineWidth,
-        lineStyle: pair.lineStyle,
-        barMode: pair.barMode,
-        showBars: pair.showBars,
-        barColor: pair.barColor,
-        barWidth: pair.barWidth,
-        showArea: pair.showArea,
-        areaColor: pair.areaColor,
-        pointMode: pair.pointMode,
-        pointSize: pair.pointSize,
-        points: series.points || [],
-      })));
-    }
-    if (pair.showInstantProfile) {
-      const instantSeriesData = Array.isArray(pair.instantSeriesData) && pair.instantSeriesData.length > 0
-        ? pair.instantSeriesData
-        : [];
-      out.push(...instantSeriesData.map((series) => ({
-        label: series.label || `${pair.xSource} -> ${pair.ySource}`,
-        color: pair.color,
-        pointColor: pair.pointColor,
-        showLine: pair.showLine,
-        lineWidth: pair.lineWidth,
-        lineStyle: pair.lineStyle,
-        barMode: pair.barMode,
-        showBars: pair.showBars,
-        barColor: pair.barColor,
-        barWidth: pair.barWidth,
-        showArea: pair.showArea,
-        areaColor: pair.areaColor,
-        pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
-        pointSize: pair.pointSize,
-        points: series.points || [],
-      })));
-    }
-    return out;
-  });
+  const seriesList = chartSeriesListFromPairs(displayedPairs);
   const axisPairs = displayedPairs.length ? displayedPairs : (widget.xyPairs || []);
   drawXYChart(canvas, seriesList, {
     ...widget,
-    xAxisLabel: automaticChartAxisLabel(widget.xAxisLabel, axisPairs.map((pair) => pair.xSource || "time"), nodeMap),
-    yAxisLabel: automaticChartAxisLabel(widget.yAxisLabel, axisPairs.map((pair) => pair.ySource || ""), nodeMap),
+    xAxisLabel: automaticChartAxisLabel(widget.xAxisLabel, axisPairs.map((pair) => chartPairAxisSource(pair, "x")), nodeMap),
+    yAxisLabel: automaticChartAxisLabel(widget.yAxisLabel, axisPairs.map((pair) => chartPairAxisSource(pair, "y")), nodeMap),
   });
 }
 
@@ -3531,65 +3622,14 @@ function renderWidgets() {
       canvas.width = cw;
       canvas.height = ch;
       const displayedPairs = widget.outputOnly
-        ? widget.xyPairs.filter((pair) => {
-          const xAllowed = pair.xSource === "time" || getNodeByName(pair.xSource)?.output;
-          const yAllowed = pair.ySource === "time" || getNodeByName(pair.ySource)?.output;
-          return xAllowed && yAllowed;
-        })
+        ? widget.xyPairs.filter((pair) => chartPairIsAllowed(pair, buildNodeNameMap(), true))
         : widget.xyPairs;
-      const seriesList = displayedPairs.flatMap((pair) => {
-        const out = [];
-        if (pair.showTimeSeries) {
-          const seriesData = Array.isArray(pair.seriesData) && pair.seriesData.length > 0
-            ? pair.seriesData
-            : [{ label: `${pair.xSource} -> ${pair.ySource}`, points: pair.points || [] }];
-          out.push(...seriesData.map((series, idx) => ({
-            label: series.label || `${pair.xSource} -> ${pair.ySource}${seriesData.length > 1 ? ` [${idx}]` : ""}`,
-            color: pair.color,
-            pointColor: pair.pointColor,
-            showLine: pair.showLine,
-            lineWidth: pair.lineWidth,
-            lineStyle: pair.lineStyle,
-            barMode: pair.barMode,
-            showBars: pair.showBars,
-            barColor: pair.barColor,
-            barWidth: pair.barWidth,
-            showArea: pair.showArea,
-            areaColor: pair.areaColor,
-            pointMode: pair.pointMode,
-            pointSize: pair.pointSize,
-            points: series.points || [],
-          })));
-        }
-        if (pair.showInstantProfile) {
-          const instantSeriesData = Array.isArray(pair.instantSeriesData) && pair.instantSeriesData.length > 0
-            ? pair.instantSeriesData
-            : [];
-          out.push(...instantSeriesData.map((series) => ({
-            label: series.label || `${pair.xSource} -> ${pair.ySource}`,
-            color: pair.color,
-            pointColor: pair.pointColor,
-            showLine: pair.showLine,
-            lineWidth: pair.lineWidth,
-            lineStyle: pair.lineStyle,
-            barMode: pair.barMode,
-            showBars: pair.showBars,
-            barColor: pair.barColor,
-            barWidth: pair.barWidth,
-            showArea: pair.showArea,
-            areaColor: pair.areaColor,
-            pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
-            pointSize: pair.pointSize,
-            points: series.points || [],
-          })));
-        }
-        return out;
-      });
+      const seriesList = chartSeriesListFromPairs(displayedPairs);
       const axisPairs = displayedPairs.length ? displayedPairs : (widget.xyPairs || []);
       drawXYChart(canvas, seriesList, {
         ...widget,
-        xAxisLabel: automaticChartAxisLabel(widget.xAxisLabel, axisPairs.map((pair) => pair.xSource || "time")),
-        yAxisLabel: automaticChartAxisLabel(widget.yAxisLabel, axisPairs.map((pair) => pair.ySource || "")),
+        xAxisLabel: automaticChartAxisLabel(widget.xAxisLabel, axisPairs.map((pair) => chartPairAxisSource(pair, "x"))),
+        yAxisLabel: automaticChartAxisLabel(widget.yAxisLabel, axisPairs.map((pair) => chartPairAxisSource(pair, "y"))),
       });
       canvasWrap.appendChild(canvas);
       body.appendChild(canvasWrap);
@@ -6333,7 +6373,14 @@ function refreshWidgetConfigPanel(widget) {
 
   sanitizeWidgetXYPairs(widget);
   sanitizeXYChartOptions(widget);
-  const choices = ["time", ...nodeNames];
+  const chartOutputNodes = graph.nodes.filter((node) => node.output);
+  const xyChartNodeNames = sortedWidgetNodeNames(chartOutputNodes.filter((node) => (
+    chartSourceValueKind(node.computedValue) === "xy"
+  )));
+  const matrixChartNodeNames = sortedWidgetNodeNames(chartOutputNodes.filter((node) => (
+    chartSourceValueKind(node.computedValue) === "matrix"
+  )));
+  const choices = ["time", ...xyChartNodeNames];
   const chartPairsSection = createWidgetSection();
   appendWidgetSectionTitle(chartPairsSection, "widget.xyPairsLabel");
 
@@ -6360,7 +6407,7 @@ function refreshWidgetConfigPanel(widget) {
     if (idx === activePairIndex) {
       selectBtn.classList.add("active");
     }
-    selectBtn.textContent = `${pair.xSource} -> ${pair.ySource}`;
+    selectBtn.textContent = chartPairLabel(pair);
     setConfigTooltip(selectBtn, "tooltip.widget.selectPair");
     selectBtn.addEventListener("click", () => {
       ui.activeChartPairByWidgetId.set(widget.id, idx);
@@ -6437,7 +6484,7 @@ function refreshWidgetConfigPanel(widget) {
   setConfigTooltip(addBtn, "tooltip.widget.addPair");
   addBtn.addEventListener("click", () => {
     runAction(() => {
-      const defaultY = nodeNames[0] || "time";
+      const defaultY = xyChartNodeNames[0] || "time";
         widget.xyPairs.push({
           xSource: "time",
           ySource: defaultY,
@@ -6472,45 +6519,91 @@ function refreshWidgetConfigPanel(widget) {
     const topRow = document.createElement("div");
     topRow.className = "chart-pair-top";
 
-    const xSel = document.createElement("select");
-    choices.forEach((name) => {
+    const sourceModeSelect = document.createElement("select");
+    ["xy", "matrix"].forEach((mode) => {
       const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name === "time" ? t("widget.xSourceTime") : name;
-      xSel.appendChild(opt);
+      opt.value = mode;
+      opt.textContent = t(`widget.seriesSourceMode.${mode}`);
+      sourceModeSelect.appendChild(opt);
     });
-    xSel.value = choices.includes(pair.xSource) ? pair.xSource : "time";
-    setConfigTooltip(xSel, "tooltip.widget.xSource");
-    xSel.addEventListener("change", () => {
+    sourceModeSelect.value = chartPairUsesMatrix(pair) ? "matrix" : "xy";
+    setConfigTooltip(sourceModeSelect, "tooltip.widget.seriesSourceMode");
+    sourceModeSelect.addEventListener("change", () => {
       runAction(() => {
-        widget.xyPairs[activePairIndex].xSource = xSel.value;
-        widget.xyPairs[activePairIndex].points = [];
-        widget.xyPairs[activePairIndex].seriesData = [];
-        widget.xyPairs[activePairIndex].instantSeriesData = [];
+        const target = widget.xyPairs[activePairIndex];
+        target.sourceMode = sourceModeSelect.value;
+        if (target.sourceMode === "matrix" && !target.matrixSource) {
+          target.matrixSource = matrixChartNodeNames[0] || "";
+        }
+        target.points = [];
+        target.seriesData = [];
+        target.instantSeriesData = [];
       });
     });
+    topRow.appendChild(sourceModeSelect);
 
-    const ySel = document.createElement("select");
-    choices.forEach((name) => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name === "time" ? t("widget.xSourceTime") : name;
-      ySel.appendChild(opt);
-    });
-    ySel.value = choices.includes(pair.ySource) ? pair.ySource : "time";
-    setConfigTooltip(ySel, "tooltip.widget.ySource");
-    ySel.addEventListener("change", () => {
-      runAction(() => {
-        widget.xyPairs[activePairIndex].ySource = ySel.value;
-        widget.xyPairs[activePairIndex].points = [];
-        widget.xyPairs[activePairIndex].seriesData = [];
-        widget.xyPairs[activePairIndex].instantSeriesData = [];
+    if (chartPairUsesMatrix(pair)) {
+      const matrixSel = document.createElement("select");
+      matrixChartNodeNames.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        matrixSel.appendChild(opt);
       });
-    });
+      matrixSel.value = matrixChartNodeNames.includes(pair.matrixSource) ? pair.matrixSource : (matrixChartNodeNames[0] || "");
+      setConfigTooltip(matrixSel, "tooltip.widget.matrixSeriesSource");
+      matrixSel.addEventListener("change", () => {
+        runAction(() => {
+          const target = widget.xyPairs[activePairIndex];
+          target.matrixSource = matrixSel.value;
+          target.points = [];
+          target.seriesData = [];
+          target.instantSeriesData = [];
+        });
+      });
+      topRow.appendChild(matrixSel);
+      activePairSection.appendChild(topRow);
+    } else {
+      const xSel = document.createElement("select");
+      choices.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name === "time" ? t("widget.xSourceTime") : name;
+        xSel.appendChild(opt);
+      });
+      xSel.value = choices.includes(pair.xSource) ? pair.xSource : "time";
+      setConfigTooltip(xSel, "tooltip.widget.xSource");
+      xSel.addEventListener("change", () => {
+        runAction(() => {
+          widget.xyPairs[activePairIndex].xSource = xSel.value;
+          widget.xyPairs[activePairIndex].points = [];
+          widget.xyPairs[activePairIndex].seriesData = [];
+          widget.xyPairs[activePairIndex].instantSeriesData = [];
+        });
+      });
 
-    topRow.appendChild(xSel);
-    topRow.appendChild(ySel);
-    activePairSection.appendChild(topRow);
+      const ySel = document.createElement("select");
+      choices.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name === "time" ? t("widget.xSourceTime") : name;
+        ySel.appendChild(opt);
+      });
+      ySel.value = choices.includes(pair.ySource) ? pair.ySource : "time";
+      setConfigTooltip(ySel, "tooltip.widget.ySource");
+      ySel.addEventListener("change", () => {
+        runAction(() => {
+          widget.xyPairs[activePairIndex].ySource = ySel.value;
+          widget.xyPairs[activePairIndex].points = [];
+          widget.xyPairs[activePairIndex].seriesData = [];
+          widget.xyPairs[activePairIndex].instantSeriesData = [];
+        });
+      });
+
+      topRow.appendChild(xSel);
+      topRow.appendChild(ySel);
+      activePairSection.appendChild(topRow);
+    }
 
     const modesRow = document.createElement("div");
     modesRow.className = "chart-pair-modes";
@@ -7015,6 +7108,11 @@ globalThis.Widgets = {
   sanitizeSliderWidgetOptions,
   sanitizeNumericWidgetOptions,
   sanitizeButtonWidgetOptions,
+  buildChartMatrixSeriesDefinitions,
+  buildChartMatrixInstantSeriesDefinitions,
+  chartPairLabel,
+  chartSourceValueKind,
+  chartSeriesListFromPairs,
   drawXYChart,
   renderScene2DWidgetBody,
   updateXYWidgetsFromComputedValues,

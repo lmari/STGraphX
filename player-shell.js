@@ -11,6 +11,7 @@
   const scene2dCore = global.STGraphXScene2D || {};
   const readDataCore = global.STGraphXReadDataCore || {};
   const graphFunctionHelpers = global.GraphFunctions?.helpers || {};
+  const CHART_SERIES_PALETTE = ["#2d7ff9", "#e67e22", "#2ca25f", "#9b59b6", "#d9485f", "#00a6a6", "#8b6f47", "#4d77a8"];
   const SUBMODEL_LIBRARY_ICONS = Object.freeze({
     module: "◆",
     layers: "▤",
@@ -51,6 +52,11 @@
 
   function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
+  }
+
+  function automaticChartPointColor(value, fallback) {
+    if (!Number.isFinite(value)) return fallback;
+    return CHART_SERIES_PALETTE[Math.abs(Math.trunc(value)) % CHART_SERIES_PALETTE.length];
   }
 
   function normalizeLang(raw) {
@@ -272,11 +278,14 @@
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -288,13 +297,14 @@
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;
@@ -667,6 +677,8 @@
           label: String(pair?.label ?? ""),
           xSource: String(pair?.xSource ?? "time"),
           ySource: String(pair?.ySource ?? ""),
+          sourceMode: pair?.sourceMode === "matrix" ? "matrix" : "xy",
+          matrixSource: String(pair?.matrixSource ?? ""),
           showTimeSeries: pair?.showTimeSeries !== false,
           showInstantProfile: pair?.showInstantProfile === true || pair?.seriesMode === "instant",
           color: /^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : "#2d7ff9",
@@ -939,9 +951,28 @@
     return [];
   }
 
+  function buildChartMatrixSeriesDefinitions(pair, matrix) {
+    if (!Array.isArray(matrix) || !matrix.every((row) => Array.isArray(row)
+      && (row.length === 2 || row.length === 3)
+      && Number.isFinite(row[0]) && Number.isFinite(row[1])
+      && (row.length < 3 || Number.isFinite(row[2])))) return [];
+    return matrix.map((row, index) => ({
+      label: `${pair.matrixSource}${matrix.length > 1 ? ` [${index}]` : ""}`,
+      point: { x: row[0], y: row[1], colorCode: row.length >= 3 ? row[2] : null },
+    }));
+  }
+
+  function buildChartMatrixInstantSeriesDefinitions(pair, matrix) {
+    const definitions = buildChartMatrixSeriesDefinitions(pair, matrix);
+    return definitions.length ? [{
+      label: String(pair.matrixSource ?? ""),
+      points: definitions.map((definition) => definition.point),
+    }] : [];
+  }
+
   function appendChartSeriesPoint(series, point) {
     const previous = series.points[series.points.length - 1];
-    if (previous && previous.x === point.x && previous.y === point.y) {
+    if (previous && previous.x === point.x && previous.y === point.y && previous.colorCode === point.colorCode) {
       return;
     }
     series.points.push(point);
@@ -957,7 +988,7 @@
           : [{ label: `${pair.xSource} -> ${pair.ySource}`, points: pair.points || [] }];
         result.push(...seriesData.map((series, index) => ({
           ...pair,
-          label: series.label || `${pair.xSource} -> ${pair.ySource}${seriesData.length > 1 ? ` [${index}]` : ""}`,
+          label: series.label || `${pair.sourceMode === "matrix" ? pair.matrixSource : `${pair.xSource} -> ${pair.ySource}`}${seriesData.length > 1 ? ` [${index}]` : ""}`,
           points: series.points || [],
         })));
       }
@@ -965,7 +996,7 @@
         const instantSeriesData = Array.isArray(pair.instantSeriesData) ? pair.instantSeriesData : [];
         result.push(...instantSeriesData.map((series) => ({
           ...pair,
-          label: series.label || `${pair.xSource} -> ${pair.ySource}`,
+          label: series.label || (pair.sourceMode === "matrix" ? pair.matrixSource : `${pair.xSource} -> ${pair.ySource}`),
           pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
           points: series.points || [],
         })));
@@ -1185,7 +1216,7 @@
         pointsToDraw.forEach((pt) => {
           const x = sx(pt.x);
           const y = sy(pt.y);
-          ctx.fillStyle = pair.pointColor || pair.color || "#2d7ff9";
+        ctx.fillStyle = automaticChartPointColor(pt.colorCode, pair.pointColor || pair.color || "#2d7ff9");
           ctx.beginPath();
           ctx.arc(x, y, pair.pointSize || 2, 0, Math.PI * 2);
           ctx.fill();
@@ -2818,6 +2849,29 @@
             })),
           };
           state.pairs.forEach((pair) => {
+            if (pair.sourceMode === "matrix") {
+              const matrix = nodeMap.get(pair.matrixSource)?.computedValue;
+              if (pair.showInstantProfile) {
+                pair.instantSeriesData = buildChartMatrixInstantSeriesDefinitions(pair, matrix);
+              } else {
+                pair.instantSeriesData = [];
+              }
+              if (pair.showTimeSeries) {
+                const seriesDefinitions = buildChartMatrixSeriesDefinitions(pair, matrix);
+                seriesDefinitions.forEach((definition, index) => {
+                  if (!pair.seriesData[index] || pair.seriesData[index].label !== definition.label) {
+                    pair.seriesData[index] = { label: definition.label, points: [] };
+                  }
+                  appendChartSeriesPoint(pair.seriesData[index], definition.point);
+                });
+                if (pair.seriesData.length > seriesDefinitions.length) {
+                  pair.seriesData = pair.seriesData.slice(0, seriesDefinitions.length);
+                }
+              } else {
+                pair.seriesData = [];
+              }
+              return;
+            }
             const xValue = pair.xSource === "time"
               ? Number(timeValue)
               : nodeMap.get(pair.xSource)?.computedValue;

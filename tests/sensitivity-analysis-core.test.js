@@ -28,6 +28,15 @@ const result = core.runSensitivity(model, {
 assert.equal(result.ok, true);
 assert.deepEqual(result.rows.map((row) => row.inputValue), [0, 1, 2]);
 assert.deepEqual(result.rows.map((row) => row.outputValue), [0, 2, 4]);
+const instantModel = {
+  ...model,
+  execution: { t0: 0, dt: 1, t1: 0 },
+};
+const instantResult = core.runSensitivity(instantModel, {
+  inputName: "gain", outputName: "result", min: 0, max: 2, samples: 3,
+});
+assert.equal(instantResult.ok, true, "a one-instant model is valid for sensitivity analysis");
+assert.deepEqual(instantResult.rows.map((row) => row.outputValue), [0, 0, 0]);
 assert.equal(core.runSensitivity(model, { inputName: "gain", outputName: "result", min: 2, max: 0, samples: 3 }).error, "range");
 assert.equal(core.sensitivityCsv(result.rows, "gain", "result"), '"gain","result"\n"0","0"\n"1","2"\n"2","4"');
 assert.equal(core.sensitivityCsv([{ inputValue: 1, outputValue: null, error: "runtime" }], "gain", "result"), '"gain","result","error"\n"1","","runtime"');
@@ -47,6 +56,16 @@ void (async () => {
   assert.equal(asyncResult.ok, true);
   assert.deepEqual(asyncResult.rows.map((row) => row.outputValue), [0, 2, 4]);
   assert.equal(progress.at(-1).completed, progress.at(-1).total);
+
+  const instantAsyncResult = await core.runSensitivityAsync(instantModel, {
+    inputName: "gain",
+    outputName: "result",
+    min: 0,
+    max: 2,
+    samples: 3,
+  });
+  assert.equal(instantAsyncResult.ok, true, "the asynchronous path accepts a one-instant model");
+  assert.deepEqual(instantAsyncResult.rows.map((row) => row.outputValue), [0, 0, 0]);
 
   let stopRequested = false;
   const interrupted = await core.runSensitivityAsync(model, {

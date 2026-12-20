@@ -126,6 +126,10 @@
   const FUNCTION_NAMES = new Set(
     Object.keys(MATH_SCOPE).filter((name) => typeof MATH_SCOPE[name] === "function"),
   );
+  // These names were legal variables and local functions in saved documents.
+  // Keep the value namespace compatible while resolving new built-in calls
+  // independently of an identically named node.
+  const NON_RESERVED_FUNCTION_NAMES = new Set(["fit", "predict", "modelParameters", "modelInfo"]);
 
   function mathScopeForEvaluation(options = {}) {
     if (typeof options.random !== "function") {
@@ -181,6 +185,10 @@
     return FUNCTION_NAMES.has(normalizeName(name));
   }
 
+  function isReservedFunctionName(name) {
+    return isFunctionName(name) && !NON_RESERVED_FUNCTION_NAMES.has(normalizeName(name));
+  }
+
   function isUniqueNodeName(nodes, name, exceptId = null) {
     const target = normalizeName(name);
     return !nodes.some((node) => node.id !== exceptId && normalizeName(node.name) === target);
@@ -191,7 +199,7 @@
     if (!isValidVariableName(normalized)) {
       return { ok: false, reason: "invalid", name: normalized };
     }
-    if (isFunctionName(normalized)) {
+    if (isReservedFunctionName(normalized)) {
       return { ok: false, reason: "function", name: normalized };
     }
     if (isReservedWord(normalized)) {
@@ -211,7 +219,7 @@
     while (
       !isUniqueNodeName(nodes, candidate, exceptId) ||
       isReservedWord(candidate) ||
-      isFunctionName(candidate)
+      isReservedFunctionName(candidate)
     ) {
       index += 1;
       candidate = `${seed}_${index}`;
@@ -318,6 +326,9 @@
   }
 
   function validateComputedValue(value) {
+    if (graphFunctions.helpers.isEstimator(value)) {
+      return { ok: true, kind: "estimator", value };
+    }
     if (isFiniteNumber(value)) {
       return { ok: true, kind: "number", value };
     }
@@ -374,7 +385,7 @@
       return { ok: true, kind: "array", value: JSON.parse(JSON.stringify(value)) };
     }
     if (value && typeof value === "object") {
-      return { ok: true, kind: "object", value: JSON.parse(JSON.stringify(value)) };
+      return { ok: true, kind: "object", value: graphFunctions.helpers.cloneExpressionValue(value) };
     }
     return { ok: false, reason: "type" };
   }
@@ -383,11 +394,14 @@
     const src = String(expression ?? "");
     const refs = new Set();
     const skipped = new Set(["true", "false", "null", "_", "this", "self", "__self", "$i", "$j", "$value", "time", "t0", "t1", "dt"]);
+    const brackets = [];
     let i = 0;
     let mode = "code";
     while (i < src.length) {
       const ch = src[i];
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === "\"" || ch === "`") {
           mode = ch;
           i += 1;
@@ -399,13 +413,14 @@
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
+          const prev = src.slice(0, i).trimEnd().slice(-1);
           let k = j;
           while (k < src.length && /\s/u.test(src[k])) {
             k += 1;
           }
           const isFunctionCall = src[k] === "(";
-          if (prev !== "." && !isFunctionCall && !skipped.has(token) && !/^\$(?:i)?[0-9]+$/u.test(token)) {
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          if (prev !== "." && !isRecordKey && !isFunctionCall && !skipped.has(token) && !/^\$(?:i)?[0-9]+$/u.test(token)) {
             refs.add(token);
           }
           i = j;
@@ -732,6 +747,9 @@
         return;
       case "array":
         node.elements.forEach((item) => validateAstReferences(item, knownNames, placeholderDepth));
+        return;
+      case "record":
+        node.entries.forEach((entry) => validateAstReferences(entry.value, knownNames, placeholderDepth));
         return;
       case "identifier":
         if (node.name === "_") {
@@ -1262,6 +1280,49 @@
     return preserveMatrixColumnSchema(matrix, out);
   }
 
+  function appendMatrices(matrix, appendedMatrix, axis = 0, prepend = false) {
+    if (!Number.isInteger(axis) || (axis !== 0 && axis !== 1)) {
+      throw new Error("append matrix axis must be 0 or 1");
+    }
+    if (axis === 1) {
+      if (getAgentFieldNames(matrix) || getAgentFieldNames(appendedMatrix)) {
+        throw new Error("append axis 1 is not supported for agent matrices");
+      }
+      if (getNamedColumnNames(matrix) || getNamedColumnNames(appendedMatrix)) {
+        throw new Error("append axis 1 is not supported for matrices with named columns");
+      }
+    }
+    const matrixColumns = matrix.length > 0 ? matrix[0].length : 0;
+    const appendedColumns = appendedMatrix.length > 0 ? appendedMatrix[0].length : 0;
+    if (!matrix.every((row) => Array.isArray(row) && row.length === matrixColumns)
+      || !appendedMatrix.every((row) => Array.isArray(row) && row.length === appendedColumns)) {
+      throw new Error("append requires a rectangular matrix");
+    }
+    if (axis === 0) {
+      if (matrixColumns !== appendedColumns) {
+        throw new Error("appended matrix column count does not match");
+      }
+      const first = prepend ? appendedMatrix : matrix;
+      const second = prepend ? matrix : appendedMatrix;
+      const out = [...first.map((row) => row.slice()), ...second.map((row) => row.slice())];
+      return preserveMatrixColumnSchema(matrix, out);
+    }
+    if (matrix.length !== appendedMatrix.length) {
+      throw new Error("appended matrix row count does not match");
+    }
+    return matrix.map((row, index) => (
+      prepend
+        ? [...appendedMatrix[index], ...row]
+        : [...row, ...appendedMatrix[index]]
+    ));
+  }
+
+  function appendMatrixValue(matrix, value, axis = 0, prepend = false) {
+    return isAppendMatrix(value)
+      ? appendMatrices(matrix, value, axis, prepend)
+      : appendMatrixVector(matrix, value, axis, prepend);
+  }
+
   function appendArrayValues(target, value, axis = 0) {
     if (!Array.isArray(target)) {
       if (Array.isArray(value) && !value.some((item) => Array.isArray(item))) {
@@ -1278,7 +1339,7 @@
       const out = [...target, value];
       return preserveMatrixColumnSchema(target, out);
     }
-    return appendMatrixVector(target, value, axis);
+    return appendMatrixValue(target, value, axis);
   }
 
   function removeArrayValues(target, count, fromStart = false) {
@@ -1316,7 +1377,7 @@
         i += 2;
         continue;
       }
-      if ("+-*/%^<>()[],!:. ".replace(/\s/g, "").includes(ch)) {
+      if ("+-*/%^<>()[]{},!:. ".replace(/\s/g, "").includes(ch)) {
         tokens.push({ type: "op", value: ch });
         i += 1;
         continue;
@@ -1535,6 +1596,26 @@
       const token = peek();
       if (!token) {
         throw new SyntaxError("Unexpected end of input");
+      }
+      if (match("{")) {
+        const entries = [];
+        const keys = new Set();
+        if (!match("}")) {
+          do {
+            const key = next();
+            if (!key || !["identifier", "string"].includes(key.type)) {
+              throw new SyntaxError("Expected a record field name");
+            }
+            if (["__proto__", "prototype", "constructor"].includes(key.value) || keys.has(key.value)) {
+              throw new SyntaxError(`Invalid or duplicate record field: ${key.value}`);
+            }
+            keys.add(key.value);
+            expect(":");
+            entries.push({ key: key.value, value: parsePipeline() });
+          } while (match(","));
+          expect("}");
+        }
+        return { type: "record", entries };
       }
       if (match("(")) {
         const expr = parsePipeline();
@@ -1868,6 +1949,8 @@
         return node.value;
       case "array":
         return node.elements.map((item) => evaluateAstNode(item, scope, hooks));
+      case "record":
+        return Object.freeze(Object.fromEntries(node.entries.map((entry) => [entry.key, evaluateAstNode(entry.value, scope, hooks)])));
       case "identifier":
         {
           if (node.name === "_" && scope?.[PIPELINE_PLACEHOLDER_SCOPE_KEY] !== true) {
@@ -1884,6 +1967,9 @@
         }
       case "member": {
         const target = evaluateAstNode(node.target, scope, hooks);
+        if (graphFunctions.helpers.isEstimator(target)) {
+          throw new Error("Use modelParameters or modelInfo to inspect an estimator");
+        }
         if (target == null || (typeof target !== "object" && !Array.isArray(target))) {
           throw new Error("member access requires an object or array");
         }
@@ -2097,10 +2183,10 @@
           if (hasMatrix && matrixIndex >= 0 && values.length >= 2) {
             let result = values[matrixIndex];
             for (let index = matrixIndex - 1; index >= 0; index -= 1) {
-              result = appendMatrixVector(result, values[index], axis, true);
+              result = appendMatrixValue(result, values[index], axis, true);
             }
             for (let index = matrixIndex + 1; index < values.length; index += 1) {
-              result = appendMatrixVector(result, values[index], axis);
+              result = appendMatrixValue(result, values[index], axis);
             }
             return result;
           }
@@ -2255,7 +2341,9 @@
             localFunctionStack: [...stack, node.name],
           });
         }
-        const functionResult = lookupEvaluationScopeValue(scope, node.name);
+        const functionResult = NON_RESERVED_FUNCTION_NAMES.has(node.name)
+          ? { found: true, value: scope[EVALUATION_MATH_SCOPE][node.name] }
+          : lookupEvaluationScopeValue(scope, node.name);
         if (!functionResult.found) {
           throw new ReferenceError(`${node.name} is not defined`);
         }
@@ -2638,6 +2726,7 @@
       return src;
     }
 
+    const brackets = [];
     let out = "";
     let i = 0;
     let mode = "code";
@@ -2645,6 +2734,8 @@
       const ch = src[i];
 
       if (mode === "code") {
+        if ("([{".includes(ch)) brackets.push(ch);
+        else if (")]}".includes(ch)) brackets.pop();
         if (ch === "'" || ch === '"' || ch === "`") {
           mode = ch;
           out += ch;
@@ -2657,8 +2748,11 @@
             j += 1;
           }
           const token = src.slice(i, j);
-          const prev = i > 0 ? src[i - 1] : "";
-          out += token === from && prev !== "." ? to : token;
+          const prev = src.slice(0, i).trimEnd().slice(-1);
+          let k = j;
+          while (k < src.length && /\s/u.test(src[k])) k += 1;
+          const isRecordKey = src[k] === ":" && (prev === "{" || (prev === "," && brackets.at(-1) === "{"));
+          out += token === from && prev !== "." && !isRecordKey && src[k] !== "(" ? to : token;
           i = j;
           continue;
         }
@@ -3201,6 +3295,7 @@
     isValidVariableName,
     isReservedWord,
     isFunctionName,
+    isReservedFunctionName,
     isUniqueNodeName,
     validateNodeName,
     makeUniqueName,
