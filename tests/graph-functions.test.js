@@ -29,10 +29,23 @@ const guidedFunctionNames = new Set([
   "count", "indicesWhere", "frequency", "readData",
   "append", "array", "filter",
   "if",
+  "integral", "map",
+  "getModelProperty", "getProperty", "setModelProperty", "setProperty", "reduce",
+  "grid", "neighbors", "fit", "predict", "modelParameters", "modelInfo",
 ]);
 for (const name of guidedFunctionNames) {
   assert.ok(context.window.GraphFunctions.expressionDocs.functions[name].guidedEditor, `${name} requires guided editor metadata`);
 }
+assert.equal(
+  context.window.GraphFunctions.expressionDocs.functions.append.guidedEditor.variants
+    .find((variant) => variant.id === "axis").matchesCallArguments(["matrix", "row", "1"]),
+  true,
+);
+assert.equal(
+  context.window.GraphFunctions.expressionDocs.functions.append.guidedEditor.variants
+    .find((variant) => variant.id === "axis").requiresArrayFirstArgument,
+  true,
+);
 Object.entries(context.window.GraphFunctions.expressionDocs.functions).forEach(([name, entry]) => {
   assert.equal(Boolean(entry.guidedEditor), guidedFunctionNames.has(name), `${name} guided editor availability`);
   if (!entry.guidedEditor) return;

@@ -1,6 +1,6 @@
 # STGraphX: Readme
 
-versione 20 dicembre 2026
+versione 21 dicembre 2026
 
 Copyright (c) 2026 Luca Mari
 
@@ -8,7 +8,7 @@ Copyright (c) 2026 Luca Mari
 
 STGraphX è un editor ed esecutore di modelli di sistemi dinamici a grafo orientato.
 
-È una reimplementazione di STGraph, da Java a JavaScript, realizzata interamente in _agent engineering_ con GPT-Codex-5.x (ho guardato ma mai toccato il codice generato, che al momento è di circa 75k linee JS, 1k linee HTML, 5k linee CSS, 5k linee Rust).
+È una reimplementazione di <a href="https://lmari.github.io/stgraph" target="_blank" rel="noopener noreferrer">STGraph</a>, da Java a JavaScript, realizzata interamente in _agent engineering_ con GPT-Codex-5.x (il codice generato è stato revisionato ma mai scritto direttamente: al momento è di circa 78k linee JS, 10k linee Rust, 5k linee CSS, 1k linee HTML).
 
 Si può provare <a href="https://lmari.github.io/STGraphX" target="_blank" rel="noopener noreferrer">direttamente da questo repo GitHub</a>.
 
@@ -36,6 +36,8 @@ STGraphX è un'applicazione JavaScript con tre opzioni di uso:
 * API Javascript.
 
 Ha un'interfaccia utente responsive, che lo rende utilizzabile anche su tablet.
+
+L'engine di esecuzione è implementato in JavaScript; è presente una versione sperimentale in Rust, utilizzabile solo per esecuzione completa.
 
 ### Implementati
 
@@ -92,11 +94,12 @@ Ha un'interfaccia utente responsive, che lo rende utilizzabile anche su tablet.
 * Funzioni "special form" per operare su vettori e matrici: `array`, `reduce`, `map`, `filter` (*)
 * Una funzione per leggere celle e intervalli da file dati in formato xlsx
 * Gestione di proprietà custom per il modello e i singoli nodi e funzioni `getModelProperty`/`getProperty` e `setModelProperty`/`setProperty` (**)
+* Prima implementazione di funzioni `fit` e `predict` per machine learning (**)
 * Prima gestione in logica ABM dichiarativa / funzionale, mediante variabili di sistema `self` e `$i$` (**)
 
 #### Funzionalità di interfaccia utente
 
-* Editor per espressioni, con controllo sintattico dinamico, visualizzazione dei valori attuali, help contestuale (*)
+* Editor per espressioni, con controllo sintattico dinamico, visualizzazione dei valori attuali, help contestuale, builder per funzioni contestuale (*)
 * Visualizzazione alternata per il grafo e i widget
 * Gestione di una dashboard a più pagine per raggruppare widget (**)
 * Enfatizzazione delle frecce sul nodo selezionato

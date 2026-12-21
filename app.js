@@ -2339,7 +2339,8 @@ function localizeExpressionErrorMessage(message) {
   }
   const expectsNArgsMatch = raw.match(/^([A-Za-z_$][A-Za-z0-9_$]*) expects exactly (\d+) arguments?$/i);
   if (expectsNArgsMatch) {
-    return t("expr.error.expectsExactlyArgs", { name: expectsNArgsMatch[1], count: expectsNArgsMatch[2] });
+    const count = expectsNArgsMatch[2];
+    return t(count === "1" ? "expr.error.expectsExactlyOneArg" : "expr.error.expectsExactlyArgs", { name: expectsNArgsMatch[1], count });
   }
   const expectsRangeArgsMatch = raw.match(/^([A-Za-z_$][A-Za-z0-9_$]*) expects (\d+) to (\d+) arguments?$/i);
   if (expectsRangeArgsMatch) {
@@ -6027,6 +6028,25 @@ function guidedEditorForExpressionEntry(entry) {
   return entry?.guidedEditor || null;
 }
 
+function guidedCallFirstArgumentIsKnownArray(argumentsList) {
+  const firstArgument = String(argumentsList?.[0] ?? "").trim();
+  if (/^\[/.test(firstArgument) || /^(?:array|append|range|remove|setAt|setRow|setCol|resize|transpose|flatten|row|col)\s*\(/.test(firstArgument)) {
+    return true;
+  }
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(firstArgument)) {
+    return false;
+  }
+  const sourceNode = graph.nodes.find((node) => node?.name === firstArgument);
+  return Array.isArray(sourceNode?.computedValue);
+}
+
+function guidedVariantMatchesCallArguments(variant, argumentsList) {
+  if (typeof variant?.matchesCallArguments !== "function" || !variant.matchesCallArguments(argumentsList)) {
+    return false;
+  }
+  return !variant.requiresArrayFirstArgument || guidedCallFirstArgumentIsKnownArray(argumentsList);
+}
+
 function appendConditionalGuidedFunctionBuilder(entry, guidedEditor, core) {
   const builder = document.createElement("div");
   builder.className = "expression-guided-builder expression-guided-conditional";
@@ -6233,12 +6253,19 @@ function appendGuidedFunctionBuilder(entry, guidedEditor = guidedEditorForExpres
     const call = inputEl ? core.findCallAtCursor(inputEl.value, entry.name, inputEl.selectionStart ?? 0) : null;
     const callArguments = call ? core.splitTopLevelArguments(call.argument) : [];
     const argumentCount = callArguments.length;
-    selectedVariant = variants.find((variant) => (
+    const matchingVariant = variants.find((variant) => (
       (variant.argumentCounts || []).includes(argumentCount)
       && (variant.fixedArguments || []).every((value, index) => (
         callArguments[callArguments.length - variant.fixedArguments.length + index] === value
       ))
-    )) || variants.find((variant) => (variant.argumentCounts || []).includes(argumentCount)) || variants[0] || null;
+      && guidedVariantMatchesCallArguments(variant, callArguments)
+    ));
+    selectedVariant = matchingVariant || variants.find((variant) => (
+      (variant.argumentCounts || []).includes(argumentCount)
+      && (variant.fixedArguments || []).every((value, index) => (
+        callArguments[callArguments.length - variant.fixedArguments.length + index] === value
+      ))
+    )) || variants[0] || null;
     const variantField = document.createElement("label");
     variantField.className = "expression-guided-field expression-guided-variant";
     const variantCaption = document.createElement("span");
