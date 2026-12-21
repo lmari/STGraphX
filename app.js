@@ -16414,6 +16414,12 @@ async function executeModelWithRustEngine() {
   updateExecutionProgress(Number(graph.execution.t0));
   setStatusKey("status.rustEngineLoading");
   try {
+    // The Rust engine receives a self-contained document. Prepare the same
+    // submodel templates and readData workbook caches used by the JS runtime
+    // before exporting that document.
+    if (!await prepareSubmodelsForExecution()) {
+      return;
+    }
     await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
     const modelDocument = await buildRustEngineModelDocument();
     await rustEngineAdapter.load();

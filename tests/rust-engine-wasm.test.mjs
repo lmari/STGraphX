@@ -114,6 +114,29 @@ const submodelResult = JSON.parse(executeModelJson(JSON.stringify({
 assert.equal(submodelResult.nodeCount, 2);
 assert.equal(submodelResult.snapshots.at(-1).values.result, 7);
 
+const dynamicParameterSubmodelResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 0, randomSeed: 0 },
+  nodes: [
+    { id: 1, name: "source", type: "parameter", valueExpression: "2" },
+    { id: 2, name: "plant", type: "submodel", modelPath: "plant.json", inputBindings: { input: "source" } },
+    { id: 3, name: "result", type: "algebraic", output: true, valueExpression: "plant.output" },
+  ],
+  edges: [],
+  submodels: {
+    "plant.json": {
+      version: 1,
+      nodes: [
+        { id: 1, name: "input", type: "parameter", input: true, valueExpression: "0" },
+        { id: 2, name: "derived", type: "parameter", valueExpression: "input*2" },
+        { id: 3, name: "output", type: "algebraic", output: true, valueExpression: "derived" },
+      ],
+      edges: [],
+    },
+  },
+})));
+assert.equal(dynamicParameterSubmodelResult.snapshots.at(-1).values.result, 4);
+
 const unitResult = JSON.parse(executeModelJson(JSON.stringify({
   version: 1,
   nodes: [

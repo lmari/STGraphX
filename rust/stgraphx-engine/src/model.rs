@@ -312,6 +312,7 @@ impl<'a> FlatModelBuilder<'a> {
                     // normally have no dependencies, hence it becomes algebraic in
                     // the flattened execution graph.
                     flattened.node_type = "algebraic".to_string();
+                    flattened.dynamic_parameter = true;
                     flattened.value_expression = override_expression.clone();
                 }
             }
@@ -501,6 +502,35 @@ impl CompiledModel {
             incoming[to_index].push(from_index);
         }
 
+        // An input parameter bound by a parent model is evaluated as an
+        // algebraic node after flattening. Parameters depending on it must be
+        // evaluated dynamically as well; otherwise a legitimate parameter
+        // chain inside a submodel would be rejected as an incoming edge to a
+        // parameter. Keep the original restriction for every other edge.
+        let mut dynamic_parameters = document
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(index, node)| node.dynamic_parameter.then_some(index))
+            .collect::<HashSet<_>>();
+        loop {
+            let mut changed = false;
+            for (index, node) in document.nodes.iter().enumerate() {
+                if node.node_type == "parameter"
+                    && !dynamic_parameters.contains(&index)
+                    && incoming[index]
+                        .iter()
+                        .any(|predecessor| dynamic_parameters.contains(predecessor))
+                {
+                    dynamic_parameters.insert(index);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+
         let definitions = unit::parse_definitions(&document.unit_definitions);
         let time_unit = unit::parse(&document.execution.time_unit, &definitions)
             .map_err(EngineError::InvalidUnit)?;
@@ -519,9 +549,10 @@ impl CompiledModel {
 
             let compiled = match node.node_type.as_str() {
                 "parameter" => {
-                    if incoming[index]
-                        .iter()
-                        .any(|predecessor| document.nodes[*predecessor].node_type != "parameter")
+                    if !dynamic_parameters.contains(&index)
+                        && incoming[index].iter().any(|predecessor| {
+                            document.nodes[*predecessor].node_type != "parameter"
+                        })
                     {
                         return Err(EngineError::IncomingEdgeToParameter(node.name.clone()));
                     }
@@ -545,7 +576,11 @@ impl CompiledModel {
                         visible: !node.hidden,
                         unit: units[&node.name].clone(),
                         unit_declared: !node.unit.trim().is_empty(),
-                        kind: NodeKind::Parameter,
+                        kind: if dynamic_parameters.contains(&index) {
+                            NodeKind::Algebraic
+                        } else {
+                            NodeKind::Parameter
+                        },
                         expression,
                         integral_derivative: None,
                         initial_expression: None,

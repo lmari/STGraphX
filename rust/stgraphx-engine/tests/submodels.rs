@@ -34,6 +34,34 @@ fn evaluates_an_algebraic_submodel_with_bound_inputs() {
 }
 
 #[test]
+fn evaluates_parameter_chains_from_a_bound_submodel_input() {
+    let source = r#"{
+      "version": 1,
+      "execution": {"t0": 0, "dt": 1, "t1": 0},
+      "nodes": [
+        {"id": 1, "name": "source", "type": "parameter", "valueExpression": "2"},
+        {"id": 2, "name": "plant", "type": "submodel", "modelPath": "plant.json", "inputBindings": {"input": "source"}},
+        {"id": 3, "name": "result", "type": "algebraic", "output": true, "valueExpression": "plant.output"}
+      ],
+      "edges": [],
+      "submodels": {
+        "plant.json": {
+          "version": 1,
+          "nodes": [
+            {"id": 1, "name": "input", "type": "parameter", "input": true, "valueExpression": "0"},
+            {"id": 2, "name": "derived", "type": "parameter", "valueExpression": "input*2"},
+            {"id": 3, "name": "output", "type": "algebraic", "output": true, "valueExpression": "derived"}
+          ],
+          "edges": []
+        }
+      }
+    }"#;
+
+    let model = compile_json(source).expect("bound parameter chains should compile");
+    assert_eq!(model.evaluate().unwrap().scalar("result"), Some(4.0));
+}
+
+#[test]
 fn advances_state_inside_a_submodel_with_the_parent_time_base() {
     let source = r#"{
       "version": 1,

@@ -148,6 +148,11 @@ pub struct NodeDocument {
     /// of the persisted STGraphX document format.
     #[serde(skip)]
     pub hidden: bool,
+    /// Marks an input parameter replaced by a binding from its parent model.
+    /// The marker is internal to the flattened document and is propagated by
+    /// the compiler to parameter expressions that depend on that binding.
+    #[serde(skip)]
+    pub dynamic_parameter: bool,
 }
 
 /// Directed dependency stored in an STGraphX model document.
