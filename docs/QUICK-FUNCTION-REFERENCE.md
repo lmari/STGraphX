@@ -1,6 +1,6 @@
 # STGraphX - Quick Function Reference
 
-Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.20).
+Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.21).
 
 Regenerate with `npm run docs:functions`.
 
@@ -224,13 +224,13 @@ Assignment of a custom property on the current variable, returning the assigned 
 
 **Signature:** `append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)`
 
-Concatenates two or more values in sequence. On vectors it appends elements or vectors. If a matrix is present, axis=0 (default) concatenates rows and axis=1 columns: argument order determines whether they are placed before or after the matrix. Agent matrices support axis=0 only.
+Concatenates two or more values in sequence. On vectors it appends elements or vectors. If a matrix is present, axis=0 (default) concatenates rows and axis=1 columns; matrices must have equal size on the other axis. Argument order determines whether they are placed before or after the matrix. Agent matrices support axis=0 only.
 
 *Examples*
 - `append([1,2], 3, [4,5])`
 - `append([[1,2]], [3,4], [5,6])`
-- `append([[1,2],[3,4]], [5,6], 1)`
-- `append([5,6], [[1,2],[3,4]], 1)`
+- `append([[1,2],[3,4]], [[5,6],[7,8]])`
+- `append([[1,2],[3,4]], [[5,6],[7,8]], 1)`
 
 ---
 
@@ -600,6 +600,94 @@ Union of two vectors, without duplicates and preserving first appearance order.
 *Examples*
 - `union([1,2], [2,3]) -> [1,2,3]`
 
+## Machine Learning
+
+### `kMeansFit`
+
+**Signature:** `kMeansFit(X, options)`
+
+Learns an immutable k-means estimator that clusters the rows of matrix X. options requires `k` (cluster count); it may also contain `init` (`"kmeans++"` or `"random"`), `maxIterations`, `tolerance`, `standardize`, and `seed`. Use `seed` for repeatable results and `standardize: true` for features with very different scales. JavaScript engine only.
+
+*Examples*
+- `kMeansFit(X, {k: 3, seed: 42})`
+
+---
+
+### `kMeansInfo`
+
+**Signature:** `kMeansInfo(estimator)`
+
+Returns k-means estimator information, including input, options, and diagnostics.
+
+*Examples*
+- `kMeansInfo(estimator).diagnostics.inertia`
+
+---
+
+### `kMeansParams`
+
+**Signature:** `kMeansParams(estimator)`
+
+Returns k-means learned parameters: `{centers: matrix}`.
+
+*Examples*
+- `kMeansParams(estimator).centers`
+
+---
+
+### `kMeansPredict`
+
+**Signature:** `kMeansPredict(estimator, X)`
+
+Assigns each row of X the cluster index from a k-means estimator. X must have the same feature count and order used for training.
+
+*Examples*
+- `kMeansPredict(estimator, [[1,2]])`
+
+---
+
+### `logisticFit`
+
+**Signature:** `logisticFit(X, y[, options])`
+
+Learns an immutable binary logistic classifier from the rows of matrix X and a 0/1 vector y. options may contain `standardize` (default true), `maxIterations` (100), `tolerance` (1e-8), `l2` (0), and `threshold` (0.5). `l2` regularizes coefficients but not the intercept; increase it if the design matrix is singular. JavaScript engine only.
+
+*Examples*
+- `logisticFit(X, y, {l2: 0.1})`
+
+---
+
+### `logisticInfo`
+
+**Signature:** `logisticInfo(estimator)`
+
+Returns logistic-classifier information, including input, options, and diagnostics.
+
+*Examples*
+- `logisticInfo(classifier).diagnostics.accuracy`
+
+---
+
+### `logisticParams`
+
+**Signature:** `logisticParams(estimator)`
+
+Returns logistic-regression learned parameters: `{coefficients: vector}`.
+
+*Examples*
+- `logisticParams(classifier).coefficients`
+
+---
+
+### `logisticPredict`
+
+**Signature:** `logisticPredict(estimator, X[, mode])`
+
+Classifies rows of X with a logistic estimator. Without mode it returns 0 or 1 using the learned threshold; with `"probability"` it returns class-1 probabilities. X must have the same feature count and order used for training.
+
+*Examples*
+- `logisticPredict(classifier, X, "probability")`
+
 ## Statistical and probabilistic functions
 
 ### `average`
@@ -689,14 +777,6 @@ Exponential distribution; rate defaults to 1. If x is omitted it samples a value
 
 ---
 
-### `fit`
-
-**Signature:** `fit(method, X, options)`
-
-Learns an immutable estimator: fit("kmeans", X, {k: 3, seed: 42}). X is a non-empty numeric matrix with observations in rows and features in columns. Options: required k (1..row count), init="kmeans++" or "random", maxIterations=100, tolerance=0.0001 (maximum centroid displacement), standardize=false, integer seed 0..4294967295. If omitted, seed is drawn from the model generator and recorded in modelInfo. One initialization, squared Euclidean distance; empty groups retain their previous centroid. Use a parameter or a state with transition this to retain the estimator during simulation. JavaScript engine only.
-
----
-
 ### `gaussian`
 
 **Signature:** `gaussian([mu, sigma], x, mode)`
@@ -745,28 +825,6 @@ Mode of a non-empty numeric vector or matrix. Returns the most frequent value; t
 
 ---
 
-### `modelInfo`
-
-**Signature:** `modelInfo(estimator)`
-
-Returns a record with type, method, version, input, options and diagnostics. input contains features and preprocessing; with standardization it also includes mean and scale. diagnostics contains iterations, converged and inertia (sum of squared distances in training space).
-
-*Examples*
-- `modelInfo(estimator).diagnostics.inertia`
-
----
-
-### `modelParameters`
-
-**Signature:** `modelParameters(estimator)`
-
-Returns a copy of the learned parameters. For k-means this is the record {centers: matrix}, with one centroid per row in the training coordinate space (standardized when requested).
-
-*Examples*
-- `modelParameters(estimator).centers`
-
----
-
 ### `poisson`
 
 **Signature:** `poisson([rate], x, mode)`
@@ -787,17 +845,6 @@ Polynomial least-squares regression with an intercept. `degree` is a non-negativ
 
 *Examples*
 - `polynomialRegression([0,1,2],[1,4,9],2) -> approximately [1,2,1,1,0]`
-
----
-
-### `predict`
-
-**Signature:** `predict(estimator, X)`
-
-Assigns each row of X to the nearest centroid of a k-means estimator; returns a vector of indices from 0 to k-1. Requires the same feature count and order as training and applies the learned preprocessing, if any. Ties choose the lowest index; [] returns []. Does not modify the estimator.
-
-*Examples*
-- `predict(estimator, [[1,2],[3,4]])`
 
 ---
 

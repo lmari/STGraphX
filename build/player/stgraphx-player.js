@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-12-20T14:02:46.757Z
+ * Generated: 2026-12-22T19:56:37.744Z
  */
 
 /* --- i18n-inline.js --- */
@@ -13,7 +13,7 @@
 
 window.STGraphXAppMeta = {
   author: "Luca Mari",
-  releaseDate: "2026.12.20",
+  releaseDate: "2026.12.22",
   license: "MPL-2.0",
   copyright: "Copyright (c) 2026 Luca Mari",
 };
@@ -447,29 +447,48 @@ window.STGraphXI18nBundles = {
     "expr.help.polynomialRegression": "Regressione polinomiale ai minimi quadrati, con intercetta. `degree` è un intero non negativo, predefinito 1; occorrono almeno degree+1 osservazioni e valori x distinti sufficienti. Restituisce il vettore [a0,a1,...,R²,RMSE]: coefficienti in ordine crescente di potenza (a0+a1*x+...) seguiti da R² e RMSE. RMSE è sqrt(sum((y-yStimata)^2)/n), nelle unità di y, senza correzione per i gradi di libertà. Il grado 0 stima la media. Con y costante R² vale 1. Usa QR con dati riscalati; segnala basi numericamente dipendenti o risultati non rappresentabili. Con gradi elevati o x molto traslati, i coefficienti nelle coordinate originali possono perdere precisione. Esempi: polynomialRegression([0,1,2],[1,4,9],2) -> circa [1,2,1,1,0].",
     "expr.help.pipelinePlaceholder": "Segnaposto della pipeline `|>`. Nella parte destra rappresenta il valore, calcolato una sola volta, della parte sinistra. `|>` ha la precedenza più bassa ed è associativo a sinistra. Esempi: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
     "expr.help.pipeline": "Applica l'espressione a destra al valore prodotto a sinistra. Nella parte destra `_` indica quel valore, calcolato una sola volta. `|>` ha la precedenza più bassa ed è associativo a sinistra; `_` è valido solo a destra di una pipeline. Esempi: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
-    "expr.help.fit": "Apprende uno stimatore immutabile: fit(\"kmeans\", X, {k: 3, seed: 42}). X è una matrice numerica non vuota con osservazioni sulle righe e variabili sulle colonne. Opzioni: k obbligatorio (1..numero righe), init=\"kmeans++\" oppure \"random\", maxIterations=100, tolerance=0.0001 (spostamento massimo dei centroidi), standardize=false, seed intero 0..4294967295. Se manca seed, viene estratto dal generatore del modello e conservato in modelInfo. Una sola inizializzazione, distanza euclidea al quadrato; i gruppi vuoti conservano il centroide precedente. Usare un parametro o uno stato con transizione this per conservare lo stimatore durante la simulazione. Solo motore JavaScript.",
-    "expr.help.predict": "Assegna ogni riga di X al centroide più vicino dello stimatore k-means; restituisce un vettore di indici da 0 a k-1. Richiede lo stesso numero e ordine di variabili dell’addestramento e applica la trasformazione appresa, se presente. A parità sceglie l’indice minore; [] produce []. Non modifica lo stimatore. Esempio: predict(stimatore, [[1,2],[3,4]]).",
-    "expr.help.modelParameters": "Restituisce una copia dei parametri appresi. Per k-means è il record {centers: matrice}, con un centroide per riga nello spazio usato per l’addestramento (standardizzato se richiesto). Esempio: modelParameters(stimatore).centers.",
-    "expr.help.modelInfo": "Restituisce un record con type, method, version, input, options e diagnostics. input contiene features e preprocessing; con standardizzazione anche mean e scale. diagnostics contiene iterations, converged e inertia (somma delle distanze al quadrato nello spazio di addestramento). Esempio: modelInfo(stimatore).diagnostics.inertia.",
-    "expr.error.estimatorExpected": "È richiesto uno stimatore prodotto da fit",
+    "expr.help.kMeansFit": "Apprende uno stimatore k-means immutabile che raggruppa le righe della matrice X. options richiede `k` (numero di gruppi); può inoltre contenere `init` (`\"kmeans++\"` o `\"random\"`), `maxIterations`, `tolerance`, `standardize` e `seed`. Usare `seed` per risultati ripetibili e `standardize: true` quando le colonne hanno scale molto diverse. Solo motore JavaScript. Esempio: `kMeansFit(X, {k: 3, seed: 42})`.",
+    "expr.help.kMeansPredict": "Assegna a ogni riga di X l’indice del gruppo dello stimatore k-means. X deve avere lo stesso numero e ordine di variabili usato nell’addestramento. Esempio: `kMeansPredict(stimatore, [[1,2]])`.",
+    "expr.help.logisticFit": "Apprende un classificatore logistico binario immutabile dalle righe della matrice X e dal vettore y di 0 e 1. options può contenere `standardize` (predefinito true), `maxIterations` (100), `tolerance` (1e-8), `l2` (0) e `threshold` (0.5). `l2` regolarizza i coefficienti, esclusa l’intercetta; aumentarlo se la matrice di progetto è singolare. Solo motore JavaScript. Esempio: `logisticFit(X, y, {l2: 0.1})`.",
+    "expr.help.logisticPredict": "Classifica le righe di X con uno stimatore logistico. Senza mode restituisce 0 o 1 secondo la soglia appresa; con `\"probability\"` restituisce le probabilità della classe 1. X deve avere lo stesso numero e ordine di variabili usato nell’addestramento. Esempio: `logisticPredict(classificatore, X, \"probability\")`.",
+    "expr.help.modelParameters": "Restituisce una copia dei parametri appresi. Per k-means è il record {centers: matrice}; per logistic è {coefficients: vettore}, con intercetta al primo posto e coefficienti nello spazio standardizzato quando richiesto. Esempio: `modelParameters(stimatore).coefficients`.",
+    "expr.help.modelInfo": "Restituisce un record con type, method, version, input, options e diagnostics. input contiene features e preprocessing; con standardizzazione anche mean e scale. Per k-means diagnostics contiene iterations, converged e inertia; per logistic contiene iterations, converged, loss e accuracy. Esempio: `modelInfo(stimatore).diagnostics.accuracy`.",
+    "expr.help.kMeansParams": "Restituisce i parametri appresi da k-means: `{centers: matrice}`. Esempio: `kMeansParams(stimatore).centers`.",
+    "expr.help.kMeansInfo": "Restituisce le informazioni dello stimatore k-means, incluse input, options e diagnostics. Esempio: `kMeansInfo(stimatore).diagnostics.inertia`.",
+    "expr.help.logisticParams": "Restituisce i parametri appresi dalla regressione logistica: `{coefficients: vettore}`. Esempio: `logisticParams(classificatore).coefficients`.",
+    "expr.help.logisticInfo": "Restituisce le informazioni del classificatore logistico, incluse input, options e diagnostics. Esempio: `logisticInfo(classificatore).diagnostics.accuracy`.",
+    "expr.error.estimatorExpected": "È richiesto uno stimatore prodotto da una funzione di apprendimento",
     "expr.error.learningMatrix": "I dati di apprendimento devono essere una matrice rettangolare non vuota di numeri finiti",
     "expr.error.learningFeatures": "I dati devono essere una matrice numerica rettangolare con il numero di variabili atteso",
     "expr.error.learningRange": "Il calcolo di apprendimento supera la precisione o l’intervallo numerico disponibile",
-    "expr.error.fitArguments": "fit richiede metodo, dati e un record di opzioni",
-    "expr.error.fitMethod": "fit supporta attualmente soltanto kmeans",
-    "expr.error.fitOptions": "Le opzioni di fit devono essere un record",
+    "expr.error.kMeansFitArguments": "kMeansFit richiede una matrice e un record di opzioni",
+    "expr.error.logisticFitArguments": "logisticFit richiede una matrice, i target binari e un record di opzioni facoltativo",
+    "expr.error.fitOptions": "Le opzioni di apprendimento devono essere un record",
     "expr.error.kmeansK": "k di kmeans deve essere un intero tra 1 e il numero di osservazioni",
     "expr.error.kmeansInit": "init di kmeans deve essere kmeans++ oppure random",
     "expr.error.kmeansIterations": "maxIterations di kmeans deve essere un intero positivo",
     "expr.error.kmeansTolerance": "tolerance di kmeans deve essere un numero finito non negativo",
     "expr.error.kmeansStandardize": "standardize di kmeans deve essere true oppure false",
     "expr.error.kmeansSeed": "seed di kmeans deve essere un intero tra 0 e 4294967295",
-    "expr.error.predictArguments": "predict richiede uno stimatore e una matrice",
+    "expr.error.kMeansPredictArguments": "kMeansPredict richiede uno stimatore k-means e una matrice",
+    "expr.error.logisticPredictArguments": "logisticPredict richiede uno stimatore logistico, una matrice e un modo facoltativo",
     "expr.error.modelParametersArguments": "modelParameters richiede uno stimatore",
     "expr.error.modelInfoArguments": "modelInfo richiede uno stimatore",
     "expr.error.estimatorAccess": "Usare modelParameters o modelInfo per ispezionare uno stimatore",
     "expr.error.recordField": "È richiesto il nome di un campo del record",
     "expr.error.kmeansUnknownOption": "Opzione kmeans sconosciuta: {name}",
+    "expr.error.logisticTargets": "I target della regressione logistica devono essere un vettore di 0 e 1, con un valore per osservazione",
+    "expr.error.logisticClasses": "I target della regressione logistica devono contenere sia 0 sia 1",
+    "expr.error.logisticIterations": "maxIterations di logistic deve essere un intero positivo",
+    "expr.error.logisticTolerance": "tolerance di logistic deve essere un numero finito non negativo",
+    "expr.error.logisticStandardize": "standardize di logistic deve essere true oppure false",
+    "expr.error.logisticL2": "l2 di logistic deve essere un numero finito non negativo",
+    "expr.error.logisticThreshold": "threshold di logistic deve essere un numero finito strettamente tra 0 e 1",
+    "expr.error.logisticSingular": "La matrice di progetto della regressione logistica è singolare; usare dati indipendenti o l2 positivo",
+    "expr.error.logisticUnknownOption": "Opzione logistic sconosciuta: {name}",
+    "expr.error.kMeansPredictEstimator": "kMeansPredict richiede uno stimatore k-means",
+    "expr.error.logisticPredictEstimator": "logisticPredict richiede uno stimatore logistico",
+    "expr.error.logisticPredictMode": "Il modo di logisticPredict deve essere class oppure probability",
     "expr.error.recordInvalidField": "Campo del record non valido o duplicato: {name}",
     "expr.help.linearRegression": "Regressione lineare ai minimi quadrati con intercetta, equivalente a polynomialRegression(x,y,1). Restituisce il vettore [a0,a1,...,R²,RMSE]: coefficienti in ordine crescente di potenza (a0+a1*x+...) seguiti da R² e RMSE. RMSE è sqrt(sum((y-yStimata)^2)/n), nelle unità di y, senza correzione per i gradi di libertà. Richiede almeno due coppie numeriche e valori x non tutti uguali. Esempi: linearRegression([0,1,2],[1,3,5]) -> circa [1,2,1,0].",
     "expr.error.regressionVectors": "La regressione richiede due vettori numerici non vuoti della stessa lunghezza",
@@ -494,6 +513,205 @@ window.STGraphXI18nBundles = {
     "expr.help.e": "Costante di Eulero, base dei logaritmi naturali. Vale circa `2.718281828`. Esempio: `log(e) -> 1`.",
     "expr.help.empty": "Seleziona o scrivi un simbolo per vedere l'help contestuale.",
     "expr.help.examples": "Esempi",
+    "expr.guided.argument": "Argomento",
+    "expr.guided.sin.argument": "Argomento x",
+    "expr.guided.unary.value": "Valore x",
+    "expr.guided.log.value": "Valore x",
+    "expr.guided.log.base": "Base (opzionale)",
+    "expr.guided.max.arguments": "Argomenti",
+    "expr.guided.min.arguments": "Argomenti",
+    "expr.guided.pow.base": "Base",
+    "expr.guided.pow.exponent": "Esponente",
+    "expr.guided.atan2.y": "Coordinata y",
+    "expr.guided.atan2.x": "Coordinata x",
+    "expr.guided.signal.cx": "Punti di controllo x",
+    "expr.guided.signal.cy": "Punti di controllo y",
+    "expr.guided.signal.x": "Argomento x",
+    "expr.guided.array.values": "Valori",
+    "expr.guided.array.array": "Array",
+    "expr.guided.array.axis": "Asse (opzionale)",
+    "expr.guided.matrix.matrix": "Matrice",
+    "expr.guided.matrix.rowValue": "Riga o valore",
+    "expr.guided.matrix.columnValue": "Colonna o valore",
+    "expr.guided.matrix.value": "Valore (opzionale)",
+    "expr.guided.index.row": "Indice riga",
+    "expr.guided.index.column": "Indice colonna",
+    "expr.guided.vector.vector": "Vettore",
+    "expr.guided.vector.first": "Primo vettore",
+    "expr.guided.vector.second": "Secondo vettore",
+    "expr.guided.stats.x": "Valori x",
+    "expr.guided.stats.y": "Valori y",
+    "expr.guided.stats.degree": "Grado (opzionale)",
+    "expr.guided.resize.rowsOrLength": "Lunghezza o righe",
+    "expr.guided.resize.columns": "Colonne (opzionale)",
+    "expr.guided.form": "Forma",
+    "expr.guided.range.stopForm": "Da 0 a fine",
+    "expr.guided.range.startStopForm": "Da inizio a fine",
+    "expr.guided.range.start": "Inizio",
+    "expr.guided.range.stop": "Fine",
+    "expr.guided.range.step": "Passo (opzionale)",
+    "expr.guided.random.maxForm": "Da 0 a massimo",
+    "expr.guided.random.boundsForm": "Da minimo a massimo",
+    "expr.guided.random.min": "Minimo",
+    "expr.guided.random.max": "Massimo",
+    "expr.guided.remove.fromEndForm": "Rimuovi dalla fine",
+    "expr.guided.remove.fromStartForm": "Rimuovi dall'inizio",
+    "expr.guided.remove.count": "Numero elementi",
+    "expr.guided.removeAt.vectorForm": "Elemento di un vettore",
+    "expr.guided.removeAt.matrixForm": "Riga o colonna di una matrice",
+    "expr.guided.setAt.vectorForm": "Elemento di un vettore",
+    "expr.guided.setAt.matrixCellForm": "Cella di una matrice",
+    "expr.guided.setAt.matrixRowForm": "Riga di una matrice",
+    "expr.guided.index.index": "Indice",
+    "expr.guided.setAt.coordinates": "Coordinate [riga, colonna]",
+    "expr.guided.matrix.row": "Valori della riga",
+    "expr.guided.condition": "Condizione",
+    "expr.guided.count.valuesForm": "Conta valori non nulli",
+    "expr.guided.count.conditionForm": "Conta valori che soddisfano una condizione",
+    "expr.guided.indicesWhere.truthyForm": "Indici di valori non nulli",
+    "expr.guided.indicesWhere.conditionForm": "Indici che soddisfano una condizione",
+    "expr.guided.frequency.inferredForm": "Categorie dedotte dai valori",
+    "expr.guided.frequency.countForm": "Numero di intervalli",
+    "expr.guided.frequency.categoriesForm": "Categorie esplicite",
+    "expr.guided.frequency.edgesForm": "Bordi degli intervalli",
+    "expr.guided.frequency.values": "Valori",
+    "expr.guided.frequency.binCount": "Numero intervalli",
+    "expr.guided.frequency.categories": "Categorie",
+    "expr.guided.frequency.edges": "Bordi",
+    "expr.guided.readData.cellForm": "Leggi una cella",
+    "expr.guided.readData.rangeForm": "Leggi un intervallo",
+    "expr.guided.readData.path": "File",
+    "expr.guided.readData.sheet": "Foglio",
+    "expr.guided.readData.row": "Riga",
+    "expr.guided.readData.column": "Colonna",
+    "expr.guided.readData.startRow": "Riga iniziale",
+    "expr.guided.readData.startColumn": "Colonna iniziale",
+    "expr.guided.readData.endRow": "Riga finale",
+    "expr.guided.readData.endColumn": "Colonna finale",
+    "expr.guided.append.valuesForm": "Unisci valori",
+    "expr.guided.append.axisForm": "Unisci lungo un asse",
+    "expr.guided.append.values": "Valori da unire",
+    "expr.guided.append.first": "Primo array",
+    "expr.guided.append.secondArray": "Secondo array",
+    "expr.guided.array.dimensionsForm": "Dimensioni e formula",
+    "expr.guided.array.namedColumnsForm": "Matrice con colonne nominate",
+    "expr.guided.array.dimensions": "Dimensioni",
+    "expr.guided.array.expression": "Formula",
+    "expr.guided.array.columnNames": "Nomi colonne",
+    "expr.guided.array.rows": "Righe",
+    "expr.guided.array.columns": "Colonne",
+    "expr.guided.filter.elementsForm": "Filtra elementi",
+    "expr.guided.filter.rowsForm": "Filtra righe",
+    "expr.guided.filter.columnsForm": "Filtra colonne",
+    "expr.guided.if.condition": "Condizione",
+    "expr.guided.if.value": "Valore",
+    "expr.guided.if.defaultValue": "Altrimenti",
+    "expr.guided.if.addCondition": "Aggiungi condizione",
+    "expr.guided.integral.integrand": "Integrando",
+    "expr.guided.map.expression": "Espressione",
+    "expr.guided.map.array": "Array",
+    "expr.guided.property.name": "Nome proprietà",
+    "expr.guided.property.fallback": "Valore alternativo (opzionale)",
+    "expr.guided.property.value": "Valore",
+    "expr.guided.reduce.vectorForm": "Riduci un vettore",
+    "expr.guided.reduce.matrixForm": "Riduci una matrice lungo un asse",
+    "expr.guided.reduce.operator": "Operatore o funzione",
+    "expr.guided.reduce.initial": "Valore iniziale (opzionale)",
+    "expr.guided.grid.inferredForm": "Dimensioni dedotte dalle coordinate",
+    "expr.guided.grid.explicitForm": "Dimensioni esplicite",
+    "expr.guided.grid.rows": "Coordinate riga",
+    "expr.guided.grid.columns": "Coordinate colonna",
+    "expr.guided.grid.size": "Dimensioni [righe, colonne]",
+    "expr.guided.grid.collisions": "Collisioni (opzionale)",
+    "expr.guided.grid.value": "Valore (opzionale)",
+    "expr.guided.neighbors.row": "Riga",
+    "expr.guided.neighbors.column": "Colonna",
+    "expr.guided.neighbors.diagonals": "Diagonali (opzionale)",
+    "expr.guided.neighbors.toroidal": "Toroidale (opzionale)",
+    "expr.guided.fit.method": "Metodo",
+    "expr.guided.fit.kmeans": "k-means",
+    "expr.guided.fit.logistic": "Regressione logistica",
+    "expr.guided.fit.data": "Matrice dati X",
+    "expr.guided.fit.targets": "Target binari y",
+    "expr.guided.fit.options": "Opzioni",
+    "expr.guided.estimator": "Stimatore",
+    "expr.guided.distribution.defaultSampleForm": "Estrai con parametri predefiniti",
+    "expr.guided.distribution.parameterizedSampleForm": "Estrai con parametri",
+    "expr.guided.distribution.defaultEvaluationForm": "Calcola con parametri predefiniti",
+    "expr.guided.distribution.parameterizedEvaluationForm": "Calcola con parametri",
+    "expr.guided.distribution.uniform.parameters": "Parametri [min, max]",
+    "expr.guided.distribution.gaussian.parameters": "Parametri [mu, sigma]",
+    "expr.guided.distribution.exponential.parameters": "Parametro [rate]",
+    "expr.guided.distribution.poisson.parameters": "Parametro [rate]",
+    "expr.guided.distribution.bernoulli.parameters": "Parametro [p]",
+    "expr.guided.distribution.binomial.parameters": "Parametri [n, p]",
+    "expr.guided.distribution.value": "Valore x",
+    "expr.guided.distribution.mode": "Modalità (opzionale)",
+    "expr.guided.type.expression": "Espressione valida.",
+    "expr.guided.type.numericValue": "Valore numerico: scalare, vettore o matrice.",
+    "expr.guided.type.compatibleNumericValues": "Due o più valori numerici, scalari o array con forme compatibili.",
+    "expr.guided.type.array": "Vettore o matrice.",
+    "expr.guided.type.numericArray": "Vettore o matrice di valori numerici.",
+    "expr.guided.type.matrix": "Matrice.",
+    "expr.guided.type.vector": "Vettore non annidato.",
+    "expr.guided.type.regressionX": "Vettore numerico con almeno due valori.",
+    "expr.guided.type.regressionY": "Vettore numerico della stessa lunghezza dei valori x.",
+    "expr.guided.type.regressionDegree": "Intero non negativo minore del numero di osservazioni; il valore predefinito è 1.",
+    "expr.guided.type.rowIndex": "Intero non negativo entro le righe della matrice.",
+    "expr.guided.type.columnIndex": "Intero non negativo; per una matrice con colonne nominate, anche il nome della colonna.",
+    "expr.guided.type.rowValue": "Vettore con un valore per colonna, oppure uno scalare da ripetere nella riga.",
+    "expr.guided.type.columnValue": "Vettore con un valore per riga, oppure uno scalare da ripetere nella colonna.",
+    "expr.guided.type.scalar": "Valore scalare.",
+    "expr.guided.type.nonNegativeInteger": "Intero non negativo.",
+    "expr.guided.type.integer": "Intero.",
+    "expr.guided.type.finiteNumber": "Numero finito.",
+    "expr.guided.type.nonZeroFiniteNumber": "Numero finito diverso da zero.",
+    "expr.guided.type.arrayIndex": "Indice intero valido nell'array; sono ammessi indici negativi a partire dalla fine.",
+    "expr.guided.type.matrixAxis": "Intero 0 per le righe oppure 1 per le colonne; se omesso vale 0.",
+    "expr.guided.type.matrixCoordinates": "Vettore di due indici interi: [riga, colonna].",
+    "expr.guided.type.matrixRow": "Vettore con un valore per colonna della matrice.",
+    "expr.guided.type.elementCondition": "Espressione booleana che può usare $value e gli indici locali $0, $1, ... .",
+    "expr.guided.type.numericVector": "Vettore non annidato di numeri finiti.",
+    "expr.guided.type.positiveInteger": "Intero positivo.",
+    "expr.guided.type.strictlyIncreasingVector": "Vettore numerico con almeno due valori in ordine strettamente crescente.",
+    "expr.guided.type.xlsxPath": "Stringa con il percorso relativo di un file .xlsx nella cartella del modello.",
+    "expr.guided.type.sheetName": "Stringa con il nome del foglio Excel.",
+    "expr.guided.type.appendValues": "Due o più valori separati da virgole, di cui almeno uno è un vettore.",
+    "expr.guided.type.appendAxisArray": "Array compatibile con il primo per l'asse scelto; si possono indicare più array separati da virgole.",
+    "expr.guided.type.arrayDimensions": "Uno o più interi non negativi, separati da virgole.",
+    "expr.guided.type.columnNames": "Vettore di stringhe, una per ogni colonna della matrice.",
+    "expr.guided.type.rowCondition": "Espressione booleana per una riga; $value indica la riga e $0 il suo indice.",
+    "expr.guided.type.columnCondition": "Espressione booleana per una colonna; $value indica la colonna e $0 il suo indice.",
+    "expr.guided.type.booleanCondition": "Espressione che restituisce vero o falso, oppure un array di valori booleani.",
+    "expr.guided.type.mapExpression": "Espressione applicata a ogni elemento; può usare $value e gli indici locali $0, $1, ... .",
+    "expr.guided.type.propertyName": "Stringa con il nome della proprietà.",
+    "expr.guided.type.reduceOperator": "Operatore binario come +, *, min o max, oppure espressione/funzione binaria.",
+    "expr.guided.type.nonNegativeIntegerVector": "Vettore non annidato di interi non negativi.",
+    "expr.guided.type.gridSize": "Vettore [numero righe, numero colonne] di interi non negativi.",
+    "expr.guided.type.gridCollisionMode": "Stringa \"error\", \"first\" o \"sum\"; se omessa vale \"error\".",
+    "expr.guided.type.booleanExpression": "Espressione booleana: true o false.",
+    "expr.guided.type.fitTargets": "Vettore di 0 e 1, con un valore per ogni riga di X.",
+    "expr.guided.type.fitOptions": "Record con le opzioni del metodo, per esempio {k: 3} per kmeans o {l2: 0.1} per logistic.",
+    "expr.guided.type.kmeansEstimator": "Stimatore restituito da kMeansFit(...).",
+    "expr.guided.type.logisticEstimator": "Stimatore restituito da logisticFit(...).",
+    "expr.guided.type.estimator": "Stimatore restituito da una funzione di apprendimento.",
+    "expr.guided.type.logisticPredictMode": "Stringa \"class\" oppure \"probability\"; se omessa vale \"class\".",
+    "expr.guided.predict.mode": "Modo",
+    "expr.guided.type.distributionMode": "0 per densità/massa, 1 per cumulata, 2 per quantile; il valore predefinito è 0.",
+    "expr.guided.type.uniformParameters": "Vettore [min, max] di due numeri finiti con max maggiore di min.",
+    "expr.guided.type.gaussianParameters": "Vettore [mu, sigma], con sigma strettamente positivo.",
+    "expr.guided.type.exponentialParameters": "Vettore [rate], con rate strettamente positivo.",
+    "expr.guided.type.poissonParameters": "Vettore [rate], con rate maggiore o uguale a zero.",
+    "expr.guided.type.bernoulliParameters": "Vettore [p], con p compreso tra 0 e 1.",
+    "expr.guided.type.binomialParameters": "Vettore [n, p], con n intero non negativo e p compreso tra 0 e 1.",
+    "expr.guided.type.form": "Scegli la forma della chiamata da inserire o aggiornare.",
+    "expr.guided.type.reductionAxis": "Intero 0 o 1; per un vettore è ammesso solo 0.",
+    "expr.guided.type.signalCx": "Vettore numerico con almeno due valori, in ordine strettamente crescente.",
+    "expr.guided.type.signalCy": "Vettore numerico con almeno due valori e con la stessa lunghezza dei punti x.",
+    "expr.guided.apply": "Inserisci / aggiorna",
+    "tooltip.expr.guided.apply": "Inserisce una nuova chiamata o aggiorna quella della funzione attorno al cursore.",
+    "tooltip.expr.guided.if.addCondition": "Aggiunge una coppia condizione-valore prima del valore finale.",
+    "tooltip.expr.guided.if.removeCondition": "Rimuove questa coppia condizione-valore.",
     "expr.help.exp": "Esponenziale naturale `e^x`. Esempio: `exp(0) -> 1`.",
     "expr.help.exponential": "Distribuzione di probabilità esponenziale (parametro di default: `rate=1`). Se `x` manca, estrae un campione. Con `mode=0` calcola la pdf, con `mode=1` la cdf, con `mode=2` la icdf. Esempi: exponential() ; exponential([2]) ; exponential([2], 1.5, 0) ; exponential([2], 0.9, 2).",
     "expr.help.filter": "Selezione da un vettore o una matrice. Con modo omesso o 'elements' mantiene gli elementi per cui la condizione è vera. Con modo='rows' filtra le righe di una matrice, dove $value è la riga corrente e $0 il suo indice. Con modo='cols' filtra le colonne, dove $value è la colonna corrente e $0 il suo indice. Esempi: filter($value>0, [-2,0,3]) ; filter($0===$1, [[1,2],[3,4]]) ; filter(griglia[$value]==1, coordinate, 'rows').",
@@ -516,6 +734,7 @@ window.STGraphXI18nBundles = {
     "expr.help.kind.function": "Funzioni generali",
     "expr.help.kind.local": "Funzioni locali",
     "expr.help.kind.math": "Funzioni matematiche e logiche",
+    "expr.help.kind.machineLearning": "Machine Learning",
     "expr.help.kind.linkedNode": "Variabili collegate e globali",
     "expr.help.kind.node": "Variabili disponibili",
     "expr.help.kind.probability": "Funzioni statistiche e probabilistiche",
@@ -592,6 +811,7 @@ window.STGraphXI18nBundles = {
     "expr.preview.shape.matrix": "matrice ({rows} x {cols})",
     "expr.preview.shape.estimator": "stimatore appreso",
     "text.estimatorSummary": "Stimatore {method} ({groups} gruppi, {features} variabili)",
+    "text.estimatorSummaryLogistic": "Stimatore logistic ({features} variabili)",
     "expr.preview.shape.object": "oggetto",
     "expr.preview.shape.scalar": "scalare",
     "expr.preview.shape.text": "testo",
@@ -674,6 +894,7 @@ window.STGraphXI18nBundles = {
     "expr.error.expectsArgsDescription": "{name} richiede {description} argomenti",
     "expr.error.expectsBooleanFlag": "{name} richiede che {option} sia true, false, 1 o 0",
     "expr.error.expectsExactlyArgs": "{name} richiede esattamente {count} argomenti",
+    "expr.error.expectsExactlyOneArg": "{name} richiede esattamente 1 argomento",
     "expr.error.expectsMatrix": "{name} richiede una matrice",
     "expr.error.expectsNonEmptyVector": "{name} richiede un vettore non vuoto",
     "expr.error.expectsNonEmptyVectorOrMatrix": "{name} richiede un vettore o una matrice non vuoti",
@@ -963,8 +1184,8 @@ window.STGraphXI18nBundles = {
     "widget.scene2dAlign.right": "Destra",
     "widget.showBars": "Barre",
     "widget.showHistory": "Serie storica",
-    "widget.showInstantProfile": "Profilo istantaneo",
-    "widget.showTimeSeries": "Serie nel tempo",
+    "widget.showInstantProfile": "Istantanea",
+    "widget.showTimeSeries": "Nel tempo",
     "widget.showTitleBar": "Visualizza",
     "widget.sliderMax": "Max",
     "widget.sliderMin": "Min",
@@ -1577,6 +1798,7 @@ window.STGraphXI18nBundles = {
     "help.group.functions": "Funzioni generali",
     "help.group.math": "Funzioni matematiche",
     "help.group.probability": "Funzioni statistiche e probabilistiche",
+    "help.group.machineLearning": "Machine Learning",
     "help.group.variables": "Variabili disponibili",
     "help.intro": "Elenco delle funzioni, delle variabili di sistema e delle utility disponibili nelle espressioni.",
     "help.search": "Cerca per nome",
@@ -2140,29 +2362,48 @@ window.STGraphXI18nBundles = {
     "expr.help.polynomialRegression": "Polynomial least-squares regression with an intercept. `degree` is a non-negative integer, default 1; requires at least degree+1 observations and enough distinct x values. Returns the vector [a0,a1,...,R²,RMSE]: coefficients in ascending power order (a0+a1*x+...), followed by R² and RMSE. RMSE is sqrt(sum((y-yPredicted)^2)/n), in y units, without a degrees-of-freedom correction. Degree 0 estimates the mean. For constant y, R² is 1. Uses QR with scaled data; reports numerically dependent bases or unrepresentable results. For high degrees or strongly shifted x, original-coordinate coefficients may lose precision. Examples: polynomialRegression([0,1,2],[1,4,9],2) -> approximately [1,2,1,1,0].",
     "expr.help.pipelinePlaceholder": "Pipeline placeholder for `|>`. In the right-hand expression it represents the value, evaluated once, from the left-hand expression. `|>` has the lowest precedence and is left-associative. Examples: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
     "expr.help.pipeline": "Applies the expression on the right to the value produced on the left. In the right-hand expression, `_` denotes that value, evaluated once. `|>` has the lowest precedence and is left-associative; `_` is valid only on the right side of a pipeline. Examples: `x |> _ + 1 |> _ * 2` ; `[1,2,3] |> _[0]` ; `sin(time) |> if(_ > 0, 2*_, -_)`.",
-    "expr.help.fit": "Learns an immutable estimator: fit(\"kmeans\", X, {k: 3, seed: 42}). X is a non-empty numeric matrix with observations in rows and features in columns. Options: required k (1..row count), init=\"kmeans++\" or \"random\", maxIterations=100, tolerance=0.0001 (maximum centroid displacement), standardize=false, integer seed 0..4294967295. If omitted, seed is drawn from the model generator and recorded in modelInfo. One initialization, squared Euclidean distance; empty groups retain their previous centroid. Use a parameter or a state with transition this to retain the estimator during simulation. JavaScript engine only.",
-    "expr.help.predict": "Assigns each row of X to the nearest centroid of a k-means estimator; returns a vector of indices from 0 to k-1. Requires the same feature count and order as training and applies the learned preprocessing, if any. Ties choose the lowest index; [] returns []. Does not modify the estimator. Example: predict(estimator, [[1,2],[3,4]]).",
-    "expr.help.modelParameters": "Returns a copy of the learned parameters. For k-means this is the record {centers: matrix}, with one centroid per row in the training coordinate space (standardized when requested). Example: modelParameters(estimator).centers.",
-    "expr.help.modelInfo": "Returns a record with type, method, version, input, options and diagnostics. input contains features and preprocessing; with standardization it also includes mean and scale. diagnostics contains iterations, converged and inertia (sum of squared distances in training space). Example: modelInfo(estimator).diagnostics.inertia.",
-    "expr.error.estimatorExpected": "Expected an estimator produced by fit",
+    "expr.help.kMeansFit": "Learns an immutable k-means estimator that clusters the rows of matrix X. options requires `k` (cluster count); it may also contain `init` (`\"kmeans++\"` or `\"random\"`), `maxIterations`, `tolerance`, `standardize`, and `seed`. Use `seed` for repeatable results and `standardize: true` for features with very different scales. JavaScript engine only. Example: `kMeansFit(X, {k: 3, seed: 42})`.",
+    "expr.help.kMeansPredict": "Assigns each row of X the cluster index from a k-means estimator. X must have the same feature count and order used for training. Example: `kMeansPredict(estimator, [[1,2]])`.",
+    "expr.help.logisticFit": "Learns an immutable binary logistic classifier from the rows of matrix X and a 0/1 vector y. options may contain `standardize` (default true), `maxIterations` (100), `tolerance` (1e-8), `l2` (0), and `threshold` (0.5). `l2` regularizes coefficients but not the intercept; increase it if the design matrix is singular. JavaScript engine only. Example: `logisticFit(X, y, {l2: 0.1})`.",
+    "expr.help.logisticPredict": "Classifies rows of X with a logistic estimator. Without mode it returns 0 or 1 using the learned threshold; with `\"probability\"` it returns class-1 probabilities. X must have the same feature count and order used for training. Example: `logisticPredict(classifier, X, \"probability\")`.",
+    "expr.help.modelParameters": "Returns a copy of learned parameters. For k-means this is {centers: matrix}; for logistic it is {coefficients: vector}, with the intercept first and coefficients in standardized coordinates when requested. Example: `modelParameters(estimator).coefficients`.",
+    "expr.help.modelInfo": "Returns a record with type, method, version, input, options and diagnostics. input contains features and preprocessing; with standardization it also contains mean and scale. For k-means diagnostics includes iterations, converged and inertia; for logistic it includes iterations, converged, loss and accuracy. Example: `modelInfo(estimator).diagnostics.accuracy`.",
+    "expr.help.kMeansParams": "Returns k-means learned parameters: `{centers: matrix}`. Example: `kMeansParams(estimator).centers`.",
+    "expr.help.kMeansInfo": "Returns k-means estimator information, including input, options, and diagnostics. Example: `kMeansInfo(estimator).diagnostics.inertia`.",
+    "expr.help.logisticParams": "Returns logistic-regression learned parameters: `{coefficients: vector}`. Example: `logisticParams(classifier).coefficients`.",
+    "expr.help.logisticInfo": "Returns logistic-classifier information, including input, options, and diagnostics. Example: `logisticInfo(classifier).diagnostics.accuracy`.",
+    "expr.error.estimatorExpected": "Expected an estimator produced by a learning function",
     "expr.error.learningMatrix": "Learning data must be a non-empty rectangular matrix of finite numbers",
     "expr.error.learningFeatures": "Learning data must be a rectangular numeric matrix with the expected number of features",
     "expr.error.learningRange": "Learning calculation exceeds numeric precision or range",
-    "expr.error.fitArguments": "fit expects method, data and an options record",
-    "expr.error.fitMethod": "fit currently supports only kmeans",
-    "expr.error.fitOptions": "fit options must be a record",
+    "expr.error.kMeansFitArguments": "kMeansFit expects a matrix and an options record",
+    "expr.error.logisticFitArguments": "logisticFit expects a matrix, binary targets, and an optional options record",
+    "expr.error.fitOptions": "Learning options must be a record",
     "expr.error.kmeansK": "kmeans k must be an integer between 1 and the number of observations",
     "expr.error.kmeansInit": "kmeans init must be kmeans++ or random",
     "expr.error.kmeansIterations": "kmeans maxIterations must be a positive integer",
     "expr.error.kmeansTolerance": "kmeans tolerance must be a finite non-negative number",
     "expr.error.kmeansStandardize": "kmeans standardize must be true or false",
     "expr.error.kmeansSeed": "kmeans seed must be an integer between 0 and 4294967295",
-    "expr.error.predictArguments": "predict expects an estimator and a matrix",
+    "expr.error.kMeansPredictArguments": "kMeansPredict expects a k-means estimator and a matrix",
+    "expr.error.logisticPredictArguments": "logisticPredict expects a logistic estimator, a matrix, and an optional mode",
     "expr.error.modelParametersArguments": "modelParameters expects one estimator",
     "expr.error.modelInfoArguments": "modelInfo expects one estimator",
     "expr.error.estimatorAccess": "Use modelParameters or modelInfo to inspect an estimator",
     "expr.error.recordField": "Expected a record field name",
     "expr.error.kmeansUnknownOption": "Unknown kmeans option: {name}",
+    "expr.error.logisticTargets": "Logistic regression targets must be a 0/1 vector with one value per observation",
+    "expr.error.logisticClasses": "Logistic regression targets must contain both 0 and 1",
+    "expr.error.logisticIterations": "logistic maxIterations must be a positive integer",
+    "expr.error.logisticTolerance": "logistic tolerance must be a finite non-negative number",
+    "expr.error.logisticStandardize": "logistic standardize must be true or false",
+    "expr.error.logisticL2": "logistic l2 must be a finite non-negative number",
+    "expr.error.logisticThreshold": "logistic threshold must be a finite number strictly between 0 and 1",
+    "expr.error.logisticSingular": "Logistic regression design matrix is singular; use independent data or positive l2",
+    "expr.error.logisticUnknownOption": "Unknown logistic option: {name}",
+    "expr.error.kMeansPredictEstimator": "kMeansPredict expects a k-means estimator",
+    "expr.error.logisticPredictEstimator": "logisticPredict expects a logistic estimator",
+    "expr.error.logisticPredictMode": "logisticPredict mode must be class or probability",
     "expr.error.recordInvalidField": "Invalid or duplicate record field: {name}",
     "expr.help.linearRegression": "Linear least-squares regression with an intercept, equivalent to polynomialRegression(x,y,1). Returns the vector [a0,a1,...,R²,RMSE]: coefficients in ascending power order (a0+a1*x+...), followed by R² and RMSE. RMSE is sqrt(sum((y-yPredicted)^2)/n), in y units, without a degrees-of-freedom correction. Requires at least two numeric pairs and non-constant x values. Examples: linearRegression([0,1,2],[1,3,5]) -> approximately [1,2,1,0].",
     "expr.error.regressionVectors": "Regression expects two non-empty numeric vectors of equal length",
@@ -2187,6 +2428,205 @@ window.STGraphXI18nBundles = {
     "expr.help.e": "Euler's constant, the base of natural logarithms. It is approximately `2.718281828`. Example: `log(e) -> 1`.",
     "expr.help.empty": "Select or type a symbol to see contextual help.",
     "expr.help.examples": "Examples",
+    "expr.guided.argument": "Argument",
+    "expr.guided.sin.argument": "Argument x",
+    "expr.guided.unary.value": "Value x",
+    "expr.guided.log.value": "Value x",
+    "expr.guided.log.base": "Base (optional)",
+    "expr.guided.max.arguments": "Arguments",
+    "expr.guided.min.arguments": "Arguments",
+    "expr.guided.pow.base": "Base",
+    "expr.guided.pow.exponent": "Exponent",
+    "expr.guided.atan2.y": "Y coordinate",
+    "expr.guided.atan2.x": "X coordinate",
+    "expr.guided.signal.cx": "X control points",
+    "expr.guided.signal.cy": "Y control points",
+    "expr.guided.signal.x": "Argument x",
+    "expr.guided.array.values": "Values",
+    "expr.guided.array.array": "Array",
+    "expr.guided.array.axis": "Axis (optional)",
+    "expr.guided.matrix.matrix": "Matrix",
+    "expr.guided.matrix.rowValue": "Row or value",
+    "expr.guided.matrix.columnValue": "Column or value",
+    "expr.guided.matrix.value": "Value (optional)",
+    "expr.guided.index.row": "Row index",
+    "expr.guided.index.column": "Column index",
+    "expr.guided.vector.vector": "Vector",
+    "expr.guided.vector.first": "First vector",
+    "expr.guided.vector.second": "Second vector",
+    "expr.guided.stats.x": "X values",
+    "expr.guided.stats.y": "Y values",
+    "expr.guided.stats.degree": "Degree (optional)",
+    "expr.guided.resize.rowsOrLength": "Length or rows",
+    "expr.guided.resize.columns": "Columns (optional)",
+    "expr.guided.form": "Form",
+    "expr.guided.range.stopForm": "From 0 to stop",
+    "expr.guided.range.startStopForm": "From start to stop",
+    "expr.guided.range.start": "Start",
+    "expr.guided.range.stop": "Stop",
+    "expr.guided.range.step": "Step (optional)",
+    "expr.guided.random.maxForm": "From 0 to max",
+    "expr.guided.random.boundsForm": "From min to max",
+    "expr.guided.random.min": "Minimum",
+    "expr.guided.random.max": "Maximum",
+    "expr.guided.remove.fromEndForm": "Remove from end",
+    "expr.guided.remove.fromStartForm": "Remove from start",
+    "expr.guided.remove.count": "Number of elements",
+    "expr.guided.removeAt.vectorForm": "Vector element",
+    "expr.guided.removeAt.matrixForm": "Matrix row or column",
+    "expr.guided.setAt.vectorForm": "Vector element",
+    "expr.guided.setAt.matrixCellForm": "Matrix cell",
+    "expr.guided.setAt.matrixRowForm": "Matrix row",
+    "expr.guided.index.index": "Index",
+    "expr.guided.setAt.coordinates": "Coordinates [row, column]",
+    "expr.guided.matrix.row": "Row values",
+    "expr.guided.condition": "Condition",
+    "expr.guided.count.valuesForm": "Count non-zero values",
+    "expr.guided.count.conditionForm": "Count values matching a condition",
+    "expr.guided.indicesWhere.truthyForm": "Indices of non-zero values",
+    "expr.guided.indicesWhere.conditionForm": "Indices matching a condition",
+    "expr.guided.frequency.inferredForm": "Categories inferred from values",
+    "expr.guided.frequency.countForm": "Number of bins",
+    "expr.guided.frequency.categoriesForm": "Explicit categories",
+    "expr.guided.frequency.edgesForm": "Bin edges",
+    "expr.guided.frequency.values": "Values",
+    "expr.guided.frequency.binCount": "Number of bins",
+    "expr.guided.frequency.categories": "Categories",
+    "expr.guided.frequency.edges": "Edges",
+    "expr.guided.readData.cellForm": "Read one cell",
+    "expr.guided.readData.rangeForm": "Read a range",
+    "expr.guided.readData.path": "File",
+    "expr.guided.readData.sheet": "Sheet",
+    "expr.guided.readData.row": "Row",
+    "expr.guided.readData.column": "Column",
+    "expr.guided.readData.startRow": "Start row",
+    "expr.guided.readData.startColumn": "Start column",
+    "expr.guided.readData.endRow": "End row",
+    "expr.guided.readData.endColumn": "End column",
+    "expr.guided.append.valuesForm": "Append values",
+    "expr.guided.append.axisForm": "Append along an axis",
+    "expr.guided.append.values": "Values to append",
+    "expr.guided.append.first": "First array",
+    "expr.guided.append.secondArray": "Second array",
+    "expr.guided.array.dimensionsForm": "Dimensions and expression",
+    "expr.guided.array.namedColumnsForm": "Matrix with named columns",
+    "expr.guided.array.dimensions": "Dimensions",
+    "expr.guided.array.expression": "Expression",
+    "expr.guided.array.columnNames": "Column names",
+    "expr.guided.array.rows": "Rows",
+    "expr.guided.array.columns": "Columns",
+    "expr.guided.filter.elementsForm": "Filter elements",
+    "expr.guided.filter.rowsForm": "Filter rows",
+    "expr.guided.filter.columnsForm": "Filter columns",
+    "expr.guided.if.condition": "Condition",
+    "expr.guided.if.value": "Value",
+    "expr.guided.if.defaultValue": "Otherwise",
+    "expr.guided.if.addCondition": "Add condition",
+    "expr.guided.integral.integrand": "Integrand",
+    "expr.guided.map.expression": "Expression",
+    "expr.guided.map.array": "Array",
+    "expr.guided.property.name": "Property name",
+    "expr.guided.property.fallback": "Fallback value (optional)",
+    "expr.guided.property.value": "Value",
+    "expr.guided.reduce.vectorForm": "Reduce a vector",
+    "expr.guided.reduce.matrixForm": "Reduce a matrix along an axis",
+    "expr.guided.reduce.operator": "Operator or function",
+    "expr.guided.reduce.initial": "Initial value (optional)",
+    "expr.guided.grid.inferredForm": "Dimensions inferred from coordinates",
+    "expr.guided.grid.explicitForm": "Explicit dimensions",
+    "expr.guided.grid.rows": "Row coordinates",
+    "expr.guided.grid.columns": "Column coordinates",
+    "expr.guided.grid.size": "Dimensions [rows, columns]",
+    "expr.guided.grid.collisions": "Collisions (optional)",
+    "expr.guided.grid.value": "Value (optional)",
+    "expr.guided.neighbors.row": "Row",
+    "expr.guided.neighbors.column": "Column",
+    "expr.guided.neighbors.diagonals": "Diagonals (optional)",
+    "expr.guided.neighbors.toroidal": "Toroidal (optional)",
+    "expr.guided.fit.method": "Method",
+    "expr.guided.fit.kmeans": "k-means",
+    "expr.guided.fit.logistic": "Logistic regression",
+    "expr.guided.fit.data": "Data matrix X",
+    "expr.guided.fit.targets": "Binary targets y",
+    "expr.guided.fit.options": "Options",
+    "expr.guided.estimator": "Estimator",
+    "expr.guided.distribution.defaultSampleForm": "Sample with default parameters",
+    "expr.guided.distribution.parameterizedSampleForm": "Sample with parameters",
+    "expr.guided.distribution.defaultEvaluationForm": "Evaluate with default parameters",
+    "expr.guided.distribution.parameterizedEvaluationForm": "Evaluate with parameters",
+    "expr.guided.distribution.uniform.parameters": "Parameters [min, max]",
+    "expr.guided.distribution.gaussian.parameters": "Parameters [mu, sigma]",
+    "expr.guided.distribution.exponential.parameters": "Parameter [rate]",
+    "expr.guided.distribution.poisson.parameters": "Parameter [rate]",
+    "expr.guided.distribution.bernoulli.parameters": "Parameter [p]",
+    "expr.guided.distribution.binomial.parameters": "Parameters [n, p]",
+    "expr.guided.distribution.value": "Value x",
+    "expr.guided.distribution.mode": "Mode (optional)",
+    "expr.guided.type.expression": "Valid expression.",
+    "expr.guided.type.numericValue": "Numeric value: scalar, vector, or matrix.",
+    "expr.guided.type.compatibleNumericValues": "Two or more numeric values: scalars or arrays with compatible shapes.",
+    "expr.guided.type.array": "Vector or matrix.",
+    "expr.guided.type.numericArray": "Vector or matrix of numeric values.",
+    "expr.guided.type.matrix": "Matrix.",
+    "expr.guided.type.vector": "Non-nested vector.",
+    "expr.guided.type.regressionX": "Numeric vector with at least two values.",
+    "expr.guided.type.regressionY": "Numeric vector with the same length as the X values.",
+    "expr.guided.type.regressionDegree": "Non-negative integer smaller than the number of observations; default is 1.",
+    "expr.guided.type.rowIndex": "Non-negative integer within the matrix rows.",
+    "expr.guided.type.columnIndex": "Non-negative integer; for a matrix with named columns, also the column name.",
+    "expr.guided.type.rowValue": "Vector with one value per column, or a scalar repeated across the row.",
+    "expr.guided.type.columnValue": "Vector with one value per row, or a scalar repeated down the column.",
+    "expr.guided.type.scalar": "Scalar value.",
+    "expr.guided.type.nonNegativeInteger": "Non-negative integer.",
+    "expr.guided.type.integer": "Integer.",
+    "expr.guided.type.finiteNumber": "Finite number.",
+    "expr.guided.type.nonZeroFiniteNumber": "Non-zero finite number.",
+    "expr.guided.type.arrayIndex": "Valid integer array index; negative indices count from the end.",
+    "expr.guided.type.matrixAxis": "Integer 0 for rows or 1 for columns; defaults to 0 when omitted.",
+    "expr.guided.type.matrixCoordinates": "Two-integer vector: [row, column].",
+    "expr.guided.type.matrixRow": "Vector with one value for each matrix column.",
+    "expr.guided.type.elementCondition": "Boolean expression that may use $value and local indices $0, $1, ... .",
+    "expr.guided.type.numericVector": "Non-nested vector of finite numbers.",
+    "expr.guided.type.positiveInteger": "Positive integer.",
+    "expr.guided.type.strictlyIncreasingVector": "Numeric vector with at least two strictly increasing values.",
+    "expr.guided.type.xlsxPath": "String with the relative path to an .xlsx file in the model folder.",
+    "expr.guided.type.sheetName": "String with the Excel sheet name.",
+    "expr.guided.type.appendValues": "Two or more values, separated by commas, at least one of which is a vector.",
+    "expr.guided.type.appendAxisArray": "Array compatible with the first on the selected axis; multiple arrays can be separated by commas.",
+    "expr.guided.type.arrayDimensions": "One or more non-negative integers, separated by commas.",
+    "expr.guided.type.columnNames": "Vector of strings, one for each matrix column.",
+    "expr.guided.type.rowCondition": "Boolean expression for a row; $value is the row and $0 its index.",
+    "expr.guided.type.columnCondition": "Boolean expression for a column; $value is the column and $0 its index.",
+    "expr.guided.type.booleanCondition": "Expression that produces true or false, or an array of Boolean values.",
+    "expr.guided.type.mapExpression": "Expression applied to every element; it may use $value and local indices $0, $1, ... .",
+    "expr.guided.type.propertyName": "String containing the property name.",
+    "expr.guided.type.reduceOperator": "Binary operator such as +, *, min, or max, or a binary expression/function.",
+    "expr.guided.type.nonNegativeIntegerVector": "Non-nested vector of non-negative integers.",
+    "expr.guided.type.gridSize": "[row count, column count] vector of non-negative integers.",
+    "expr.guided.type.gridCollisionMode": "String \"error\", \"first\", or \"sum\"; defaults to \"error\" when omitted.",
+    "expr.guided.type.booleanExpression": "Boolean expression: true or false.",
+    "expr.guided.type.fitTargets": "0/1 vector with one value for each row of X.",
+    "expr.guided.type.fitOptions": "Record with method options, for example {k: 3} for kmeans or {l2: 0.1} for logistic.",
+    "expr.guided.type.kmeansEstimator": "Estimator value returned by kMeansFit(...).",
+    "expr.guided.type.logisticEstimator": "Estimator value returned by logisticFit(...).",
+    "expr.guided.type.estimator": "Estimator value returned by a learning function.",
+    "expr.guided.type.logisticPredictMode": "String \"class\" or \"probability\"; defaults to \"class\" when omitted.",
+    "expr.guided.predict.mode": "Mode",
+    "expr.guided.type.distributionMode": "0 for density/mass, 1 for cumulative distribution, 2 for quantile; defaults to 0.",
+    "expr.guided.type.uniformParameters": "Two-number vector [min, max], with max greater than min.",
+    "expr.guided.type.gaussianParameters": "Vector [mu, sigma], with sigma strictly positive.",
+    "expr.guided.type.exponentialParameters": "Vector [rate], with rate strictly positive.",
+    "expr.guided.type.poissonParameters": "Vector [rate], with rate greater than or equal to zero.",
+    "expr.guided.type.bernoulliParameters": "Vector [p], with p between 0 and 1.",
+    "expr.guided.type.binomialParameters": "Vector [n, p], with non-negative integer n and p between 0 and 1.",
+    "expr.guided.type.form": "Choose the call form to insert or update.",
+    "expr.guided.type.reductionAxis": "Integer 0 or 1; only 0 is allowed for a vector.",
+    "expr.guided.type.signalCx": "Numeric vector with at least two values in strictly increasing order.",
+    "expr.guided.type.signalCy": "Numeric vector with at least two values and the same length as the X control points.",
+    "expr.guided.apply": "Insert / update",
+    "tooltip.expr.guided.apply": "Inserts a new call or updates the function call around the caret.",
+    "tooltip.expr.guided.if.addCondition": "Adds a condition-value pair before the final default value.",
+    "tooltip.expr.guided.if.removeCondition": "Removes this condition-value pair.",
     "expr.help.exp": "Natural exponential e^x. Example: `exp(0) -> 1`.",
     "expr.help.exponential": "Exponential distribution; rate defaults to 1. If x is omitted it samples a value. With mode=0 it computes the pdf, with mode=1 the cdf, with mode=2 the icdf. Examples: exponential() ; exponential([2]) ; exponential([2], 1.5, 0) ; exponential([2], 0.9, 2).",
     "expr.help.filter": "Selection from a vector or matrix. With omitted mode or 'elements' it keeps the elements for which the condition is true. With mode='rows' it filters matrix rows, where $value is the current row and $0 its index. With mode='cols' it filters matrix columns, where $value is the current column and $0 its index. Examples: filter($value>0, [-2,0,3]) ; filter($0===$1, [[1,2],[3,4]]) ; filter(grid[$value]==1, coordinates, 'rows').",
@@ -2209,6 +2649,7 @@ window.STGraphXI18nBundles = {
     "expr.help.kind.function": "General functions",
     "expr.help.kind.local": "Local functions",
     "expr.help.kind.math": "Math functions",
+    "expr.help.kind.machineLearning": "Machine Learning",
     "expr.help.kind.linkedNode": "Connected and global variables",
     "expr.help.kind.node": "Available variables",
     "expr.help.kind.probability": "Statistical and probabilistic functions",
@@ -2285,6 +2726,7 @@ window.STGraphXI18nBundles = {
     "expr.preview.shape.matrix": "matrix ({rows} x {cols})",
     "expr.preview.shape.estimator": "learned estimator",
     "text.estimatorSummary": "{method} estimator ({groups} groups, {features} features)",
+    "text.estimatorSummaryLogistic": "logistic estimator ({features} features)",
     "expr.preview.shape.object": "object",
     "expr.preview.shape.scalar": "scalar",
     "expr.preview.shape.text": "text",
@@ -2367,6 +2809,7 @@ window.STGraphXI18nBundles = {
     "expr.error.expectsArgsDescription": "{name} expects {description} arguments",
     "expr.error.expectsBooleanFlag": "{name} expects {option} to be true, false, 1, or 0",
     "expr.error.expectsExactlyArgs": "{name} expects exactly {count} arguments",
+    "expr.error.expectsExactlyOneArg": "{name} expects exactly 1 argument",
     "expr.error.expectsMatrix": "{name} expects a matrix",
     "expr.error.expectsNonEmptyVector": "{name} expects a non-empty vector",
     "expr.error.expectsNonEmptyVectorOrMatrix": "{name} expects a non-empty vector or matrix",
@@ -2656,7 +3099,7 @@ window.STGraphXI18nBundles = {
     "widget.scene2dAlign.right": "Right",
     "widget.showBars": "Bars",
     "widget.showHistory": "History series",
-    "widget.showInstantProfile": "Instant profile",
+    "widget.showInstantProfile": "Instant series",
     "widget.showTimeSeries": "Time series",
     "widget.showTitleBar": "Show",
     "widget.sliderMax": "Max",
@@ -3270,6 +3713,7 @@ window.STGraphXI18nBundles = {
     "help.group.functions": "General functions",
     "help.group.math": "Math functions",
     "help.group.probability": "Statistical and probabilistic functions",
+    "help.group.machineLearning": "Machine Learning",
     "help.group.variables": "Available variables",
     "help.intro": "List of functions, system variables, and utilities available in expressions.",
     "help.search": "Search by name",
@@ -6148,7 +6592,7 @@ window.STGraphXI18nBundles = {
   }
 
   // Estimators are immutable runtime values. JSON is a portable description, not
-  // a constructor: only fit() can create a value accepted by predict().
+  // a constructor: only the algorithm-specific fit functions can create one.
   const ESTIMATORS = new WeakSet();
   const isEstimator = (value) => Boolean(value && typeof value === "object" && ESTIMATORS.has(value));
 
@@ -6167,7 +6611,7 @@ window.STGraphXI18nBundles = {
   }
 
   function requireEstimator(value) {
-    if (!isEstimator(value)) throw new Error("Expected an estimator produced by fit");
+    if (!isEstimator(value)) throw new Error("Expected an estimator produced by a learning function");
     return value;
   }
 
@@ -6216,13 +6660,27 @@ window.STGraphXI18nBundles = {
     }));
   }
 
-  function fitKMeans(randomSource, ...args) {
-    if (args.length !== 3) throw new Error("fit expects method, data and an options record");
-    const [method, data, options] = args;
-    if (method !== "kmeans") throw new Error("fit currently supports only kmeans");
+  function learningInput(data, features, standardize) {
+    const input = { features, preprocessing: standardize ? "standardize" : "none" };
+    if (!standardize) return input;
+    input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
+    input.scale = input.mean.map((mean, j) => {
+      // Scale the variance calculation to avoid squaring large raw values.
+      const deviations = data.map((row) => row[j] - mean);
+      const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
+      if (magnitude === 0) return 1;
+      return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
+    });
+    return input;
+  }
+
+  function kMeansFit(randomSource, ...args) {
+    if (args.length !== 2) throw new Error("kMeansFit expects data and an options record");
+    const [data, options] = args;
     const features = checkLearningMatrix(data);
     if (!options || typeof options !== "object" || Array.isArray(options) || isEstimator(options)) {
-      throw new Error("fit options must be a record");
+      throw new Error("Learning options must be a record");
     }
     const allowed = new Set(["k", "init", "maxIterations", "tolerance", "seed", "standardize"]);
     for (const key of Object.keys(options)) {
@@ -6253,18 +6711,7 @@ window.STGraphXI18nBundles = {
       value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
       return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
     };
-    const input = { features, preprocessing: settings.standardize ? "standardize" : "none" };
-    if (settings.standardize) {
-      input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
-      input.scale = input.mean.map((mean, j) => {
-        // Scale the variance calculation to avoid squaring large raw values.
-        const deviations = data.map((row) => row[j] - mean);
-        const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
-        if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
-        if (magnitude === 0) return 1;
-        return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
-      });
-    }
+    const input = learningInput(data, features, settings.standardize);
     const points = transformLearningData(data, input);
     const selected = new Set();
     let centers = [];
@@ -6309,7 +6756,7 @@ window.STGraphXI18nBundles = {
     const inertia = points.reduce((sum, point) => sum + nearestLearningCenter(point, centers).distance, 0);
     if (!Number.isFinite(inertia)) throw new Error("Learning calculation exceeds numeric precision or range");
     const estimator = freezeLearnedValue({
-      type: "estimator", method, version: 1, input,
+      type: "estimator", method: "kmeans", version: 1, input,
       learned: { centers },
       training: { options: settings, diagnostics: { iterations, converged, inertia } },
     });
@@ -6317,22 +6764,211 @@ window.STGraphXI18nBundles = {
     return estimator;
   }
 
-  function predictEstimator(...args) {
-    if (args.length !== 2) throw new Error("predict expects an estimator and a matrix");
+  function logisticProbability(score) {
+    if (score >= 0) {
+      const exponential = Math.exp(-score);
+      return 1 / (1 + exponential);
+    }
+    const exponential = Math.exp(score);
+    return exponential / (1 + exponential);
+  }
+
+  function logisticLoss(score, target) {
+    // log(1 + exp(score)) - target * score, without overflow for large scores.
+    const softplus = score > 0
+      ? score + Math.log1p(Math.exp(-score))
+      : Math.log1p(Math.exp(score));
+    return softplus - target * score;
+  }
+
+  function solveLearningSystem(matrix, vector) {
+    const size = vector.length;
+    const augmented = matrix.map((row, rowIndex) => row.slice().concat(vector[rowIndex]));
+    const magnitude = augmented.reduce((max, row) => Math.max(max, ...row.map((value) => Math.abs(value))), 0);
+    if (!Number.isFinite(magnitude) || magnitude === 0) throw new Error("logistic regression design matrix is singular");
+    const threshold = Number.EPSILON * magnitude * Math.max(1, size);
+    for (let column = 0; column < size; column += 1) {
+      let pivot = column;
+      for (let row = column + 1; row < size; row += 1) {
+        if (Math.abs(augmented[row][column]) > Math.abs(augmented[pivot][column])) pivot = row;
+      }
+      if (Math.abs(augmented[pivot][column]) <= threshold) {
+        throw new Error("logistic regression design matrix is singular");
+      }
+      [augmented[column], augmented[pivot]] = [augmented[pivot], augmented[column]];
+      const divisor = augmented[column][column];
+      for (let item = column; item <= size; item += 1) augmented[column][item] /= divisor;
+      for (let row = 0; row < size; row += 1) {
+        if (row === column) continue;
+        const factor = augmented[row][column];
+        if (factor === 0) continue;
+        for (let item = column; item <= size; item += 1) {
+          augmented[row][item] -= factor * augmented[column][item];
+        }
+      }
+    }
+    const solution = augmented.map((row) => row[size]);
+    if (solution.some((value) => !Number.isFinite(value))) {
+      throw new Error("Learning calculation exceeds numeric precision or range");
+    }
+    return solution;
+  }
+
+  function logisticFit(...args) {
+    if (args.length !== 2 && args.length !== 3) {
+      throw new Error("logisticFit expects data, binary targets and an optional options record");
+    }
+    const [data, targets, suppliedOptions = {}] = args;
+    const features = checkLearningMatrix(data);
+    if (!Array.isArray(targets) || targets.length !== data.length
+      || targets.some((value) => value !== 0 && value !== 1)) {
+      throw new Error("logistic regression targets must be a 0/1 vector with one value per observation");
+    }
+    if (!targets.includes(0) || !targets.includes(1)) {
+      throw new Error("logistic regression targets must contain both 0 and 1");
+    }
+    if (!suppliedOptions || typeof suppliedOptions !== "object" || Array.isArray(suppliedOptions) || isEstimator(suppliedOptions)) {
+      throw new Error("Learning options must be a record");
+    }
+    const allowed = new Set(["maxIterations", "tolerance", "standardize", "l2", "threshold"]);
+    for (const key of Object.keys(suppliedOptions)) {
+      if (!allowed.has(key)) throw new Error(`Unknown logistic option: ${key}`);
+    }
+    const settings = {
+      maxIterations: 100,
+      tolerance: 1e-8,
+      standardize: true,
+      l2: 0,
+      threshold: 0.5,
+      ...suppliedOptions,
+    };
+    if (!Number.isSafeInteger(settings.maxIterations) || settings.maxIterations < 1) {
+      throw new Error("logistic maxIterations must be a positive integer");
+    }
+    if (typeof settings.tolerance !== "number" || !Number.isFinite(settings.tolerance) || settings.tolerance < 0) {
+      throw new Error("logistic tolerance must be a finite non-negative number");
+    }
+    if (![true, false, 0, 1].includes(settings.standardize)) {
+      throw new Error("logistic standardize must be true or false");
+    }
+    settings.standardize = Boolean(settings.standardize);
+    if (typeof settings.l2 !== "number" || !Number.isFinite(settings.l2) || settings.l2 < 0) {
+      throw new Error("logistic l2 must be a finite non-negative number");
+    }
+    if (typeof settings.threshold !== "number" || !Number.isFinite(settings.threshold)
+      || settings.threshold <= 0 || settings.threshold >= 1) {
+      throw new Error("logistic threshold must be a finite number between 0 and 1");
+    }
+
+    const input = learningInput(data, features, settings.standardize);
+    const points = transformLearningData(data, input);
+    const dimensions = features + 1;
+    let coefficients = Array(dimensions).fill(0);
+    let iterations = 0;
+    let converged = false;
+    let loss = Infinity;
+    while (iterations < settings.maxIterations) {
+      const gradient = Array(dimensions).fill(0);
+      const hessian = Array.from({ length: dimensions }, () => Array(dimensions).fill(0));
+      loss = 0;
+      points.forEach((point, index) => {
+        const design = [1, ...point];
+        const score = design.reduce((sum, value, column) => sum + value * coefficients[column], 0);
+        if (!Number.isFinite(score)) throw new Error("Learning calculation exceeds numeric precision or range");
+        const probability = logisticProbability(score);
+        const weight = probability * (1 - probability);
+        loss += logisticLoss(score, targets[index]);
+        design.forEach((left, row) => {
+          gradient[row] += left * (targets[index] - probability);
+          design.forEach((right, column) => { hessian[row][column] += weight * left * right; });
+        });
+      });
+      for (let column = 1; column < dimensions; column += 1) {
+        gradient[column] -= settings.l2 * coefficients[column];
+        hessian[column][column] += settings.l2;
+        loss += 0.5 * settings.l2 * coefficients[column] ** 2;
+      }
+      if (!Number.isFinite(loss) || gradient.some((value) => !Number.isFinite(value))) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      const delta = solveLearningSystem(hessian, gradient);
+      coefficients = coefficients.map((value, index) => value + delta[index]);
+      if (coefficients.some((value) => !Number.isFinite(value))) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      iterations += 1;
+      const deltaNorm = Math.hypot(...delta);
+      const coefficientNorm = Math.hypot(...coefficients);
+      if (deltaNorm <= settings.tolerance * (1 + coefficientNorm)) {
+        converged = true;
+        break;
+      }
+    }
+    const scores = points.map((point) => coefficients[0]
+      + point.reduce((sum, value, index) => sum + value * coefficients[index + 1], 0));
+    if (scores.some((score) => !Number.isFinite(score))) {
+      throw new Error("Learning calculation exceeds numeric precision or range");
+    }
+    const probabilities = scores.map(logisticProbability);
+    const finalLoss = scores.reduce((total, score, index) => total + logisticLoss(score, targets[index]), 0)
+      + 0.5 * settings.l2 * coefficients.slice(1).reduce((total, value) => total + value ** 2, 0);
+    if (!Number.isFinite(finalLoss)) throw new Error("Learning calculation exceeds numeric precision or range");
+    const correct = probabilities.filter((probability, index) => (
+      (probability >= settings.threshold ? 1 : 0) === targets[index]
+    )).length;
+    const estimator = freezeLearnedValue({
+      type: "estimator",
+      method: "logistic",
+      version: 1,
+      input,
+      learned: { coefficients },
+      training: { options: settings, diagnostics: { iterations, converged, loss: finalLoss, accuracy: correct / targets.length } },
+    });
+    ESTIMATORS.add(estimator);
+    return estimator;
+  }
+
+  function kMeansPredict(...args) {
+    if (args.length !== 2) throw new Error("kMeansPredict expects an estimator and a matrix");
     const [estimator, data] = args;
     const { input, learned } = requireEstimator(estimator);
+    if (estimator.method !== "kmeans") throw new Error("kMeansPredict expects a kmeans estimator");
     checkLearningMatrix(data, input.features, true);
-    return transformLearningData(data, input).map((point) => nearestLearningCenter(point, learned.centers).label);
+    const points = transformLearningData(data, input);
+    return points.map((point) => nearestLearningCenter(point, learned.centers).label);
   }
 
-  function estimatorParameters(...args) {
-    if (args.length !== 1) throw new Error("modelParameters expects one estimator");
-    return cloneExpressionValue(requireEstimator(args[0]).learned);
+  function logisticPredict(...args) {
+    if (args.length !== 2 && args.length !== 3) {
+      throw new Error("logisticPredict expects an estimator, a matrix and an optional mode");
+    }
+    const [estimator, data, mode] = args;
+    const { input, learned } = requireEstimator(estimator);
+    if (estimator.method !== "logistic") throw new Error("logisticPredict expects a logistic estimator");
+    checkLearningMatrix(data, input.features, true);
+    const predictionMode = mode == null ? "class" : mode;
+    if (!["class", "probability"].includes(predictionMode)) {
+      throw new Error("logisticPredict mode must be class or probability");
+    }
+    const probabilities = transformLearningData(data, input).map((point) => logisticProbability(learned.coefficients[0]
+      + point.reduce((sum, value, index) => sum + value * learned.coefficients[index + 1], 0)));
+    return predictionMode === "probability"
+      ? probabilities
+      : probabilities.map((probability) => (probability >= estimator.training.options.threshold ? 1 : 0));
   }
 
-  function estimatorInfo(...args) {
-    if (args.length !== 1) throw new Error("modelInfo expects one estimator");
-    const { type, method, version, input, training } = requireEstimator(args[0]);
+  function estimatorParameters(method, name, args) {
+    if (args.length !== 1) throw new Error(`${name} expects one estimator`);
+    const estimator = requireEstimator(args[0]);
+    if (estimator.method !== method) throw new Error(`${name} expects a ${method} estimator`);
+    return cloneExpressionValue(estimator.learned);
+  }
+
+  function estimatorInfo(method, name, args) {
+    if (args.length !== 1) throw new Error(`${name} expects one estimator`);
+    const estimator = requireEstimator(args[0]);
+    if (estimator.method !== method) throw new Error(`${name} expects a ${method} estimator`);
+    const { type, version, input, training } = estimator;
     return cloneExpressionValue({ type, method, version, input, ...training });
   }
 
@@ -6375,10 +7011,14 @@ window.STGraphXI18nBundles = {
       median: medianArrayValues,
       mode: modeArrayValues,
       correlation: correlationOfVectors,
-      fit: (...args) => fitKMeans(randomSource, ...args),
-      predict: predictEstimator,
-      modelParameters: estimatorParameters,
-      modelInfo: estimatorInfo,
+      kMeansFit: (...args) => kMeansFit(randomSource, ...args),
+      kMeansPredict,
+      logisticFit,
+      logisticPredict,
+      kMeansParams: (...args) => estimatorParameters("kmeans", "kMeansParams", args),
+      kMeansInfo: (...args) => estimatorInfo("kmeans", "kMeansInfo", args),
+      logisticParams: (...args) => estimatorParameters("logistic", "logisticParams", args),
+      logisticInfo: (...args) => estimatorInfo("logistic", "logisticInfo", args),
       polynomialRegression,
       linearRegression: (x, y) => polynomialRegression(x, y, 1),
       bernoulli: (...args) => bernoulliWithRandom(randomSource, args),
@@ -6471,6 +7111,688 @@ window.STGraphXI18nBundles = {
     return Object.freeze(scope);
   }
 
+  const unaryValueGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.unary.value",
+    argumentTooltipKey: "expr.guided.type.numericValue",
+  });
+  const numericArrayWithAxisGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.numericArray" }),
+      Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+    ]),
+  });
+  const arrayWithAxisGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+      Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+    ]),
+  });
+  const numericArrayGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.array.values",
+    argumentTooltipKey: "expr.guided.type.numericArray",
+  });
+  const arrayValueGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.array.array",
+    argumentTooltipKey: "expr.guided.type.array",
+  });
+  const matrixGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.matrix.matrix",
+    argumentTooltipKey: "expr.guided.type.matrix",
+  });
+  const vectorGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.vector.vector",
+    argumentTooltipKey: "expr.guided.type.vector",
+  });
+  const twoVectorsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.vector.first", placeholder: "vectorA", tooltipKey: "expr.guided.type.vector" }),
+      Object.freeze({ argumentKey: "expr.guided.vector.second", placeholder: "vectorB", tooltipKey: "expr.guided.type.vector" }),
+    ]),
+  });
+  const regressionVectorsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.stats.x", placeholder: "x", tooltipKey: "expr.guided.type.regressionX" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.y", placeholder: "y", tooltipKey: "expr.guided.type.regressionY" }),
+    ]),
+  });
+  const polynomialRegressionGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.stats.x", placeholder: "x", tooltipKey: "expr.guided.type.regressionX" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.y", placeholder: "y", tooltipKey: "expr.guided.type.regressionY" }),
+      Object.freeze({ argumentKey: "expr.guided.stats.degree", placeholder: "degree", tooltipKey: "expr.guided.type.regressionDegree" }),
+    ]),
+  });
+  const rangeGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "stop",
+        labelKey: "expr.guided.range.stopForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.range.stop", placeholder: "stop", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "startStop",
+        labelKey: "expr.guided.range.startStopForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.range.start", placeholder: "start", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.range.stop", placeholder: "stop", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.range.step", placeholder: "step", tooltipKey: "expr.guided.type.nonZeroFiniteNumber" }),
+        ]),
+      }),
+    ]),
+  });
+  const randomGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "max",
+        labelKey: "expr.guided.random.maxForm",
+        argumentCounts: Object.freeze([0, 1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "bounds",
+        labelKey: "expr.guided.random.boundsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.min", placeholder: "min", tooltipKey: "expr.guided.type.finiteNumber" }),
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.finiteNumber" }),
+        ]),
+      }),
+    ]),
+  });
+  const randomIntegerGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "max",
+        labelKey: "expr.guided.random.maxForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.integer" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "bounds",
+        labelKey: "expr.guided.random.boundsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.random.min", placeholder: "min", tooltipKey: "expr.guided.type.integer" }),
+          Object.freeze({ argumentKey: "expr.guided.random.max", placeholder: "max", tooltipKey: "expr.guided.type.integer" }),
+        ]),
+      }),
+    ]),
+  });
+  function distributionGuidedEditor(parameterKey, parameterPlaceholder, parameterTooltipKey) {
+    return Object.freeze({
+      kind: "variants",
+      variantKey: "expr.guided.form",
+      variantTooltipKey: "expr.guided.type.form",
+      variants: Object.freeze([
+        Object.freeze({
+          id: "defaultSample",
+          labelKey: "expr.guided.distribution.defaultSampleForm",
+          argumentCounts: Object.freeze([0]),
+          arguments: Object.freeze([]),
+        }),
+        Object.freeze({
+          id: "parameterizedSample",
+          labelKey: "expr.guided.distribution.parameterizedSampleForm",
+          argumentCounts: Object.freeze([1]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: parameterKey, placeholder: parameterPlaceholder, tooltipKey: parameterTooltipKey }),
+          ]),
+        }),
+        Object.freeze({
+          id: "defaultEvaluation",
+          labelKey: "expr.guided.distribution.defaultEvaluationForm",
+          argumentCounts: Object.freeze([1, 2]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: "expr.guided.distribution.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.mode", placeholder: "mode", tooltipKey: "expr.guided.type.distributionMode" }),
+          ]),
+        }),
+        Object.freeze({
+          id: "parameterizedEvaluation",
+          labelKey: "expr.guided.distribution.parameterizedEvaluationForm",
+          argumentCounts: Object.freeze([2, 3]),
+          arguments: Object.freeze([
+            Object.freeze({ argumentKey: parameterKey, placeholder: parameterPlaceholder, tooltipKey: parameterTooltipKey }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" }),
+            Object.freeze({ argumentKey: "expr.guided.distribution.mode", placeholder: "mode", tooltipKey: "expr.guided.type.distributionMode" }),
+          ]),
+        }),
+      ]),
+    });
+  }
+  const uniformGuidedEditor = distributionGuidedEditor("expr.guided.distribution.uniform.parameters", "[min, max]", "expr.guided.type.uniformParameters");
+  const gaussianGuidedEditor = distributionGuidedEditor("expr.guided.distribution.gaussian.parameters", "[mu, sigma]", "expr.guided.type.gaussianParameters");
+  const exponentialGuidedEditor = distributionGuidedEditor("expr.guided.distribution.exponential.parameters", "[rate]", "expr.guided.type.exponentialParameters");
+  const poissonGuidedEditor = distributionGuidedEditor("expr.guided.distribution.poisson.parameters", "[rate]", "expr.guided.type.poissonParameters");
+  const bernoulliGuidedEditor = distributionGuidedEditor("expr.guided.distribution.bernoulli.parameters", "[p]", "expr.guided.type.bernoulliParameters");
+  const binomialGuidedEditor = distributionGuidedEditor("expr.guided.distribution.binomial.parameters", "[n, p]", "expr.guided.type.binomialParameters");
+  const countGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "values",
+        labelKey: "expr.guided.count.valuesForm",
+        argumentCounts: Object.freeze([1, 2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "condition",
+        labelKey: "expr.guided.count.conditionForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.reductionAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const indicesWhereGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "truthy",
+        labelKey: "expr.guided.indicesWhere.truthyForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "condition",
+        labelKey: "expr.guided.indicesWhere.conditionForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.values", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+    ]),
+  });
+  const frequencyGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "inferred",
+        labelKey: "expr.guided.frequency.inferredForm",
+        argumentCounts: Object.freeze([1]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "count",
+        labelKey: "expr.guided.frequency.countForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.binCount", placeholder: "10", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "categories",
+        labelKey: "expr.guided.frequency.categoriesForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"categories\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.categories", placeholder: "[0, 10, 20]", tooltipKey: "expr.guided.type.numericVector" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "edges",
+        labelKey: "expr.guided.frequency.edgesForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"edges\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.frequency.values", placeholder: "values", tooltipKey: "expr.guided.type.numericVector" }),
+          Object.freeze({ argumentKey: "expr.guided.frequency.edges", placeholder: "[0, 1, 2]", tooltipKey: "expr.guided.type.strictlyIncreasingVector" }),
+        ]),
+      }),
+    ]),
+  });
+  const readDataGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "cell",
+        labelKey: "expr.guided.readData.cellForm",
+        argumentCounts: Object.freeze([4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.readData.path", placeholder: '"data.xlsx"', tooltipKey: "expr.guided.type.xlsxPath" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.sheet", placeholder: '"Sheet1"', tooltipKey: "expr.guided.type.sheetName" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.row", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.column", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "range",
+        labelKey: "expr.guided.readData.rangeForm",
+        argumentCounts: Object.freeze([6]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.readData.path", placeholder: '"data.xlsx"', tooltipKey: "expr.guided.type.xlsxPath" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.sheet", placeholder: '"Sheet1"', tooltipKey: "expr.guided.type.sheetName" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.startRow", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.startColumn", placeholder: "1", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.endRow", placeholder: "10", tooltipKey: "expr.guided.type.positiveInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.readData.endColumn", placeholder: "2", tooltipKey: "expr.guided.type.positiveInteger" }),
+        ]),
+      }),
+    ]),
+  });
+  const appendGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "values",
+        labelKey: "expr.guided.append.valuesForm",
+        argumentCounts: Object.freeze([2, 3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.append.values", placeholder: "a, b", tooltipKey: "expr.guided.type.appendValues", variadic: true }),
+        ]),
+      }),
+      Object.freeze({
+        id: "axis",
+        labelKey: "expr.guided.append.axisForm",
+        argumentCounts: Object.freeze([3, 4, 5]),
+        matchesCallArguments: (argumentsList) => /^(?:0|1)$/.test(String(argumentsList.at(-1) ?? "").trim()),
+        requiresArrayFirstArgument: true,
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.append.first", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.append.secondArray", placeholder: "array", tooltipKey: "expr.guided.type.appendAxisArray", variadic: true }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.matrixAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const arrayConstructorGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "dimensions",
+        labelKey: "expr.guided.array.dimensionsForm",
+        argumentCounts: Object.freeze([2, 3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.dimensions", placeholder: "n0, n1", tooltipKey: "expr.guided.type.arrayDimensions", variadic: true }),
+          Object.freeze({ argumentKey: "expr.guided.array.expression", placeholder: "$0", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "namedColumns",
+        labelKey: "expr.guided.array.namedColumnsForm",
+        argumentCounts: Object.freeze([4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.columnNames", placeholder: '["X", "Y"]', tooltipKey: "expr.guided.type.columnNames" }),
+          Object.freeze({ argumentKey: "expr.guided.array.rows", placeholder: "rows", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.columns", placeholder: "columns", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.expression", placeholder: "0", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+    ]),
+  });
+  const filterGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "elements",
+        labelKey: "expr.guided.filter.elementsForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value > 0", tooltipKey: "expr.guided.type.elementCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "rows",
+        labelKey: "expr.guided.filter.rowsForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"rows\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value[0] > 0", tooltipKey: "expr.guided.type.rowCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "columns",
+        labelKey: "expr.guided.filter.columnsForm",
+        argumentCounts: Object.freeze([3]),
+        fixedArguments: Object.freeze(["\"cols\""]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.condition", placeholder: "$value[0] > 0", tooltipKey: "expr.guided.type.columnCondition" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+        ]),
+      }),
+    ]),
+  });
+  const ifGuidedEditor = Object.freeze({
+    kind: "conditional",
+    conditionKey: "expr.guided.if.condition",
+    conditionTooltipKey: "expr.guided.type.booleanCondition",
+    valueKey: "expr.guided.if.value",
+    valueTooltipKey: "expr.guided.type.expression",
+    defaultKey: "expr.guided.if.defaultValue",
+    defaultTooltipKey: "expr.guided.type.expression",
+  });
+  const integralGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.integral.integrand",
+    argumentTooltipKey: "expr.guided.type.numericValue",
+  });
+  const mapGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.map.expression", placeholder: "$value * 2", tooltipKey: "expr.guided.type.mapExpression" }),
+      Object.freeze({ argumentKey: "expr.guided.map.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+    ]),
+  });
+  const propertyLookupGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.property.name", placeholder: '"name"', tooltipKey: "expr.guided.type.propertyName" }),
+      Object.freeze({ argumentKey: "expr.guided.property.fallback", placeholder: "fallback", tooltipKey: "expr.guided.type.expression" }),
+    ]),
+  });
+  const propertySetGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.property.name", placeholder: '"name"', tooltipKey: "expr.guided.type.propertyName" }),
+      Object.freeze({ argumentKey: "expr.guided.property.value", placeholder: "value", tooltipKey: "expr.guided.type.expression" }),
+    ]),
+  });
+  const reduceGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "vector",
+        labelKey: "expr.guided.reduce.vectorForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.reduce.operator", placeholder: "+", tooltipKey: "expr.guided.type.reduceOperator" }),
+          Object.freeze({ argumentKey: "expr.guided.vector.vector", placeholder: "vector", tooltipKey: "expr.guided.type.vector" }),
+          Object.freeze({ argumentKey: "expr.guided.reduce.initial", placeholder: "init", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrix",
+        labelKey: "expr.guided.reduce.matrixForm",
+        argumentCounts: Object.freeze([3, 4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.reduce.operator", placeholder: "+", tooltipKey: "expr.guided.type.reduceOperator" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.matrixAxis" }),
+          Object.freeze({ argumentKey: "expr.guided.reduce.initial", placeholder: "init", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+    ]),
+  });
+  const gridGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "inferred",
+        labelKey: "expr.guided.grid.inferredForm",
+        argumentCounts: Object.freeze([2, 3, 4]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.grid.rows", placeholder: "rows", tooltipKey: "expr.guided.type.nonNegativeIntegerVector" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.columns", placeholder: "cols", tooltipKey: "expr.guided.type.nonNegativeIntegerVector" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.collisions", placeholder: '"error"', tooltipKey: "expr.guided.type.gridCollisionMode" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.value", placeholder: "1", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "explicit",
+        labelKey: "expr.guided.grid.explicitForm",
+        argumentCounts: Object.freeze([3, 4, 5]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.grid.rows", placeholder: "rows", tooltipKey: "expr.guided.type.nonNegativeIntegerVector" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.columns", placeholder: "cols", tooltipKey: "expr.guided.type.nonNegativeIntegerVector" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.size", placeholder: "[nRows, nCols]", tooltipKey: "expr.guided.type.gridSize" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.collisions", placeholder: '"error"', tooltipKey: "expr.guided.type.gridCollisionMode" }),
+          Object.freeze({ argumentKey: "expr.guided.grid.value", placeholder: "1", tooltipKey: "expr.guided.type.expression" }),
+        ]),
+      }),
+    ]),
+  });
+  const neighborsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.neighbors.row", placeholder: "row", tooltipKey: "expr.guided.type.rowIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.neighbors.column", placeholder: "col", tooltipKey: "expr.guided.type.columnIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.neighbors.diagonals", placeholder: "true", tooltipKey: "expr.guided.type.booleanExpression" }),
+      Object.freeze({ argumentKey: "expr.guided.neighbors.toroidal", placeholder: "false", tooltipKey: "expr.guided.type.booleanExpression" }),
+    ]),
+  });
+  const kMeansFitGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.options", placeholder: "{k: 3}", tooltipKey: "expr.guided.type.fitOptions" }),
+    ]),
+  });
+  const logisticFitGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.targets", placeholder: "y", tooltipKey: "expr.guided.type.fitTargets" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.options", placeholder: "{l2: 0.1}", tooltipKey: "expr.guided.type.fitOptions" }),
+    ]),
+  });
+  const kMeansPredictGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.estimator", placeholder: "estimator", tooltipKey: "expr.guided.type.kmeansEstimator" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+    ]),
+  });
+  const logisticPredictGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.estimator", placeholder: "classifier", tooltipKey: "expr.guided.type.logisticEstimator" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.predict.mode", placeholder: '"class"', tooltipKey: "expr.guided.type.logisticPredictMode" }),
+    ]),
+  });
+  const estimatorGuidedEditor = Object.freeze({
+    kind: "singleArgument",
+    argumentKey: "expr.guided.estimator",
+    argumentTooltipKey: "expr.guided.type.estimator",
+  });
+  const kMeansEstimatorGuidedEditor = Object.freeze({
+    kind: "singleArgument", argumentKey: "expr.guided.estimator", argumentTooltipKey: "expr.guided.type.kMeansEstimator",
+  });
+  const logisticEstimatorGuidedEditor = Object.freeze({
+    kind: "singleArgument", argumentKey: "expr.guided.estimator", argumentTooltipKey: "expr.guided.type.logisticEstimator",
+  });
+  const removeGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "fromEnd",
+        labelKey: "expr.guided.remove.fromEndForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+          Object.freeze({ argumentKey: "expr.guided.remove.count", placeholder: "n", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "fromStart",
+        labelKey: "expr.guided.remove.fromStartForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.remove.count", placeholder: "n", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+          Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+        ]),
+      }),
+    ]),
+  });
+  const removeAtGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "vector",
+        labelKey: "expr.guided.removeAt.vectorForm",
+        argumentCounts: Object.freeze([2]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.vector.vector", placeholder: "vector", tooltipKey: "expr.guided.type.vector" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrix",
+        labelKey: "expr.guided.removeAt.matrixForm",
+        argumentCounts: Object.freeze([2, 3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.array.axis", placeholder: "axis", tooltipKey: "expr.guided.type.matrixAxis" }),
+        ]),
+      }),
+    ]),
+  });
+  const setAtGuidedEditor = Object.freeze({
+    kind: "variants",
+    variantKey: "expr.guided.form",
+    variantTooltipKey: "expr.guided.type.form",
+    variants: Object.freeze([
+      Object.freeze({
+        id: "vector",
+        labelKey: "expr.guided.setAt.vectorForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.vector.vector", placeholder: "vector", tooltipKey: "expr.guided.type.vector" }),
+          Object.freeze({ argumentKey: "expr.guided.index.index", placeholder: "index", tooltipKey: "expr.guided.type.arrayIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrixCell",
+        labelKey: "expr.guided.setAt.matrixCellForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.setAt.coordinates", placeholder: "[row, col]", tooltipKey: "expr.guided.type.matrixCoordinates" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+        ]),
+      }),
+      Object.freeze({
+        id: "matrixRow",
+        labelKey: "expr.guided.setAt.matrixRowForm",
+        argumentCounts: Object.freeze([3]),
+        arguments: Object.freeze([
+          Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+          Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "row", tooltipKey: "expr.guided.type.rowIndex" }),
+          Object.freeze({ argumentKey: "expr.guided.matrix.row", placeholder: "rowValues", tooltipKey: "expr.guided.type.matrixRow" }),
+        ]),
+      }),
+    ]),
+  });
+  const matrixRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "i", tooltipKey: "expr.guided.type.rowIndex" }),
+    ]),
+  });
+  const matrixColumnGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.column", placeholder: "j", tooltipKey: "expr.guided.type.columnIndex" }),
+    ]),
+  });
+  const appendRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.rowValue", placeholder: "row", tooltipKey: "expr.guided.type.rowValue" }),
+    ]),
+  });
+  const setRowGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.row", placeholder: "i", tooltipKey: "expr.guided.type.rowIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.rowValue", placeholder: "row", tooltipKey: "expr.guided.type.rowValue" }),
+    ]),
+  });
+  const setColumnGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.index.column", placeholder: "j", tooltipKey: "expr.guided.type.columnIndex" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.columnValue", placeholder: "column", tooltipKey: "expr.guided.type.columnValue" }),
+    ]),
+  });
+  const coordsGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.matrix.matrix", placeholder: "matrix", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.matrix.value", placeholder: "value", tooltipKey: "expr.guided.type.scalar" }),
+    ]),
+  });
+  const resizeGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.array.array", placeholder: "array", tooltipKey: "expr.guided.type.array" }),
+      Object.freeze({ argumentKey: "expr.guided.resize.rowsOrLength", placeholder: "size", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+      Object.freeze({ argumentKey: "expr.guided.resize.columns", placeholder: "columns", tooltipKey: "expr.guided.type.nonNegativeInteger" }),
+    ]),
+  });
+
   const expressionDocs = Object.freeze({
     variables: {
       // Pipeline placeholder
@@ -6495,16 +7817,16 @@ window.STGraphXI18nBundles = {
     },
     functions: {
       // General functions
-      getModelProperty: { kind: "function", signature: "getModelProperty(name, fallback)", descriptionKey: "expr.help.getModelProperty", insertText: "getModelProperty()", cursorOffset: 17 },
-      getProperty: { kind: "function", signature: "getProperty(name, fallback)", descriptionKey: "expr.help.getProperty", insertText: "getProperty()", cursorOffset: 12 },
-      if: { kind: "function", signature: "if(condition, value[, condition, value, ...], defaultValue)", descriptionKey: "expr.help.if", insertText: "if()", cursorOffset: 3 },
-      integral: { kind: "function", signature: "integral(x)", descriptionKey: "expr.help.integral", insertText: "integral()", cursorOffset: 9 },
-      map: { kind: "function", signature: "map(expr, array)", descriptionKey: "expr.help.map", insertText: "map()", cursorOffset: 4 },
-      range: { kind: "function", signature: "range(stop) | range(start, stop[, step])", descriptionKey: "expr.help.range", insertText: "range()", cursorOffset: 6 },
-      readData: { kind: "function", signature: "readData(path, sheet, row, column) | readData(path, sheet, row1, column1, row2, column2)", descriptionKey: "expr.help.readData", insertText: "readData(\"file.xlsx\", \"Sheet1\", 1, 1)", cursorOffset: 9 },
-      reduce: { kind: "function", signature: "reduce(op|fn, vector[, init]) | reduce(op|fn, matrix, axis[, init])", descriptionKey: "expr.help.reduce", insertText: "reduce()", cursorOffset: 7 },
-      setModelProperty: { kind: "function", signature: "setModelProperty(name, value)", descriptionKey: "expr.help.setModelProperty", insertText: "setModelProperty()", cursorOffset: 17 },
-      setProperty: { kind: "function", signature: "setProperty(name, value)", descriptionKey: "expr.help.setProperty", insertText: "setProperty()", cursorOffset: 12 },
+      getModelProperty: { kind: "function", signature: "getModelProperty(name, fallback)", descriptionKey: "expr.help.getModelProperty", insertText: "getModelProperty()", cursorOffset: 17, guidedEditor: propertyLookupGuidedEditor },
+      getProperty: { kind: "function", signature: "getProperty(name, fallback)", descriptionKey: "expr.help.getProperty", insertText: "getProperty()", cursorOffset: 12, guidedEditor: propertyLookupGuidedEditor },
+      if: { kind: "function", signature: "if(condition, value[, condition, value, ...], defaultValue)", descriptionKey: "expr.help.if", insertText: "if()", cursorOffset: 3, guidedEditor: ifGuidedEditor },
+      integral: { kind: "function", signature: "integral(x)", descriptionKey: "expr.help.integral", insertText: "integral()", cursorOffset: 9, guidedEditor: integralGuidedEditor },
+      map: { kind: "function", signature: "map(expr, array)", descriptionKey: "expr.help.map", insertText: "map()", cursorOffset: 4, guidedEditor: mapGuidedEditor },
+      range: { kind: "function", signature: "range(stop) | range(start, stop[, step])", descriptionKey: "expr.help.range", insertText: "range()", cursorOffset: 6, guidedEditor: rangeGuidedEditor },
+      readData: { kind: "function", signature: "readData(path, sheet, row, column) | readData(path, sheet, row1, column1, row2, column2)", descriptionKey: "expr.help.readData", insertText: "readData(\"file.xlsx\", \"Sheet1\", 1, 1)", cursorOffset: 9, guidedEditor: readDataGuidedEditor },
+      reduce: { kind: "function", signature: "reduce(op|fn, vector[, init]) | reduce(op|fn, matrix, axis[, init])", descriptionKey: "expr.help.reduce", insertText: "reduce()", cursorOffset: 7, guidedEditor: reduceGuidedEditor },
+      setModelProperty: { kind: "function", signature: "setModelProperty(name, value)", descriptionKey: "expr.help.setModelProperty", insertText: "setModelProperty()", cursorOffset: 17, guidedEditor: propertySetGuidedEditor },
+      setProperty: { kind: "function", signature: "setProperty(name, value)", descriptionKey: "expr.help.setProperty", insertText: "setProperty()", cursorOffset: 12, guidedEditor: propertySetGuidedEditor },
 
       // Agent functions
       agentIndicesWhere: { kind: "agent", signature: "agentIndicesWhere(cond, agents)", descriptionKey: "expr.help.agentIndicesWhere", insertText: "agentIndicesWhere()", cursorOffset: 18, helpSection: "agent" },
@@ -6518,93 +7840,185 @@ window.STGraphXI18nBundles = {
       spaceMatrix: { kind: "agent", signature: "spaceMatrix(space)", descriptionKey: "expr.help.spaceMatrix", insertText: "spaceMatrix()", cursorOffset: 12, helpSection: "agent" },
 
       // Array functions
-      append: { kind: "array", signature: "append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)", descriptionKey: "expr.help.append", insertText: "append()", cursorOffset: 7 },
-      argmax: { kind: "array", signature: "argmax(vector|matrix)", descriptionKey: "expr.help.argmax", insertText: "argmax()", cursorOffset: 7 },
-      argmin: { kind: "array", signature: "argmin(vector|matrix)", descriptionKey: "expr.help.argmin", insertText: "argmin()", cursorOffset: 7 },
-      array: { kind: "array", signature: "array(n0[, n1, ...], expr) | array(columnNames, rows, cols, expr)", descriptionKey: "expr.help.array", insertText: "array()", cursorOffset: 6 },
-      appendRow: { kind: "array", signature: "appendRow(matrix, row|value)", descriptionKey: "expr.help.appendRow", insertText: "appendRow()", cursorOffset: 10 },
-      col: { kind: "array", signature: "col(matrix, j)", descriptionKey: "expr.help.col", insertText: "col()", cursorOffset: 4 },
-      coords: { kind: "array", signature: "coords(matrix[, value])", descriptionKey: "expr.help.coords", insertText: "coords()", cursorOffset: 7 },
-      filter: { kind: "array", signature: "filter(cond, array[, mode])", descriptionKey: "expr.help.filter", insertText: "filter()", cursorOffset: 7 },
-      flatten: { kind: "array", signature: "flatten(matrix)", descriptionKey: "expr.help.flatten", insertText: "flatten()", cursorOffset: 8 },
-      frequency: { kind: "array", signature: "frequency(vector[, n|bins, mode])", descriptionKey: "expr.help.frequency", insertText: "frequency()", cursorOffset: 10 },
-      grid: { kind: "array", signature: "grid(rows, cols[, [nRows, nCols][, collisions[, value]]])", descriptionKey: "expr.help.grid", insertText: "grid()", cursorOffset: 5 },
-      indicesWhere: { kind: "array", signature: "indicesWhere(array) | indicesWhere(cond, array)", descriptionKey: "expr.help.indicesWhere", insertText: "indicesWhere()", cursorOffset: 13 },
-      intersection: { kind: "array", signature: "intersection(vectorA, vectorB)", descriptionKey: "expr.help.intersection", insertText: "intersection()", cursorOffset: 13 },
-      neighbors: { kind: "array", signature: "neighbors(matrix, row, col[, diagonals[, toroidal]])", descriptionKey: "expr.help.neighbors", insertText: "neighbors()", cursorOffset: 10 },
-      ncols: { kind: "array", signature: "ncols(matrix)", descriptionKey: "expr.help.ncols", insertText: "ncols()", cursorOffset: 6 },
-      nrows: { kind: "array", signature: "nrows(matrix)", descriptionKey: "expr.help.nrows", insertText: "nrows()", cursorOffset: 6 },
-      remove: { kind: "array", signature: "remove(array, n) | remove(n, array)", descriptionKey: "expr.help.remove", insertText: "remove()", cursorOffset: 7 },
-      removeAt: { kind: "array", signature: "removeAt(vector, index) | removeAt(matrix, index[, axis])", descriptionKey: "expr.help.removeAt", insertText: "removeAt()", cursorOffset: 9 },
-      removeRow: { kind: "array", signature: "removeRow(matrix, i)", descriptionKey: "expr.help.removeRow", insertText: "removeRow()", cursorOffset: 10 },
-      resize: { kind: "array", signature: "resize(vector, length) | resize(matrix, rows, cols)", descriptionKey: "expr.help.resize", insertText: "resize()", cursorOffset: 7 },
-      row: { kind: "array", signature: "row(matrix, i)", descriptionKey: "expr.help.row", insertText: "row()", cursorOffset: 4 },
-      set: { kind: "array", signature: "set(vector)", descriptionKey: "expr.help.set", insertText: "set()", cursorOffset: 4 },
-      setAt: { kind: "array", signature: "setAt(vector, index, value) | setAt(matrix, [row,col], value) | setAt(matrix, row, rowVector)", descriptionKey: "expr.help.setAt", insertText: "setAt()", cursorOffset: 6 },
-      setCol: { kind: "array", signature: "setCol(matrix, j, vector|value)", descriptionKey: "expr.help.setCol", insertText: "setCol()", cursorOffset: 7 },
-      setRow: { kind: "array", signature: "setRow(matrix, i, row|value)", descriptionKey: "expr.help.setRow", insertText: "setRow()", cursorOffset: 7 },
-      shuffle: { kind: "array", signature: "shuffle(vector|matrix)", descriptionKey: "expr.help.shuffle", insertText: "shuffle()", cursorOffset: 8 },
-      size: { kind: "array", signature: "size(array[, axis])", descriptionKey: "expr.help.size", insertText: "size()", cursorOffset: 5 },
-      sort: { kind: "array", signature: "sort(vector)", descriptionKey: "expr.help.sort", insertText: "sort()", cursorOffset: 5 },
-      sum: { kind: "array", signature: "sum(array[, axis])", descriptionKey: "expr.help.sum", insertText: "sum()", cursorOffset: 4 },
-      transpose: { kind: "array", signature: "transpose(vector|matrix)", descriptionKey: "expr.help.transpose", insertText: "transpose()", cursorOffset: 10 },
-      union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6 },
+      append: { kind: "array", signature: "append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)", descriptionKey: "expr.help.append", insertText: "append()", cursorOffset: 7, guidedEditor: appendGuidedEditor },
+      argmax: { kind: "array", signature: "argmax(vector|matrix)", descriptionKey: "expr.help.argmax", insertText: "argmax()", cursorOffset: 7, guidedEditor: numericArrayGuidedEditor },
+      argmin: { kind: "array", signature: "argmin(vector|matrix)", descriptionKey: "expr.help.argmin", insertText: "argmin()", cursorOffset: 7, guidedEditor: numericArrayGuidedEditor },
+      array: { kind: "array", signature: "array(n0[, n1, ...], expr) | array(columnNames, rows, cols, expr)", descriptionKey: "expr.help.array", insertText: "array()", cursorOffset: 6, guidedEditor: arrayConstructorGuidedEditor },
+      appendRow: { kind: "array", signature: "appendRow(matrix, row|value)", descriptionKey: "expr.help.appendRow", insertText: "appendRow()", cursorOffset: 10, guidedEditor: appendRowGuidedEditor },
+      col: { kind: "array", signature: "col(matrix, j)", descriptionKey: "expr.help.col", insertText: "col()", cursorOffset: 4, guidedEditor: matrixColumnGuidedEditor },
+      coords: { kind: "array", signature: "coords(matrix[, value])", descriptionKey: "expr.help.coords", insertText: "coords()", cursorOffset: 7, guidedEditor: coordsGuidedEditor },
+      filter: { kind: "array", signature: "filter(cond, array[, mode])", descriptionKey: "expr.help.filter", insertText: "filter()", cursorOffset: 7, guidedEditor: filterGuidedEditor },
+      flatten: { kind: "array", signature: "flatten(matrix)", descriptionKey: "expr.help.flatten", insertText: "flatten()", cursorOffset: 8, guidedEditor: matrixGuidedEditor },
+      frequency: { kind: "array", signature: "frequency(vector[, n|bins, mode])", descriptionKey: "expr.help.frequency", insertText: "frequency()", cursorOffset: 10, guidedEditor: frequencyGuidedEditor },
+      grid: { kind: "array", signature: "grid(rows, cols[, [nRows, nCols][, collisions[, value]]])", descriptionKey: "expr.help.grid", insertText: "grid()", cursorOffset: 5, guidedEditor: gridGuidedEditor },
+      indicesWhere: { kind: "array", signature: "indicesWhere(array) | indicesWhere(cond, array)", descriptionKey: "expr.help.indicesWhere", insertText: "indicesWhere()", cursorOffset: 13, guidedEditor: indicesWhereGuidedEditor },
+      intersection: { kind: "array", signature: "intersection(vectorA, vectorB)", descriptionKey: "expr.help.intersection", insertText: "intersection()", cursorOffset: 13, guidedEditor: twoVectorsGuidedEditor },
+      neighbors: { kind: "array", signature: "neighbors(matrix, row, col[, diagonals[, toroidal]])", descriptionKey: "expr.help.neighbors", insertText: "neighbors()", cursorOffset: 10, guidedEditor: neighborsGuidedEditor },
+      ncols: { kind: "array", signature: "ncols(matrix)", descriptionKey: "expr.help.ncols", insertText: "ncols()", cursorOffset: 6, guidedEditor: matrixGuidedEditor },
+      nrows: { kind: "array", signature: "nrows(matrix)", descriptionKey: "expr.help.nrows", insertText: "nrows()", cursorOffset: 6, guidedEditor: matrixGuidedEditor },
+      remove: { kind: "array", signature: "remove(array, n) | remove(n, array)", descriptionKey: "expr.help.remove", insertText: "remove()", cursorOffset: 7, guidedEditor: removeGuidedEditor },
+      removeAt: { kind: "array", signature: "removeAt(vector, index) | removeAt(matrix, index[, axis])", descriptionKey: "expr.help.removeAt", insertText: "removeAt()", cursorOffset: 9, guidedEditor: removeAtGuidedEditor },
+      removeRow: { kind: "array", signature: "removeRow(matrix, i)", descriptionKey: "expr.help.removeRow", insertText: "removeRow()", cursorOffset: 10, guidedEditor: matrixRowGuidedEditor },
+      resize: { kind: "array", signature: "resize(vector, length) | resize(matrix, rows, cols)", descriptionKey: "expr.help.resize", insertText: "resize()", cursorOffset: 7, guidedEditor: resizeGuidedEditor },
+      row: { kind: "array", signature: "row(matrix, i)", descriptionKey: "expr.help.row", insertText: "row()", cursorOffset: 4, guidedEditor: matrixRowGuidedEditor },
+      set: { kind: "array", signature: "set(vector)", descriptionKey: "expr.help.set", insertText: "set()", cursorOffset: 4, guidedEditor: vectorGuidedEditor },
+      setAt: { kind: "array", signature: "setAt(vector, index, value) | setAt(matrix, [row,col], value) | setAt(matrix, row, rowVector)", descriptionKey: "expr.help.setAt", insertText: "setAt()", cursorOffset: 6, guidedEditor: setAtGuidedEditor },
+      setCol: { kind: "array", signature: "setCol(matrix, j, vector|value)", descriptionKey: "expr.help.setCol", insertText: "setCol()", cursorOffset: 7, guidedEditor: setColumnGuidedEditor },
+      setRow: { kind: "array", signature: "setRow(matrix, i, row|value)", descriptionKey: "expr.help.setRow", insertText: "setRow()", cursorOffset: 7, guidedEditor: setRowGuidedEditor },
+      shuffle: { kind: "array", signature: "shuffle(vector|matrix)", descriptionKey: "expr.help.shuffle", insertText: "shuffle()", cursorOffset: 8, guidedEditor: arrayValueGuidedEditor },
+      size: { kind: "array", signature: "size(array[, axis])", descriptionKey: "expr.help.size", insertText: "size()", cursorOffset: 5, guidedEditor: arrayWithAxisGuidedEditor },
+      sort: { kind: "array", signature: "sort(vector)", descriptionKey: "expr.help.sort", insertText: "sort()", cursorOffset: 5, guidedEditor: vectorGuidedEditor },
+      sum: { kind: "array", signature: "sum(array[, axis])", descriptionKey: "expr.help.sum", insertText: "sum()", cursorOffset: 4, guidedEditor: numericArrayWithAxisGuidedEditor },
+      transpose: { kind: "array", signature: "transpose(vector|matrix)", descriptionKey: "expr.help.transpose", insertText: "transpose()", cursorOffset: 10, guidedEditor: arrayValueGuidedEditor },
+      union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6, guidedEditor: twoVectorsGuidedEditor },
 
       // Statistical and probabilistic functions
-      fit: { kind: "probability", signature: "fit(method, X, options)", descriptionKey: "expr.help.fit", insertText: "fit()", cursorOffset: 4 },
-      predict: { kind: "probability", signature: "predict(estimator, X)", descriptionKey: "expr.help.predict", insertText: "predict()", cursorOffset: 8 },
-      modelParameters: { kind: "probability", signature: "modelParameters(estimator)", descriptionKey: "expr.help.modelParameters", insertText: "modelParameters()", cursorOffset: 16 },
-      modelInfo: { kind: "probability", signature: "modelInfo(estimator)", descriptionKey: "expr.help.modelInfo", insertText: "modelInfo()", cursorOffset: 10 },
-      polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21 },
-      linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17 },
-      median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7 },
-      mode: { kind: "probability", signature: "mode(array[, axis])", descriptionKey: "expr.help.mode", insertText: "mode()", cursorOffset: 5 },
-      correlation: { kind: "probability", signature: "correlation(x, y)", descriptionKey: "expr.help.correlation", insertText: "correlation()", cursorOffset: 12 },
-      average: { kind: "probability", signature: "average(array[, axis])", descriptionKey: "expr.help.average", insertText: "average()", cursorOffset: 8 },
-      bernoulli: { kind: "probability", signature: "bernoulli([p], x, mode)", descriptionKey: "expr.help.bernoulli", insertText: "bernoulli()", cursorOffset: 10 },
-      binomial: { kind: "probability", signature: "binomial([n, p], x, mode)", descriptionKey: "expr.help.binomial", insertText: "binomial()", cursorOffset: 9 },
-      choice: { kind: "probability", signature: "choice(vector|matrix)", descriptionKey: "expr.help.choice", insertText: "choice()", cursorOffset: 7 },
-      count: { kind: "probability", signature: "count(array[, axis]) | count(cond, array[, axis])", descriptionKey: "expr.help.count", insertText: "count()", cursorOffset: 6 },
-      exponential: { kind: "probability", signature: "exponential([params], x, mode)", descriptionKey: "expr.help.exponential", insertText: "exponential()", cursorOffset: 12 },
-      gaussian: { kind: "probability", signature: "gaussian([mu, sigma], x, mode)", descriptionKey: "expr.help.gaussian", insertText: "gaussian()", cursorOffset: 9 },
-      poisson: { kind: "probability", signature: "poisson([rate], x, mode)", descriptionKey: "expr.help.poisson", insertText: "poisson()", cursorOffset: 8 },
-      rand: { kind: "probability", signature: "rand([max]) | rand(min, max)", descriptionKey: "expr.help.rand", insertText: "rand()", cursorOffset: 5 },
-      randInt: { kind: "probability", signature: "randInt(max) | randInt(min, max)", descriptionKey: "expr.help.randInt", insertText: "randInt()", cursorOffset: 8 },
-      stdev: { kind: "probability", signature: "stdev(array[, axis])", descriptionKey: "expr.help.stdev", insertText: "stdev()", cursorOffset: 6 },
-      uniform: { kind: "probability", signature: "uniform([min, max], x, mode)", descriptionKey: "expr.help.uniform", insertText: "uniform()", cursorOffset: 8 },
+      kMeansFit: { kind: "machineLearning", signature: "kMeansFit(X, options)", descriptionKey: "expr.help.kMeansFit", insertText: "kMeansFit()", cursorOffset: 10, guidedEditor: kMeansFitGuidedEditor },
+      logisticFit: { kind: "machineLearning", signature: "logisticFit(X, y[, options])", descriptionKey: "expr.help.logisticFit", insertText: "logisticFit()", cursorOffset: 12, guidedEditor: logisticFitGuidedEditor },
+      kMeansPredict: { kind: "machineLearning", signature: "kMeansPredict(estimator, X)", descriptionKey: "expr.help.kMeansPredict", insertText: "kMeansPredict()", cursorOffset: 14, guidedEditor: kMeansPredictGuidedEditor },
+      logisticPredict: { kind: "machineLearning", signature: "logisticPredict(estimator, X[, mode])", descriptionKey: "expr.help.logisticPredict", insertText: "logisticPredict()", cursorOffset: 16, guidedEditor: logisticPredictGuidedEditor },
+      kMeansParams: { kind: "machineLearning", signature: "kMeansParams(estimator)", descriptionKey: "expr.help.kMeansParams", insertText: "kMeansParams()", cursorOffset: 13, guidedEditor: kMeansEstimatorGuidedEditor },
+      kMeansInfo: { kind: "machineLearning", signature: "kMeansInfo(estimator)", descriptionKey: "expr.help.kMeansInfo", insertText: "kMeansInfo()", cursorOffset: 11, guidedEditor: kMeansEstimatorGuidedEditor },
+      logisticParams: { kind: "machineLearning", signature: "logisticParams(estimator)", descriptionKey: "expr.help.logisticParams", insertText: "logisticParams()", cursorOffset: 14, guidedEditor: logisticEstimatorGuidedEditor },
+      logisticInfo: { kind: "machineLearning", signature: "logisticInfo(estimator)", descriptionKey: "expr.help.logisticInfo", insertText: "logisticInfo()", cursorOffset: 12, guidedEditor: logisticEstimatorGuidedEditor },
+      polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21, guidedEditor: polynomialRegressionGuidedEditor },
+      linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17, guidedEditor: regressionVectorsGuidedEditor },
+      median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7, guidedEditor: numericArrayWithAxisGuidedEditor },
+      mode: { kind: "probability", signature: "mode(array[, axis])", descriptionKey: "expr.help.mode", insertText: "mode()", cursorOffset: 5, guidedEditor: numericArrayWithAxisGuidedEditor },
+      correlation: { kind: "probability", signature: "correlation(x, y)", descriptionKey: "expr.help.correlation", insertText: "correlation()", cursorOffset: 12, guidedEditor: regressionVectorsGuidedEditor },
+      average: { kind: "probability", signature: "average(array[, axis])", descriptionKey: "expr.help.average", insertText: "average()", cursorOffset: 8, guidedEditor: numericArrayWithAxisGuidedEditor },
+      bernoulli: { kind: "probability", signature: "bernoulli([p], x, mode)", descriptionKey: "expr.help.bernoulli", insertText: "bernoulli()", cursorOffset: 10, guidedEditor: bernoulliGuidedEditor },
+      binomial: { kind: "probability", signature: "binomial([n, p], x, mode)", descriptionKey: "expr.help.binomial", insertText: "binomial()", cursorOffset: 9, guidedEditor: binomialGuidedEditor },
+      choice: { kind: "probability", signature: "choice(vector|matrix)", descriptionKey: "expr.help.choice", insertText: "choice()", cursorOffset: 7, guidedEditor: arrayValueGuidedEditor },
+      count: { kind: "probability", signature: "count(array[, axis]) | count(cond, array[, axis])", descriptionKey: "expr.help.count", insertText: "count()", cursorOffset: 6, guidedEditor: countGuidedEditor },
+      exponential: { kind: "probability", signature: "exponential([params], x, mode)", descriptionKey: "expr.help.exponential", insertText: "exponential()", cursorOffset: 12, guidedEditor: exponentialGuidedEditor },
+      gaussian: { kind: "probability", signature: "gaussian([mu, sigma], x, mode)", descriptionKey: "expr.help.gaussian", insertText: "gaussian()", cursorOffset: 9, guidedEditor: gaussianGuidedEditor },
+      poisson: { kind: "probability", signature: "poisson([rate], x, mode)", descriptionKey: "expr.help.poisson", insertText: "poisson()", cursorOffset: 8, guidedEditor: poissonGuidedEditor },
+      rand: { kind: "probability", signature: "rand([max]) | rand(min, max)", descriptionKey: "expr.help.rand", insertText: "rand()", cursorOffset: 5, guidedEditor: randomGuidedEditor },
+      randInt: { kind: "probability", signature: "randInt(max) | randInt(min, max)", descriptionKey: "expr.help.randInt", insertText: "randInt()", cursorOffset: 8, guidedEditor: randomIntegerGuidedEditor },
+      stdev: { kind: "probability", signature: "stdev(array[, axis])", descriptionKey: "expr.help.stdev", insertText: "stdev()", cursorOffset: 6, guidedEditor: numericArrayWithAxisGuidedEditor },
+      uniform: { kind: "probability", signature: "uniform([min, max], x, mode)", descriptionKey: "expr.help.uniform", insertText: "uniform()", cursorOffset: 8, guidedEditor: uniformGuidedEditor },
 
       // Math and logical functions
-      abs: { kind: "math", signature: "abs(x)", descriptionKey: "expr.help.abs", insertText: "abs()", cursorOffset: 4 },
-      acos: { kind: "math", signature: "acos(x)", descriptionKey: "expr.help.acos", insertText: "acos()", cursorOffset: 5 },
+      abs: { kind: "math", signature: "abs(x)", descriptionKey: "expr.help.abs", insertText: "abs()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      acos: { kind: "math", signature: "acos(x)", descriptionKey: "expr.help.acos", insertText: "acos()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
       and: { kind: "math", signature: "a and b", descriptionKey: "expr.help.and", insertText: " and ", cursorOffset: 5 },
-      asin: { kind: "math", signature: "asin(x)", descriptionKey: "expr.help.asin", insertText: "asin()", cursorOffset: 5 },
-      atan: { kind: "math", signature: "atan(x)", descriptionKey: "expr.help.atan", insertText: "atan()", cursorOffset: 5 },
-      atan2: { kind: "math", signature: "atan2(y, x)", descriptionKey: "expr.help.atan2", insertText: "atan2()", cursorOffset: 6 },
-      ceil: { kind: "math", signature: "ceil(x)", descriptionKey: "expr.help.ceil", insertText: "ceil()", cursorOffset: 5 },
-      cos: { kind: "math", signature: "cos(x)", descriptionKey: "expr.help.cos", insertText: "cos()", cursorOffset: 4 },
-      cosh: { kind: "math", signature: "cosh(x)", descriptionKey: "expr.help.cosh", insertText: "cosh()", cursorOffset: 5 },
-      exp: { kind: "math", signature: "exp(x)", descriptionKey: "expr.help.exp", insertText: "exp()", cursorOffset: 4 },
-      floor: { kind: "math", signature: "floor(x)", descriptionKey: "expr.help.floor", insertText: "floor()", cursorOffset: 6 },
-      int: { kind: "math", signature: "int(x)", descriptionKey: "expr.help.int", insertText: "int()", cursorOffset: 4 },
-      log: { kind: "math", signature: "log(x[, base])", descriptionKey: "expr.help.log", insertText: "log()", cursorOffset: 4 },
-      max: { kind: "math", signature: "max(x1, x2, ...)", descriptionKey: "expr.help.max", insertText: "max()", cursorOffset: 4 },
-      min: { kind: "math", signature: "min(x1, x2, ...)", descriptionKey: "expr.help.min", insertText: "min()", cursorOffset: 4 },
+      asin: { kind: "math", signature: "asin(x)", descriptionKey: "expr.help.asin", insertText: "asin()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      atan: { kind: "math", signature: "atan(x)", descriptionKey: "expr.help.atan", insertText: "atan()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      atan2: {
+        kind: "math",
+        signature: "atan2(y, x)",
+        descriptionKey: "expr.help.atan2",
+        insertText: "atan2()",
+        cursorOffset: 6,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.atan2.y", placeholder: "y", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.atan2.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      ceil: { kind: "math", signature: "ceil(x)", descriptionKey: "expr.help.ceil", insertText: "ceil()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      cos: { kind: "math", signature: "cos(x)", descriptionKey: "expr.help.cos", insertText: "cos()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      cosh: { kind: "math", signature: "cosh(x)", descriptionKey: "expr.help.cosh", insertText: "cosh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      exp: { kind: "math", signature: "exp(x)", descriptionKey: "expr.help.exp", insertText: "exp()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      floor: { kind: "math", signature: "floor(x)", descriptionKey: "expr.help.floor", insertText: "floor()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
+      int: { kind: "math", signature: "int(x)", descriptionKey: "expr.help.int", insertText: "int()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      log: {
+        kind: "math",
+        signature: "log(x[, base])",
+        descriptionKey: "expr.help.log",
+        insertText: "log()",
+        cursorOffset: 4,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.log.value", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.log.base", placeholder: "base", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      max: {
+        kind: "math",
+        signature: "max(x1, x2, ...)",
+        descriptionKey: "expr.help.max",
+        insertText: "max()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "variadic", argumentKey: "expr.guided.max.arguments", argumentTooltipKey: "expr.guided.type.compatibleNumericValues", placeholder: "a, b, c" },
+      },
+      min: {
+        kind: "math",
+        signature: "min(x1, x2, ...)",
+        descriptionKey: "expr.help.min",
+        insertText: "min()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "variadic", argumentKey: "expr.guided.min.arguments", argumentTooltipKey: "expr.guided.type.compatibleNumericValues", placeholder: "a, b, c" },
+      },
       "%": { kind: "math", signature: "a % b", descriptionKey: "expr.help.modulo", insertText: " % ", cursorOffset: 3 },
       "|>": { kind: "math", signature: "value |> expression", descriptionKey: "expr.help.pipeline", insertText: " |> _", cursorOffset: 4 },
       not: { kind: "math", signature: "not x", descriptionKey: "expr.help.not", insertText: "not ", cursorOffset: 4 },
       or: { kind: "math", signature: "a or b", descriptionKey: "expr.help.or", insertText: " or ", cursorOffset: 4 },
-      piecewise: { kind: "math", signature: "piecewise(cx, cy, x)", descriptionKey: "expr.help.piecewise", insertText: "piecewise()", cursorOffset: 10 },
-      pos: { kind: "math", signature: "pos(x)", descriptionKey: "expr.help.pos", insertText: "pos()", cursorOffset: 4 },
-      pow: { kind: "math", signature: "pow(base, exp)", descriptionKey: "expr.help.pow", insertText: "pow()", cursorOffset: 4 },
-      round: { kind: "math", signature: "round(x)", descriptionKey: "expr.help.round", insertText: "round()", cursorOffset: 6 },
-      sign: { kind: "math", signature: "sign(x)", descriptionKey: "expr.help.sign", insertText: "sign()", cursorOffset: 5 },
-      sin: { kind: "math", signature: "sin(x)", descriptionKey: "expr.help.sin", insertText: "sin()", cursorOffset: 4 },
-      sinh: { kind: "math", signature: "sinh(x)", descriptionKey: "expr.help.sinh", insertText: "sinh()", cursorOffset: 5 },
-      spline: { kind: "math", signature: "spline(cx, cy, x)", descriptionKey: "expr.help.spline", insertText: "spline()", cursorOffset: 7 },
-      sqrt: { kind: "math", signature: "sqrt(x)", descriptionKey: "expr.help.sqrt", insertText: "sqrt()", cursorOffset: 5 },
-      tan: { kind: "math", signature: "tan(x)", descriptionKey: "expr.help.tan", insertText: "tan()", cursorOffset: 4 },
-      tanh: { kind: "math", signature: "tanh(x)", descriptionKey: "expr.help.tanh", insertText: "tanh()", cursorOffset: 5 },
-      trunc: { kind: "math", signature: "trunc(x)", descriptionKey: "expr.help.trunc", insertText: "trunc()", cursorOffset: 6 },
+      piecewise: {
+        kind: "math",
+        signature: "piecewise(cx, cy, x)",
+        descriptionKey: "expr.help.piecewise",
+        insertText: "piecewise()",
+        cursorOffset: 10,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.signal.cx", placeholder: "cx", tooltipKey: "expr.guided.type.signalCx" },
+            { argumentKey: "expr.guided.signal.cy", placeholder: "cy", tooltipKey: "expr.guided.type.signalCy" },
+            { argumentKey: "expr.guided.signal.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      pos: { kind: "math", signature: "pos(x)", descriptionKey: "expr.help.pos", insertText: "pos()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      pow: {
+        kind: "math",
+        signature: "pow(base, exp)",
+        descriptionKey: "expr.help.pow",
+        insertText: "pow()",
+        cursorOffset: 4,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.pow.base", placeholder: "base", tooltipKey: "expr.guided.type.numericValue" },
+            { argumentKey: "expr.guided.pow.exponent", placeholder: "exp", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      round: { kind: "math", signature: "round(x)", descriptionKey: "expr.help.round", insertText: "round()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
+      sign: { kind: "math", signature: "sign(x)", descriptionKey: "expr.help.sign", insertText: "sign()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      sin: {
+        kind: "math",
+        signature: "sin(x)",
+        descriptionKey: "expr.help.sin",
+        insertText: "sin()",
+        cursorOffset: 4,
+        guidedEditor: { kind: "singleArgument", argumentKey: "expr.guided.sin.argument", argumentTooltipKey: "expr.guided.type.numericValue" },
+      },
+      sinh: { kind: "math", signature: "sinh(x)", descriptionKey: "expr.help.sinh", insertText: "sinh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      spline: {
+        kind: "math",
+        signature: "spline(cx, cy, x)",
+        descriptionKey: "expr.help.spline",
+        insertText: "spline()",
+        cursorOffset: 7,
+        guidedEditor: {
+          kind: "arguments",
+          arguments: [
+            { argumentKey: "expr.guided.signal.cx", placeholder: "cx", tooltipKey: "expr.guided.type.signalCx" },
+            { argumentKey: "expr.guided.signal.cy", placeholder: "cy", tooltipKey: "expr.guided.type.signalCy" },
+            { argumentKey: "expr.guided.signal.x", placeholder: "x", tooltipKey: "expr.guided.type.numericValue" },
+          ],
+        },
+      },
+      sqrt: { kind: "math", signature: "sqrt(x)", descriptionKey: "expr.help.sqrt", insertText: "sqrt()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      tan: { kind: "math", signature: "tan(x)", descriptionKey: "expr.help.tan", insertText: "tan()", cursorOffset: 4, guidedEditor: unaryValueGuidedEditor },
+      tanh: { kind: "math", signature: "tanh(x)", descriptionKey: "expr.help.tanh", insertText: "tanh()", cursorOffset: 5, guidedEditor: unaryValueGuidedEditor },
+      trunc: { kind: "math", signature: "trunc(x)", descriptionKey: "expr.help.trunc", insertText: "trunc()", cursorOffset: 6, guidedEditor: unaryValueGuidedEditor },
     },
   });
 
@@ -7629,6 +9043,11 @@ window.STGraphXI18nBundles = {
   }
 
   function vectorizedBinaryOperation(left, right, scalarFn) {
+    // Functions can be passed to higher-order functions such as reduce(), but
+    // they are not expression values and must never be coerced by operators.
+    if (typeof left === "function" || typeof right === "function") {
+      throw new Error("type");
+    }
     if (Array.isArray(left) || Array.isArray(right)) {
       const schemaSource = Array.isArray(left) && getNamedColumnNames(left)
         ? left

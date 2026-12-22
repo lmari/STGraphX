@@ -1,6 +1,6 @@
 # STGraphX - Riferimento rapido alle funzioni
 
-Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.20).
+Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.21).
 
 Rigenerare con `npm run docs:functions`.
 
@@ -224,13 +224,13 @@ Assegnazione di una proprietà custom della variabile, con restituzione del valo
 
 **Firma:** `append(value1, value2[, value3, ...]) | append(vector|matrix, ..., axis)`
 
-Concatena in sequenza due o piu valori. Su vettori aggiunge elementi o concatena vettori. Se è presente una matrice, axis=0 (default) concatena righe e axis=1 colonne: l'ordine degli argomenti stabilisce se sono inserite prima o dopo la matrice. Le matrici agents supportano solo axis=0.
+Concatena in sequenza due o piu valori. Su vettori aggiunge elementi o concatena vettori. Se è presente una matrice, axis=0 (default) concatena righe e axis=1 colonne; le matrici devono avere uguale dimensione sull'altro asse. L'ordine degli argomenti stabilisce se sono inserite prima o dopo la matrice. Le matrici agents supportano solo axis=0.
 
 *Esempi*
 - `append([1,2], 3, [4,5])`
 - `append([[1,2]], [3,4], [5,6])`
-- `append([[1,2],[3,4]], [5,6], 1)`
-- `append([5,6], [[1,2],[3,4]], 1)`
+- `append([[1,2],[3,4]], [[5,6],[7,8]])`
+- `append([[1,2],[3,4]], [[5,6],[7,8]], 1)`
 
 ---
 
@@ -602,6 +602,94 @@ Unione di due vettori, senza duplicati e nell'ordine della prima apparizione.
 *Esempi*
 - `union([1,2], [2,3]) -> [1,2,3]`
 
+## Machine Learning
+
+### `kMeansFit`
+
+**Firma:** `kMeansFit(X, options)`
+
+Apprende uno stimatore k-means immutabile che raggruppa le righe della matrice X. options richiede `k` (numero di gruppi); può inoltre contenere `init` (`"kmeans++"` o `"random"`), `maxIterations`, `tolerance`, `standardize` e `seed`. Usare `seed` per risultati ripetibili e `standardize: true` quando le colonne hanno scale molto diverse. Solo motore JavaScript.
+
+*Esempi*
+- `kMeansFit(X, {k: 3, seed: 42})`
+
+---
+
+### `kMeansInfo`
+
+**Firma:** `kMeansInfo(estimator)`
+
+Restituisce le informazioni dello stimatore k-means, incluse input, options e diagnostics.
+
+*Esempi*
+- `kMeansInfo(stimatore).diagnostics.inertia`
+
+---
+
+### `kMeansParams`
+
+**Firma:** `kMeansParams(estimator)`
+
+Restituisce i parametri appresi da k-means: `{centers: matrice}`.
+
+*Esempi*
+- `kMeansParams(stimatore).centers`
+
+---
+
+### `kMeansPredict`
+
+**Firma:** `kMeansPredict(estimator, X)`
+
+Assegna a ogni riga di X l’indice del gruppo dello stimatore k-means. X deve avere lo stesso numero e ordine di variabili usato nell’addestramento.
+
+*Esempi*
+- `kMeansPredict(stimatore, [[1,2]])`
+
+---
+
+### `logisticFit`
+
+**Firma:** `logisticFit(X, y[, options])`
+
+Apprende un classificatore logistico binario immutabile dalle righe della matrice X e dal vettore y di 0 e 1. options può contenere `standardize` (predefinito true), `maxIterations` (100), `tolerance` (1e-8), `l2` (0) e `threshold` (0.5). `l2` regolarizza i coefficienti, esclusa l’intercetta; aumentarlo se la matrice di progetto è singolare. Solo motore JavaScript.
+
+*Esempi*
+- `logisticFit(X, y, {l2: 0.1})`
+
+---
+
+### `logisticInfo`
+
+**Firma:** `logisticInfo(estimator)`
+
+Restituisce le informazioni del classificatore logistico, incluse input, options e diagnostics.
+
+*Esempi*
+- `logisticInfo(classificatore).diagnostics.accuracy`
+
+---
+
+### `logisticParams`
+
+**Firma:** `logisticParams(estimator)`
+
+Restituisce i parametri appresi dalla regressione logistica: `{coefficients: vettore}`.
+
+*Esempi*
+- `logisticParams(classificatore).coefficients`
+
+---
+
+### `logisticPredict`
+
+**Firma:** `logisticPredict(estimator, X[, mode])`
+
+Classifica le righe di X con uno stimatore logistico. Senza mode restituisce 0 o 1 secondo la soglia appresa; con `"probability"` restituisce le probabilità della classe 1. X deve avere lo stesso numero e ordine di variabili usato nell’addestramento.
+
+*Esempi*
+- `logisticPredict(classificatore, X, "probability")`
+
 ## Funzioni statistiche e probabilistiche
 
 ### `average`
@@ -691,14 +779,6 @@ Distribuzione di probabilità esponenziale (parametro di default: `rate=1`). Se 
 
 ---
 
-### `fit`
-
-**Firma:** `fit(method, X, options)`
-
-Apprende uno stimatore immutabile: fit("kmeans", X, {k: 3, seed: 42}). X è una matrice numerica non vuota con osservazioni sulle righe e variabili sulle colonne. Opzioni: k obbligatorio (1..numero righe), init="kmeans++" oppure "random", maxIterations=100, tolerance=0.0001 (spostamento massimo dei centroidi), standardize=false, seed intero 0..4294967295. Se manca seed, viene estratto dal generatore del modello e conservato in modelInfo. Una sola inizializzazione, distanza euclidea al quadrato; i gruppi vuoti conservano il centroide precedente. Usare un parametro o uno stato con transizione this per conservare lo stimatore durante la simulazione. Solo motore JavaScript.
-
----
-
 ### `gaussian`
 
 **Firma:** `gaussian([mu, sigma], x, mode)`
@@ -747,28 +827,6 @@ Moda di un vettore o di una matrice numerici non vuoti. Restituisce il valore pi
 
 ---
 
-### `modelInfo`
-
-**Firma:** `modelInfo(estimator)`
-
-Restituisce un record con type, method, version, input, options e diagnostics. input contiene features e preprocessing; con standardizzazione anche mean e scale. diagnostics contiene iterations, converged e inertia (somma delle distanze al quadrato nello spazio di addestramento).
-
-*Esempi*
-- `modelInfo(stimatore).diagnostics.inertia`
-
----
-
-### `modelParameters`
-
-**Firma:** `modelParameters(estimator)`
-
-Restituisce una copia dei parametri appresi. Per k-means è il record {centers: matrice}, con un centroide per riga nello spazio usato per l’addestramento (standardizzato se richiesto).
-
-*Esempi*
-- `modelParameters(stimatore).centers`
-
----
-
 ### `poisson`
 
 **Firma:** `poisson([rate], x, mode)`
@@ -789,17 +847,6 @@ Regressione polinomiale ai minimi quadrati, con intercetta. `degree` è un inter
 
 *Esempi*
 - `polynomialRegression([0,1,2],[1,4,9],2) -> circa [1,2,1,1,0]`
-
----
-
-### `predict`
-
-**Firma:** `predict(estimator, X)`
-
-Assegna ogni riga di X al centroide più vicino dello stimatore k-means; restituisce un vettore di indici da 0 a k-1. Richiede lo stesso numero e ordine di variabili dell’addestramento e applica la trasformazione appresa, se presente. A parità sceglie l’indice minore; [] produce []. Non modifica lo stimatore.
-
-*Esempi*
-- `predict(stimatore, [[1,2],[3,4]])`
 
 ---
 

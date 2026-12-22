@@ -25,7 +25,7 @@ async function exerciseEditor() {
       ].forEach((appendMessage) => {
         check(localizeExpressionErrorMessage(appendMessage) === t("expr.error.appendMinArguments"), "Untranslated append arity error");
       });
-      check(t("expr.help.fit").includes("kmeans"), "Missing fit help");
+      check(t("expr.help.kMeansFit").includes("kmeans"), "Missing k-means help");
     }
     const example = await (await fetch("/examples/kmeans.json")).json();
     importGraphData(example);

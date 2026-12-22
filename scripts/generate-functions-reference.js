@@ -38,13 +38,14 @@ if (!messages || !docs) {
 }
 
 const locale = lang === "it" ? "it" : "en";
-const groupOrder = ["syntax", "variable", "function", "array", "probability", "math", "agent"];
+const groupOrder = ["syntax", "variable", "function", "array", "machineLearning", "probability", "math", "agent"];
 const groupLabelKeys = {
   syntax: "help.group.syntax",
   variable: "help.group.variables",
   function: "help.group.functions",
   array: "help.group.array",
   probability: "help.group.probability",
+  machineLearning: "help.group.machineLearning",
   math: "help.group.math",
   agent: "help.group.agent",
 };

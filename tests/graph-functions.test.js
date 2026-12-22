@@ -31,7 +31,7 @@ const guidedFunctionNames = new Set([
   "if",
   "integral", "map",
   "getModelProperty", "getProperty", "setModelProperty", "setProperty", "reduce",
-  "grid", "neighbors", "fit", "predict", "modelParameters", "modelInfo",
+  "grid", "neighbors", "kMeansFit", "kMeansPredict", "kMeansInfo", "kMeansParams", "logisticFit", "logisticPredict", "logisticInfo", "logisticParams",
 ]);
 for (const name of guidedFunctionNames) {
   assert.ok(context.window.GraphFunctions.expressionDocs.functions[name].guidedEditor, `${name} requires guided editor metadata`);

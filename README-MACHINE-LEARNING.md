@@ -1,8 +1,8 @@
 # Apprendimento con `fit` e `predict`
 
-Il motore JavaScript supporta una prima implementazione di k-means, disponibile
-nel frontend condiviso web, Electron, Tauri e nel runtime headless. Il motore
-Rust non supporta ancora record, stimatori o queste funzioni.
+Il motore JavaScript supporta k-means e regressione logistica binaria,
+disponibili nel frontend condiviso web, Electron, Tauri e nel runtime headless.
+Il motore Rust non supporta ancora record, stimatori o queste funzioni.
 
 ## Un primo modello
 
@@ -12,30 +12,30 @@ sorgente matematico:
 ```text
 parameter X = [[0,0],[0,2],[10,10],[10,12]]
 parameter options = {k: 2, seed: 42}
-parameter estimator = fit("kmeans", X, options)
-output labels = predict(estimator, X)
-output centers = modelParameters(estimator).centers
-output inertia = modelInfo(estimator).diagnostics.inertia
+parameter estimator = kMeansFit(X, options)
+output labels = kMeansPredict(estimator, X)
+output centers = kMeansParams(estimator).centers
+output inertia = kMeansInfo(estimator).diagnostics.inertia
 ```
 
 I centroidi sono `[0,1]` e `[10,11]`, salvo l'ordine dei gruppi; l'inerzia è 4.
-`predict` restituisce un vettore di etichette intere da 0 a k-1. Gli indici non
+`kMeansPredict` restituisce un vettore di etichette intere da 0 a k-1. Gli indici non
 hanno un ordine semantico e possono cambiare con un nuovo addestramento.
 
 Un parametro viene valutato all'inizializzazione. In alternativa, per apprendere
 da altri nodi durante l'inizializzazione e conservare il risultato in uno stato:
 
 ```text
-estimator = fit("kmeans", X, options); this
+estimator = kMeansFit(X, options); this
 ```
 
-`fit` è una funzione ordinaria, non una forma con caching implicito: in un nodo
-algebrico viene rieseguita quando il runtime rivaluta il nodo. `predict` non
+`kMeansFit` è una funzione ordinaria, non una forma con caching implicito: in un nodo
+algebrico viene rieseguita quando il runtime rivaluta il nodo. `kMeansPredict` non
 modifica lo stimatore e non aggiunge esempi. Non è previsto apprendimento online.
 
 ## Dati e opzioni
 
-`fit("kmeans", X, options)` richiede esattamente tre argomenti. X deve essere una
+`kMeansFit(X, options)` richiede esattamente due argomenti. X deve essere una
 matrice rettangolare non vuota di numeri finiti: righe = osservazioni, colonne =
 variabili. Anche un dataset con una sola variabile va scritto `[[1],[2],[3]]`.
 La prima versione non gestisce valori mancanti, pesi delle osservazioni o categorie.
@@ -55,7 +55,7 @@ riutilizzate sui nuovi dati. Centroidi, tolleranza e inerzia sono espressi nello
 spazio di addestramento, quindi nello spazio standardizzato quando richiesto.
 Per ottenere i centroidi nelle coordinate originali, moltiplicare ogni colonna
 per la relativa scala e aggiungere la relativa media, disponibili in
-`modelInfo(estimator).input`.
+`kMeansInfo(estimator).input`.
 
 Opzioni sconosciute o valori non validi producono un errore. È implementato
 l'algoritmo di Lloyd, con distanza euclidea al quadrato e una sola inizializzazione;
@@ -65,7 +65,7 @@ garanzia di ottimo globale.
 
 Un seme esplicito usa un generatore privato e non consuma il generatore della
 simulazione. Se manca, viene estratto un solo seme dal generatore del modello;
-si può riprodurre quel fit riusando `modelInfo(estimator).options`. La
+si può riprodurre quel fit riusando `kMeansInfo(estimator).options`. La
 riproducibilità vale a dati, ordine delle righe, opzioni e implementazione uguali;
 non implica identità bit per bit con altre librerie.
 
@@ -76,15 +76,46 @@ restituisce comunque lo stimatore con `converged: false`. L'inerzia viene
 ricalcolata rispetto ai centroidi finali. Calcoli non rappresentabili nella
 precisione numerica disponibile producono un errore.
 
+## Regressione logistica binaria
+
+```text
+parameter X = [[-2],[-1],[1],[2]]
+parameter y = [0,0,1,1]
+parameter classifier = logisticFit(X, y, {l2: 0.1})
+output class = logisticPredict(classifier, X)
+output probability = logisticPredict(classifier, X, "probability")
+```
+
+`logisticFit(X, y[, options])` richiede una matrice X non vuota e un
+vettore y, della stessa lunghezza, formato esclusivamente da `0` e `1`; devono
+essere presenti entrambe le classi. Usa Newton/IRLS. `predict` restituisce le
+classi 0/1; con il terzo argomento `"probability"` restituisce le probabilità
+della classe 1.
+
+| Campo | Valore predefinito | Significato |
+| --- | --- | --- |
+| `maxIterations` | `100` | Numero massimo di iterazioni Newton, intero positivo |
+| `tolerance` | `1e-8` | Soglia relativa sul passo dei coefficienti |
+| `standardize` | `true` | Standardizza ogni colonna di X prima dell'addestramento |
+| `l2` | `0` | Regolarizzazione L2 dei coefficienti, esclusa l'intercetta |
+| `threshold` | `0.5` | Soglia strettamente tra 0 e 1 per la previsione di classe |
+
+`logisticParams(classifier).coefficients` contiene `[intercetta, coefficiente1,
+...]`, nello spazio standardizzato quando richiesto. `logisticInfo` espone
+`iterations`, `converged`, `loss` e `accuracy`. Dati perfettamente separabili o
+colonne linearmente dipendenti possono rendere singolare la matrice di progetto:
+usare dati indipendenti oppure un valore `l2` positivo.
+
 ## Il valore stimatore
 
-`fit` restituisce un valore dedicato, immutabile anche nei contenuti annidati.
+Le funzioni di apprendimento restituiscono un valore dedicato, immutabile anche
+nei contenuti annidati.
 Può passare tra nodi, essere conservato in uno stato e comparire dentro record.
 Contiene:
 
 - `type`, `method`, `version`: identità e versione 1 della rappresentazione;
 - `input`: numero di variabili e trasformazione degli ingressi;
-- `learned`: parametri appresi, per k-means la matrice `centers`;
+- `learned`: parametri appresi, `centers` per k-means o `coefficients` per logistic;
 - `training`: opzioni effettive e diagnostica.
 
 Questi sono i campi della rappresentazione serializzata, non un'API di accesso
@@ -92,16 +123,20 @@ diretto nel linguaggio. Usare:
 
 | Funzione | Risultato |
 | --- | --- |
-| `predict(estimator, X)` | Vettore di indici dei gruppi per le nuove righe |
-| `modelParameters(estimator)` | Copia ordinaria del record `{centers: matrice}` |
-| `modelInfo(estimator)` | Copia del record con `type`, `method`, `version`, `input`, `options`, `diagnostics` |
+| `kMeansFit(X, options)` | Stimatore k-means |
+| `logisticFit(X, y[, options])` | Classificatore logistico binario |
+| `kMeansPredict(estimator, X)` | Indici dei gruppi per k-means |
+| `logisticPredict(estimator, X[, mode])` | Classi o probabilità per logistic |
+| `kMeansParams(estimator)` / `logisticParams(estimator)` | Parametri appresi dell'algoritmo |
+| `kMeansInfo(estimator)` / `logisticInfo(estimator)` | Informazioni, opzioni e diagnostica dell'algoritmo |
 
 `input` include `features` e `preprocessing` (`"none"` o `"standardize"`); quando
-serve include anche i vettori `mean` e `scale`. `diagnostics` include `iterations`,
-`converged` e `inertia`, somma delle distanze al quadrato ai centroidi più vicini.
-Lo stimatore non conserva gli esempi o le loro assegnazioni.
+serve include anche i vettori `mean` e `scale`. Per k-means `diagnostics` include
+`iterations`, `converged` e `inertia`; per logistic include `iterations`,
+`converged`, `loss` e `accuracy`. Lo stimatore non conserva gli esempi.
 
-`predict` richiede lo stesso numero **e ordine** di variabili del training.
+Le funzioni di previsione richiedono lo stesso numero **e ordine** di variabili
+usato nell'addestramento.
 Il numero viene verificato; l'ordine rimane responsabilità del modello. Anche
 un solo punto richiede una matrice, ad esempio `[[1,2]]`; `[]` restituisce `[]`.
 
@@ -109,8 +144,9 @@ La rappresentazione è serializzabile in JSON, ma un record costruito a mano o
 riletto con JSON.parse non acquisisce il tipo di stimatore. Non è ancora prevista
 un'API di importazione degli stimatori addestrati. I documenti restano nel formato
 JSON versione 1: conservano espressioni e dati del modello, e ricostruiscono lo
-stimatore eseguendo `fit`. Gli snapshot esportati dal runtime sono descrizioni,
-non valori da reintrodurre direttamente in `predict`.
+stimatore eseguendo la funzione di addestramento corrispondente. Gli snapshot
+esportati dal runtime sono descrizioni, non valori da reintrodurre direttamente
+nelle funzioni di previsione.
 
 ## Record nel linguaggio
 
@@ -127,16 +163,16 @@ per le parole riservate del linguaggio). Campi duplicati e i nomi `__proto__`,
 `prototype`, `constructor` non sono ammessi. Non sono previste assegnazioni ai
 campi, chiavi calcolate, sintassi abbreviata o virgole finali.
 
-I nuovi nomi `fit`, `predict`, `modelParameters`, `modelInfo` restano utilizzabili
-come nomi di variabile, per conservare i documenti preesistenti. Senza parentesi
-si risolve la variabile; con parentesi si chiama la funzione. Una funzione locale
-omonima conserva la precedenza sulla funzione integrata.
+I nomi delle funzioni sono specifici dell'algoritmo; ciascuna accetta solo lo
+stimatore prodotto dalla corrispondente funzione di addestramento.
 
 ## Verifica
 
 `node tests/kmeans.test.js` verifica risultati attesi, riproducibilità,
 standardizzazione, casi degeneri, validazione, immutabilità, record, dipendenze,
 compatibilità dei nomi e passaggio tra nodi/stati nel runtime headless.
+`node tests/logistic-regression.test.js` verifica regressione logistica,
+probabilità, soglia, validazione e integrazione con le espressioni.
 La suite è inclusa in `npm run check`.
 
 `npm run test:kmeans:browser` verifica anche editor, grafico e round trip del

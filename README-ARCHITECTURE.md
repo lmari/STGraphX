@@ -271,7 +271,8 @@ Espone in particolare:
 - `window.GraphFunctions.expressionDocs`
 
 Il linguaggio JavaScript include record letterali e stimatori immutabili creati
-con `fit("kmeans", X, options)`, applicati con `predict` e ispezionati con
+con `kMeansFit(X, options)` o `logisticFit(X, y[, options])`, applicati con le
+corrispondenti funzioni `kMeansPredict` e `logisticPredict` e ispezionati con
 `modelParameters` e `modelInfo`. Il calcolo e il tipo dedicato risiedono in
 `graph-functions.js`; `semantic.js` gestisce record e passaggio degli stimatori
 tra espressioni. Il contratto e i limiti sono in

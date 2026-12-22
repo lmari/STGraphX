@@ -13,7 +13,7 @@ for (const filename of ["graph-functions.js", "semantic.js", "i18n-inline.js"]) 
 }
 const functions = context.window.GraphFunctions;
 const semantics = context.window.GraphSemantics;
-const { fit, predict, modelInfo, modelParameters } = functions.createMathScope();
+const { kMeansFit, kMeansPredict, kMeansInfo, kMeansParams } = functions.createMathScope();
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
 const evaluate = (source, values = {}, options = {}) => {
@@ -25,109 +25,108 @@ const evaluate = (source, values = {}, options = {}) => {
 async function main() {
   const data = [[0, 0], [0, 2], [10, 10], [10, 12]];
   const saved = plain(data);
-  const estimator = fit("kmeans", data, { k: 2, seed: 42 });
-  const centers = plain(modelParameters(estimator).centers).sort((a, b) => a[0] - b[0]);
+  const estimator = kMeansFit(data, { k: 2, seed: 42 });
+  const centers = plain(kMeansParams(estimator).centers).sort((a, b) => a[0] - b[0]);
   assert.deepEqual(centers, [[0, 1], [10, 11]]);
-  const labels = plain(predict(estimator, data));
+  const labels = plain(kMeansPredict(estimator, data));
   assert.equal(labels[0], labels[1]);
   assert.equal(labels[2], labels[3]);
   assert.notEqual(labels[0], labels[2]);
-  assert.deepEqual(plain(predict(estimator, [[0, 1], [10, 11]])), [labels[0], labels[2]]);
-  const info = modelInfo(estimator);
+  assert.deepEqual(plain(kMeansPredict(estimator, [[0, 1], [10, 11]])), [labels[0], labels[2]]);
+  const info = kMeansInfo(estimator);
   assert.equal(info.method, "kmeans");
   assert.equal(info.version, 1);
   assert.equal(info.input.features, 2);
   assert.equal(info.diagnostics.converged, true);
   near(info.diagnostics.inertia, 4);
   assert.deepEqual(data, saved);
-  assert.deepEqual(plain(fit("kmeans", data, { k: 2, seed: 42 })), plain(estimator));
+  assert.deepEqual(plain(kMeansFit(data, { k: 2, seed: 42 })), plain(estimator));
   assert.ok(Object.isFrozen(estimator.learned.centers[0]));
   assert.throws(() => { estimator.learned.centers[0][0] = 999; }, TypeError);
-  modelParameters(estimator).centers[0][0] = 999;
-  modelInfo(estimator).input.features = 999;
-  assert.deepEqual(plain(predict(estimator, data)), labels);
+  kMeansParams(estimator).centers[0][0] = 999;
+  kMeansInfo(estimator).input.features = 999;
+  assert.deepEqual(plain(kMeansPredict(estimator, data)), labels);
   data[0][0] = 999;
-  assert.deepEqual(plain(modelParameters(estimator).centers).sort((a, b) => a[0] - b[0]), centers);
-  assert.deepEqual(plain(predict(estimator, [])), []);
+  assert.deepEqual(plain(kMeansParams(estimator).centers).sort((a, b) => a[0] - b[0]), centers);
+  assert.deepEqual(plain(kMeansPredict(estimator, [])), []);
   // Ordinary records and JSON snapshots cannot masquerade as learned values.
   for (const fake of [{}, plain(estimator), null, []]) {
-    assert.throws(() => predict(fake, [[0, 0]]), /estimator produced by fit/);
-    assert.throws(() => modelInfo(fake), /estimator produced by fit/);
-    assert.throws(() => modelParameters(fake), /estimator produced by fit/);
+    assert.throws(() => kMeansPredict(fake, [[0, 0]]), /estimator produced by a learning function/);
+    assert.throws(() => kMeansInfo(fake), /estimator produced by a learning function/);
+    assert.throws(() => kMeansParams(fake), /estimator produced by a learning function/);
   }
-  const single = fit("kmeans", [[1], [3], [5]], { k: 1, seed: 0 });
-  assert.deepEqual(plain(modelParameters(single)), { centers: [[3]] });
-  near(modelInfo(single).diagnostics.inertia, 8);
+  const single = kMeansFit([[1], [3], [5]], { k: 1, seed: 0 });
+  assert.deepEqual(plain(kMeansParams(single)), { centers: [[3]] });
+  near(kMeansInfo(single).diagnostics.inertia, 8);
   // Duplicates and empty groups retain their previous centers, with stable ties.
-  const identical = fit("kmeans", [[7], [7], [7]], { k: 3, seed: 0 });
-  assert.deepEqual(plain(predict(identical, [[7], [8]])), [0, 0]);
-  assert.equal(modelInfo(identical).diagnostics.converged, true);
-  const everyPoint = fit("kmeans", [[1], [3], [9]], { k: 3, seed: 5 });
-  near(modelInfo(everyPoint).diagnostics.inertia, 0);
+  const identical = kMeansFit([[7], [7], [7]], { k: 3, seed: 0 });
+  assert.deepEqual(plain(kMeansPredict(identical, [[7], [8]])), [0, 0]);
+  assert.equal(kMeansInfo(identical).diagnostics.converged, true);
+  const everyPoint = kMeansFit([[1], [3], [9]], { k: 3, seed: 5 });
+  near(kMeansInfo(everyPoint).diagnostics.inertia, 0);
   for (const init of ["random", "kmeans++"]) {
-    const result = fit("kmeans", [[0], [2], [8], [10]], { k: 2, init, seed: 12 });
-    assert.deepEqual(plain(result), plain(fit("kmeans", [[0], [2], [8], [10]], { k: 2, init, seed: 12 })));
+    const result = kMeansFit([[0], [2], [8], [10]], { k: 2, init, seed: 12 });
+    assert.deepEqual(plain(result), plain(kMeansFit([[0], [2], [8], [10]], { k: 2, init, seed: 12 })));
   }
-  const limited = fit("kmeans", [[0], [2]], { k: 1, seed: 1, maxIterations: 1, tolerance: 0 });
-  assert.equal(modelInfo(limited).diagnostics.converged, false);
-  assert.equal(modelInfo(limited).diagnostics.iterations, 1);
-  near(modelInfo(limited).diagnostics.inertia, 2);
-  const standardized = fit("kmeans", [[0, 5], [2, 5]], { k: 1, standardize: true, seed: 0 });
-  assert.deepEqual(plain(modelInfo(standardized).input), { features: 2, preprocessing: "standardize", mean: [1, 5], scale: [1, 1] });
-  assert.deepEqual(plain(modelParameters(standardized)), { centers: [[0, 0]] });
-  near(modelInfo(standardized).diagnostics.inertia, 2);
+  const limited = kMeansFit([[0], [2]], { k: 1, seed: 1, maxIterations: 1, tolerance: 0 });
+  assert.equal(kMeansInfo(limited).diagnostics.converged, false);
+  assert.equal(kMeansInfo(limited).diagnostics.iterations, 1);
+  near(kMeansInfo(limited).diagnostics.inertia, 2);
+  const standardized = kMeansFit([[0, 5], [2, 5]], { k: 1, standardize: true, seed: 0 });
+  assert.deepEqual(plain(kMeansInfo(standardized).input), { features: 2, preprocessing: "standardize", mean: [1, 5], scale: [1, 1] });
+  assert.deepEqual(plain(kMeansParams(standardized)), { centers: [[0, 0]] });
+  near(kMeansInfo(standardized).diagnostics.inertia, 2);
   // Scale invariance when standardization is enabled; predict uses training scales.
   const original = [[0, 0], [0, 2], [10, 10], [10, 12]];
   const scaled = original.map(([x, y]) => [x * 1000, y + 100]);
-  const a = fit("kmeans", original, { k: 2, standardize: true, seed: 42 });
-  const b = fit("kmeans", scaled, { k: 2, standardize: true, seed: 42 });
-  assert.deepEqual(plain(predict(a, original)), plain(predict(b, scaled)));
+  const a = kMeansFit(original, { k: 2, standardize: true, seed: 42 });
+  const b = kMeansFit(scaled, { k: 2, standardize: true, seed: 42 });
+  assert.deepEqual(plain(kMeansPredict(a, original)), plain(kMeansPredict(b, scaled)));
   const query = [3, 5];
-  const transformed = modelInfo(a).input;
-  const manual = modelParameters(a).centers.map((center) => center.reduce((sum, v, j) => sum + ((query[j] - transformed.mean[j]) / transformed.scale[j] - v) ** 2, 0));
-  assert.equal(predict(a, [query])[0], manual.indexOf(Math.min(...manual)));
+  const transformed = kMeansInfo(a).input;
+  const manual = kMeansParams(a).centers.map((center) => center.reduce((sum, v, j) => sum + ((query[j] - transformed.mean[j]) / transformed.scale[j] - v) ** 2, 0));
+  assert.equal(kMeansPredict(a, [query])[0], manual.indexOf(Math.min(...manual)));
   let draws = 0;
   const scoped = functions.createMathScope({ random: () => { draws += 1; return 0.25; } });
-  const generated = scoped.fit("kmeans", original, { k: 2 });
+  const generated = scoped.kMeansFit(original, { k: 2 });
   assert.equal(draws, 1);
-  assert.equal(modelInfo(generated).options.seed, 1073741824);
-  assert.deepEqual(plain(generated), plain(fit("kmeans", original, modelInfo(generated).options)));
-  scoped.fit("kmeans", original, { k: 2, seed: 0 });
+  assert.equal(kMeansInfo(generated).options.seed, 1073741824);
+  assert.deepEqual(plain(generated), plain(kMeansFit(original, kMeansInfo(generated).options)));
+  scoped.kMeansFit(original, { k: 2, seed: 0 });
   assert.equal(draws, 1, "an explicit seed must not consume the model random stream");
 
   for (const bad of [[], [1, 2], [[]], [[1], [1, 2]], [[NaN]], [[Infinity]], [["1"]], [[true]]]) {
-    assert.throws(() => fit("kmeans", bad, { k: 1 }), /matrix/);
+    assert.throws(() => kMeansFit(bad, { k: 1 }), /matrix/);
   }
   for (const options of [{}, { k: 0 }, { k: 5 }, { k: 1.5 }, { k: "1" }, { k: 1, unknown: 2 }, { k: 1, init: "other" }, { k: 1, maxIterations: 0 }, { k: 1, tolerance: -1 }, { k: 1, tolerance: NaN }, { k: 1, standardize: 2 }, { k: 1, seed: -1 }, { k: 1, seed: 4294967296 }, { k: 1, seed: null }]) {
-    assert.throws(() => fit("kmeans", original, options));
+    assert.throws(() => kMeansFit(original, options));
   }
-  for (const options of [null, 2, [], estimator]) assert.throws(() => fit("kmeans", original, options), /record/);
-  assert.throws(() => fit("ridge", original, { k: 1 }), /only kmeans/);
-  assert.throws(() => fit("kmeans", original), /expects/);
-  assert.throws(() => fit("kmeans", original, { k: 1 }, 4), /expects/);
-  assert.throws(() => predict(estimator, [[1]]), /features/);
-  assert.throws(() => predict(estimator, [1, 2]), /matrix/);
-  assert.throws(() => predict(estimator), /expects/);
-  assert.throws(() => modelInfo(estimator, 1), /expects/);
-  assert.throws(() => modelParameters(), /expects/);
-  assert.throws(() => fit("kmeans", [[1e300], [-1e300]], { k: 1 }), /numeric precision/);
-  assert.throws(() => fit("kmeans", [[0], [1e-300]], { k: 1 }), /numeric precision/);
+  for (const options of [null, 2, [], estimator]) assert.throws(() => kMeansFit(original, options), /record/);
+  assert.throws(() => kMeansFit(original), /expects/);
+  assert.throws(() => kMeansFit(original, { k: 1 }, 4), /expects/);
+  assert.throws(() => kMeansPredict(estimator, [[1]]), /features/);
+  assert.throws(() => kMeansPredict(estimator, [1, 2]), /matrix/);
+  assert.throws(() => kMeansPredict(estimator), /expects/);
+  assert.throws(() => kMeansInfo(estimator, 1), /expects/);
+  assert.throws(() => kMeansParams(), /expects/);
+  assert.throws(() => kMeansFit([[1e300], [-1e300]], { k: 1 }), /numeric precision/);
+  assert.throws(() => kMeansFit([[0], [1e-300]], { k: 1 }), /numeric precision/);
 
   const booleanNode = evaluate("true");
-  const standardizedFromNode = evaluate('fit("kmeans", [[0],[2]], {k:1, standardize: flag, seed:0})', { flag: booleanNode });
-  assert.equal(modelInfo(standardizedFromNode).options.standardize, true);
+  const standardizedFromNode = evaluate('kMeansFit([[0],[2]], {k:1, standardize: flag, seed:0})', { flag: booleanNode });
+  assert.equal(kMeansInfo(standardizedFromNode).options.standardize, true);
 
-  const expression = 'fit("kmeans", X, {k: groups, seed: 42})';
+  const expression = 'kMeansFit(X, {k: groups, seed: 42})';
   const learned = evaluate(expression, { X: original, groups: 2 });
   assert.ok(functions.helpers.isEstimator(learned));
   assert.equal(semantics.evaluateValueExpression(expression, { X: original, groups: 2 }).kind, "estimator");
-  assert.deepEqual(plain(evaluate("modelParameters(m).centers", { m: learned })), plain(modelParameters(learned).centers));
-  assert.equal(evaluate("modelInfo(m).diagnostics.converged", { m: learned }), 1);
+  assert.deepEqual(plain(evaluate("kMeansParams(m).centers", { m: learned })), plain(kMeansParams(learned).centers));
+  assert.equal(evaluate("kMeansInfo(m).diagnostics.converged", { m: learned }), 1);
   assert.equal(semantics.evaluateValueExpression("m.learned", { m: learned }).ok, false);
-  assert.equal(evaluate("predict({nested: m}.nested, [[0,0]])[0]", { m: learned }), labels[0]);
+  assert.equal(evaluate("kMeansPredict({nested: m}.nested, [[0,0]])[0]", { m: learned }), labels[0]);
   const nested = evaluate("{nested: [m]}", { m: learned });
   assert.ok(functions.helpers.isEstimator(nested.nested[0]));
-  assert.equal(evaluate("predict(record.nested[0], [[0,0]])[0]", { record: nested }), labels[0]);
+  assert.equal(evaluate("kMeansPredict(record.nested[0], [[0,0]])[0]", { record: nested }), labels[0]);
   assert.deepEqual(plain(evaluate('{k: 1 + 1, nested: {"value": 4}}')), { k: 2, nested: { value: 4 } });
   assert.deepEqual(plain(evaluate("{}")), {});
   for (const bad of ['{k:1,k:2}', '{__proto__:1}', '{"constructor":1}', '{k}', '{k:}', '{k:1,}', '{k:missing}']) {
@@ -138,22 +137,24 @@ async function main() {
   const analysis = createModelAnalysisCoreHelpers({ semantics });
   for (const collect of [semantics.collectIdentifierReferences, analysis.collectExpressionIdentifierReferences]) {
     assert.deepEqual([...collect('{k: groups, seed: randomSeed, nested: {x: X}, y: A[a,b:c]}')], ["groups", "randomSeed", "X", "A", "a", "b", "c"]);
-    assert.deepEqual([...collect('modelInfo(m) . options . k')], ["m"]);
+    assert.deepEqual([...collect('kMeansInfo(m) . options . k')], ["m"]);
   }
-  for (const name of ["fit", "predict", "modelInfo", "modelParameters"]) {
+  for (const name of ["kMeansFit", "kMeansPredict", "kMeansInfo", "kMeansParams"]) {
     assert.ok(semantics.isFunctionName(name));
     const doc = functions.expressionDocs.functions[name];
     for (const lang of ["it", "en"]) assert.ok(context.window.STGraphXI18nBundles[lang][doc.descriptionKey]);
   }
+  assert.equal(semantics.isFunctionName("fit"), false);
+  assert.equal(semantics.isFunctionName("predict"), false);
   // Math-source dependency inference, JSON document round trip, state retention,
   // local functions and actual runtime node-to-node passage of the dedicated value.
   assert.equal(semantics.replaceIdentifierInExpression('{k:k, nested:{k:k}, v:A[a,k:c]}', "k", "groups"), '{k:groups, nested:{k:groups}, v:A[a,groups:c]}');
-  assert.equal(semantics.replaceIdentifierInExpression('fit + fit("kmeans", X, {k:2})', "fit", "oldFit"), 'oldFit + fit("kmeans", X, {k:2})');
+  assert.equal(semantics.replaceIdentifierInExpression('fit + kMeansFit(X, {k:2})', "fit", "oldFit"), 'oldFit + kMeansFit(X, {k:2})');
   const legacyFunctions = [{ name: "fit", params: ["predict"], expression: "predict + 1" }];
   const locals = createLocalFunctionsCoreHelpers({ semantics });
   assert.equal(locals.validateLocalFunctions(legacyFunctions).ok, true);
   assert.equal(evaluate("fit(2)", {}, { localFunctions: legacyFunctions }), 3);
-  const coexist = evaluate('predict(fit("kmeans", [[0],[2]], {k:1}), [[1]]) + fit', { fit: 5, predict: 6 });
+  const coexist = evaluate('kMeansPredict(kMeansFit([[0],[2]], {k:1}), [[1]]) + fit', { fit: 5, predict: 6 });
   assert.deepEqual(plain(coexist), [5]);
   const codec = createCodec(global.GraphSemantics);
   const document = codec.parse(`
@@ -163,11 +164,11 @@ async function main() {
     parameter groups = 2
     parameter options = {k: groups, seed: 42}
     parameter X = [[0,0],[0,2],[10,10],[10,12]]
-    estimator = fit("kmeans", X, options); this
-    function classify(m, points) = predict(m, points)
+    estimator = kMeansFit(X, options); this
+    function classify(m, points) = kMeansPredict(m, points)
     output labels = classify(estimator, X)
-    output centers = modelParameters(estimator).centers
-    output inertia = modelInfo(estimator).diagnostics.inertia
+    output centers = kMeansParams(estimator).centers
+    output inertia = kMeansInfo(estimator).diagnostics.inertia
   `);
   const runtime = await loadHeadlessRuntimeFromObject(plain(document), { lang: "en" });
   await runtime.run();
@@ -200,11 +201,11 @@ async function main() {
   // Estimator identity must also cross a submodel input and output boundary.
   const submodelRuntime = createHeadlessRuntime({ lang: "en" });
   await submodelRuntime.load({ src: "tests/x2.json" });
-  submodelRuntime._runtimeModel.nodes.find((node) => node.name === "n1").valueExpression = 'fit("kmeans", [[0],[2]], {k:1,seed:42})';
+  submodelRuntime._runtimeModel.nodes.find((node) => node.name === "n1").valueExpression = 'kMeansFit([[0],[2]], {k:1,seed:42})';
   const template = submodelRuntime._submodelTemplates.get("x1.json");
   template.nodes.find((node) => node.name === "output1").valueExpression = "input";
-  template.nodes.find((node) => node.name === "output2").valueExpression = "predict(input, [[1]])[0]";
-  submodelRuntime._runtimeModel.nodes.find((node) => node.name === "n2").valueExpression = "modelParameters(sottomodello.output1).centers";
+  template.nodes.find((node) => node.name === "output2").valueExpression = "kMeansPredict(input, [[1]])[0]";
+  submodelRuntime._runtimeModel.nodes.find((node) => node.name === "n2").valueExpression = "kMeansParams(sottomodello.output1).centers";
   const submodelOutputs = await submodelRuntime.step();
   assert.deepEqual(plain(submodelOutputs.n2), [[1]]);
   console.log("kmeans.test.js: ok");

@@ -96,12 +96,15 @@
     function isEstimatorValue(value) {
       // Formatting also accepts serialized output snapshots, which do not carry
       // the runtime identity required by predict().
-      return value?.type === "estimator" && value?.version === 1
-        && value?.method === "kmeans" && Number.isInteger(value?.input?.features)
-        && Array.isArray(value?.learned?.centers);
+      if (value?.type !== "estimator" || value?.version !== 1 || !Number.isInteger(value?.input?.features)) return false;
+      if (value.method === "kmeans") return Array.isArray(value?.learned?.centers);
+      return value.method === "logistic" && Array.isArray(value?.learned?.coefficients);
     }
 
     function formatEstimatorSummary(value) {
+      if (value.method === "logistic") {
+        return translate("text.estimatorSummaryLogistic", { features: value.input.features });
+      }
       return translate("text.estimatorSummary", {
         method: value.method, groups: value.learned.centers.length, features: value.input.features,
       });

@@ -2565,20 +2565,24 @@ function localizeExpressionErrorMessage(message) {
     return t("expr.error.notCallable", { name: reducerCallableMatch[1] });
   }
   const learningErrors = {
-    "expected an estimator produced by fit": "expr.error.estimatorExpected",
+    "expected an estimator produced by a learning function": "expr.error.estimatorExpected",
     "learning data must be a non-empty rectangular matrix of finite numbers": "expr.error.learningMatrix",
     "learning data must be a rectangular numeric matrix with the expected number of features": "expr.error.learningFeatures",
     "learning calculation exceeds numeric precision or range": "expr.error.learningRange",
-    "fit expects method, data and an options record": "expr.error.fitArguments",
-    "fit currently supports only kmeans": "expr.error.fitMethod",
-    "fit options must be a record": "expr.error.fitOptions",
+    "fitkmeans expects data and an options record": "expr.error.kMeansFitArguments",
+    "fitlogistic expects data, binary targets and an optional options record": "expr.error.logisticFitArguments",
+    "learning options must be a record": "expr.error.fitOptions",
     "kmeans k must be an integer between 1 and the number of observations": "expr.error.kmeansK",
     "kmeans init must be kmeans++ or random": "expr.error.kmeansInit",
     "kmeans maxiterations must be a positive integer": "expr.error.kmeansIterations",
     "kmeans tolerance must be a finite non-negative number": "expr.error.kmeansTolerance",
     "kmeans standardize must be true or false": "expr.error.kmeansStandardize",
     "kmeans seed must be an integer between 0 and 4294967295": "expr.error.kmeansSeed",
-    "predict expects an estimator and a matrix": "expr.error.predictArguments",
+    "predictkmeans expects an estimator and a matrix": "expr.error.kMeansPredictArguments",
+    "predictlogistic expects an estimator, a matrix and an optional mode": "expr.error.logisticPredictArguments",
+    "predictkmeans expects a kmeans estimator": "expr.error.kMeansPredictEstimator",
+    "predictlogistic expects a logistic estimator": "expr.error.logisticPredictEstimator",
+    "predictlogistic mode must be class or probability": "expr.error.logisticPredictMode",
     "modelparameters expects one estimator": "expr.error.modelParametersArguments",
     "modelinfo expects one estimator": "expr.error.modelInfoArguments",
     "use modelparameters or modelinfo to inspect an estimator": "expr.error.estimatorAccess",
@@ -2587,6 +2591,19 @@ function localizeExpressionErrorMessage(message) {
   if (Object.prototype.hasOwnProperty.call(learningErrors, lower)) return t(learningErrors[lower]);
   const learningOptionError = raw.match(/^Unknown kmeans option: (.*)$/u);
   if (learningOptionError) return t("expr.error.kmeansUnknownOption", { name: learningOptionError[1] });
+  const logisticOptionError = raw.match(/^Unknown logistic option: (.*)$/u);
+  if (logisticOptionError) return t("expr.error.logisticUnknownOption", { name: logisticOptionError[1] });
+  const logisticErrors = {
+    "logistic regression targets must be a 0/1 vector with one value per observation": "expr.error.logisticTargets",
+    "logistic regression targets must contain both 0 and 1": "expr.error.logisticClasses",
+    "logistic maxiterations must be a positive integer": "expr.error.logisticIterations",
+    "logistic tolerance must be a finite non-negative number": "expr.error.logisticTolerance",
+    "logistic standardize must be true or false": "expr.error.logisticStandardize",
+    "logistic l2 must be a finite non-negative number": "expr.error.logisticL2",
+    "logistic threshold must be a finite number between 0 and 1": "expr.error.logisticThreshold",
+    "logistic regression design matrix is singular": "expr.error.logisticSingular",
+  };
+  if (Object.prototype.hasOwnProperty.call(logisticErrors, lower)) return t(logisticErrors[lower]);
   const recordFieldError = raw.match(/^Invalid or duplicate record field: (.*)$/u);
   if (recordFieldError) return t("expr.error.recordInvalidField", { name: recordFieldError[1] });
   const regressionErrors = {
@@ -4343,6 +4360,9 @@ function helpGroupLabel(kind) {
   if (kind === "array") {
     return t("help.group.array");
   }
+  if (kind === "machineLearning") {
+    return t("help.group.machineLearning");
+  }
   if (kind === "probability") {
     return t("help.group.probability");
   }
@@ -4373,7 +4393,7 @@ function renderFunctionsHelp() {
   });
 
   let visibleEntries = 0;
-  ["variable", "function", "array", "probability", "math", "agent"].forEach((kind) => {
+  ["variable", "function", "array", "machineLearning", "probability", "math", "agent"].forEach((kind) => {
     const entries = (groups.get(kind) || []).slice().sort((left, right) => left.name.localeCompare(right.name));
     if (!entries || !entries.length) {
       return;

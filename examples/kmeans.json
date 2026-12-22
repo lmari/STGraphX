@@ -119,7 +119,7 @@
         }
       ],
       "input": false,
-      "valueExpression": "fit(\"kmeans\", X, options)"
+      "valueExpression": "kMeansFit(X, options)"
     },
     {
       "id": 4,
@@ -145,7 +145,7 @@
         }
       ],
       "input": false,
-      "valueExpression": "predict(estimator, X)"
+      "valueExpression": "kMeansPredict(estimator, X)"
     },
     {
       "id": 5,
@@ -171,7 +171,7 @@
         }
       ],
       "input": false,
-      "valueExpression": "modelParameters(estimator).centers"
+      "valueExpression": "kMeansParams(estimator).centers"
     },
     {
       "id": 6,
@@ -197,7 +197,7 @@
         }
       ],
       "input": false,
-      "valueExpression": "modelInfo(estimator).diagnostics.inertia"
+      "valueExpression": "kMeansInfo(estimator).diagnostics.inertia"
     },
     {
       "id": 7,

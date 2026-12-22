@@ -2121,7 +2121,7 @@
   }
 
   // Estimators are immutable runtime values. JSON is a portable description, not
-  // a constructor: only fit() can create a value accepted by predict().
+  // a constructor: only the algorithm-specific fit functions can create one.
   const ESTIMATORS = new WeakSet();
   const isEstimator = (value) => Boolean(value && typeof value === "object" && ESTIMATORS.has(value));
 
@@ -2140,7 +2140,7 @@
   }
 
   function requireEstimator(value) {
-    if (!isEstimator(value)) throw new Error("Expected an estimator produced by fit");
+    if (!isEstimator(value)) throw new Error("Expected an estimator produced by a learning function");
     return value;
   }
 
@@ -2189,13 +2189,27 @@
     }));
   }
 
-  function fitKMeans(randomSource, ...args) {
-    if (args.length !== 3) throw new Error("fit expects method, data and an options record");
-    const [method, data, options] = args;
-    if (method !== "kmeans") throw new Error("fit currently supports only kmeans");
+  function learningInput(data, features, standardize) {
+    const input = { features, preprocessing: standardize ? "standardize" : "none" };
+    if (!standardize) return input;
+    input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
+    input.scale = input.mean.map((mean, j) => {
+      // Scale the variance calculation to avoid squaring large raw values.
+      const deviations = data.map((row) => row[j] - mean);
+      const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
+      if (magnitude === 0) return 1;
+      return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
+    });
+    return input;
+  }
+
+  function kMeansFit(randomSource, ...args) {
+    if (args.length !== 2) throw new Error("kMeansFit expects data and an options record");
+    const [data, options] = args;
     const features = checkLearningMatrix(data);
     if (!options || typeof options !== "object" || Array.isArray(options) || isEstimator(options)) {
-      throw new Error("fit options must be a record");
+      throw new Error("Learning options must be a record");
     }
     const allowed = new Set(["k", "init", "maxIterations", "tolerance", "seed", "standardize"]);
     for (const key of Object.keys(options)) {
@@ -2226,18 +2240,7 @@
       value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
       return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
     };
-    const input = { features, preprocessing: settings.standardize ? "standardize" : "none" };
-    if (settings.standardize) {
-      input.mean = Array.from({ length: features }, (_, j) => data.reduce((sum, row) => sum + row[j] / data.length, 0));
-      input.scale = input.mean.map((mean, j) => {
-        // Scale the variance calculation to avoid squaring large raw values.
-        const deviations = data.map((row) => row[j] - mean);
-        const magnitude = deviations.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
-        if (!Number.isFinite(magnitude)) throw new Error("Learning calculation exceeds numeric precision or range");
-        if (magnitude === 0) return 1;
-        return magnitude * Math.sqrt(deviations.reduce((sum, value) => sum + (value / magnitude) ** 2 / data.length, 0));
-      });
-    }
+    const input = learningInput(data, features, settings.standardize);
     const points = transformLearningData(data, input);
     const selected = new Set();
     let centers = [];
@@ -2282,7 +2285,7 @@
     const inertia = points.reduce((sum, point) => sum + nearestLearningCenter(point, centers).distance, 0);
     if (!Number.isFinite(inertia)) throw new Error("Learning calculation exceeds numeric precision or range");
     const estimator = freezeLearnedValue({
-      type: "estimator", method, version: 1, input,
+      type: "estimator", method: "kmeans", version: 1, input,
       learned: { centers },
       training: { options: settings, diagnostics: { iterations, converged, inertia } },
     });
@@ -2290,22 +2293,211 @@
     return estimator;
   }
 
-  function predictEstimator(...args) {
-    if (args.length !== 2) throw new Error("predict expects an estimator and a matrix");
+  function logisticProbability(score) {
+    if (score >= 0) {
+      const exponential = Math.exp(-score);
+      return 1 / (1 + exponential);
+    }
+    const exponential = Math.exp(score);
+    return exponential / (1 + exponential);
+  }
+
+  function logisticLoss(score, target) {
+    // log(1 + exp(score)) - target * score, without overflow for large scores.
+    const softplus = score > 0
+      ? score + Math.log1p(Math.exp(-score))
+      : Math.log1p(Math.exp(score));
+    return softplus - target * score;
+  }
+
+  function solveLearningSystem(matrix, vector) {
+    const size = vector.length;
+    const augmented = matrix.map((row, rowIndex) => row.slice().concat(vector[rowIndex]));
+    const magnitude = augmented.reduce((max, row) => Math.max(max, ...row.map((value) => Math.abs(value))), 0);
+    if (!Number.isFinite(magnitude) || magnitude === 0) throw new Error("logistic regression design matrix is singular");
+    const threshold = Number.EPSILON * magnitude * Math.max(1, size);
+    for (let column = 0; column < size; column += 1) {
+      let pivot = column;
+      for (let row = column + 1; row < size; row += 1) {
+        if (Math.abs(augmented[row][column]) > Math.abs(augmented[pivot][column])) pivot = row;
+      }
+      if (Math.abs(augmented[pivot][column]) <= threshold) {
+        throw new Error("logistic regression design matrix is singular");
+      }
+      [augmented[column], augmented[pivot]] = [augmented[pivot], augmented[column]];
+      const divisor = augmented[column][column];
+      for (let item = column; item <= size; item += 1) augmented[column][item] /= divisor;
+      for (let row = 0; row < size; row += 1) {
+        if (row === column) continue;
+        const factor = augmented[row][column];
+        if (factor === 0) continue;
+        for (let item = column; item <= size; item += 1) {
+          augmented[row][item] -= factor * augmented[column][item];
+        }
+      }
+    }
+    const solution = augmented.map((row) => row[size]);
+    if (solution.some((value) => !Number.isFinite(value))) {
+      throw new Error("Learning calculation exceeds numeric precision or range");
+    }
+    return solution;
+  }
+
+  function logisticFit(...args) {
+    if (args.length !== 2 && args.length !== 3) {
+      throw new Error("logisticFit expects data, binary targets and an optional options record");
+    }
+    const [data, targets, suppliedOptions = {}] = args;
+    const features = checkLearningMatrix(data);
+    if (!Array.isArray(targets) || targets.length !== data.length
+      || targets.some((value) => value !== 0 && value !== 1)) {
+      throw new Error("logistic regression targets must be a 0/1 vector with one value per observation");
+    }
+    if (!targets.includes(0) || !targets.includes(1)) {
+      throw new Error("logistic regression targets must contain both 0 and 1");
+    }
+    if (!suppliedOptions || typeof suppliedOptions !== "object" || Array.isArray(suppliedOptions) || isEstimator(suppliedOptions)) {
+      throw new Error("Learning options must be a record");
+    }
+    const allowed = new Set(["maxIterations", "tolerance", "standardize", "l2", "threshold"]);
+    for (const key of Object.keys(suppliedOptions)) {
+      if (!allowed.has(key)) throw new Error(`Unknown logistic option: ${key}`);
+    }
+    const settings = {
+      maxIterations: 100,
+      tolerance: 1e-8,
+      standardize: true,
+      l2: 0,
+      threshold: 0.5,
+      ...suppliedOptions,
+    };
+    if (!Number.isSafeInteger(settings.maxIterations) || settings.maxIterations < 1) {
+      throw new Error("logistic maxIterations must be a positive integer");
+    }
+    if (typeof settings.tolerance !== "number" || !Number.isFinite(settings.tolerance) || settings.tolerance < 0) {
+      throw new Error("logistic tolerance must be a finite non-negative number");
+    }
+    if (![true, false, 0, 1].includes(settings.standardize)) {
+      throw new Error("logistic standardize must be true or false");
+    }
+    settings.standardize = Boolean(settings.standardize);
+    if (typeof settings.l2 !== "number" || !Number.isFinite(settings.l2) || settings.l2 < 0) {
+      throw new Error("logistic l2 must be a finite non-negative number");
+    }
+    if (typeof settings.threshold !== "number" || !Number.isFinite(settings.threshold)
+      || settings.threshold <= 0 || settings.threshold >= 1) {
+      throw new Error("logistic threshold must be a finite number between 0 and 1");
+    }
+
+    const input = learningInput(data, features, settings.standardize);
+    const points = transformLearningData(data, input);
+    const dimensions = features + 1;
+    let coefficients = Array(dimensions).fill(0);
+    let iterations = 0;
+    let converged = false;
+    let loss = Infinity;
+    while (iterations < settings.maxIterations) {
+      const gradient = Array(dimensions).fill(0);
+      const hessian = Array.from({ length: dimensions }, () => Array(dimensions).fill(0));
+      loss = 0;
+      points.forEach((point, index) => {
+        const design = [1, ...point];
+        const score = design.reduce((sum, value, column) => sum + value * coefficients[column], 0);
+        if (!Number.isFinite(score)) throw new Error("Learning calculation exceeds numeric precision or range");
+        const probability = logisticProbability(score);
+        const weight = probability * (1 - probability);
+        loss += logisticLoss(score, targets[index]);
+        design.forEach((left, row) => {
+          gradient[row] += left * (targets[index] - probability);
+          design.forEach((right, column) => { hessian[row][column] += weight * left * right; });
+        });
+      });
+      for (let column = 1; column < dimensions; column += 1) {
+        gradient[column] -= settings.l2 * coefficients[column];
+        hessian[column][column] += settings.l2;
+        loss += 0.5 * settings.l2 * coefficients[column] ** 2;
+      }
+      if (!Number.isFinite(loss) || gradient.some((value) => !Number.isFinite(value))) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      const delta = solveLearningSystem(hessian, gradient);
+      coefficients = coefficients.map((value, index) => value + delta[index]);
+      if (coefficients.some((value) => !Number.isFinite(value))) {
+        throw new Error("Learning calculation exceeds numeric precision or range");
+      }
+      iterations += 1;
+      const deltaNorm = Math.hypot(...delta);
+      const coefficientNorm = Math.hypot(...coefficients);
+      if (deltaNorm <= settings.tolerance * (1 + coefficientNorm)) {
+        converged = true;
+        break;
+      }
+    }
+    const scores = points.map((point) => coefficients[0]
+      + point.reduce((sum, value, index) => sum + value * coefficients[index + 1], 0));
+    if (scores.some((score) => !Number.isFinite(score))) {
+      throw new Error("Learning calculation exceeds numeric precision or range");
+    }
+    const probabilities = scores.map(logisticProbability);
+    const finalLoss = scores.reduce((total, score, index) => total + logisticLoss(score, targets[index]), 0)
+      + 0.5 * settings.l2 * coefficients.slice(1).reduce((total, value) => total + value ** 2, 0);
+    if (!Number.isFinite(finalLoss)) throw new Error("Learning calculation exceeds numeric precision or range");
+    const correct = probabilities.filter((probability, index) => (
+      (probability >= settings.threshold ? 1 : 0) === targets[index]
+    )).length;
+    const estimator = freezeLearnedValue({
+      type: "estimator",
+      method: "logistic",
+      version: 1,
+      input,
+      learned: { coefficients },
+      training: { options: settings, diagnostics: { iterations, converged, loss: finalLoss, accuracy: correct / targets.length } },
+    });
+    ESTIMATORS.add(estimator);
+    return estimator;
+  }
+
+  function kMeansPredict(...args) {
+    if (args.length !== 2) throw new Error("kMeansPredict expects an estimator and a matrix");
     const [estimator, data] = args;
     const { input, learned } = requireEstimator(estimator);
+    if (estimator.method !== "kmeans") throw new Error("kMeansPredict expects a kmeans estimator");
     checkLearningMatrix(data, input.features, true);
-    return transformLearningData(data, input).map((point) => nearestLearningCenter(point, learned.centers).label);
+    const points = transformLearningData(data, input);
+    return points.map((point) => nearestLearningCenter(point, learned.centers).label);
   }
 
-  function estimatorParameters(...args) {
-    if (args.length !== 1) throw new Error("modelParameters expects one estimator");
-    return cloneExpressionValue(requireEstimator(args[0]).learned);
+  function logisticPredict(...args) {
+    if (args.length !== 2 && args.length !== 3) {
+      throw new Error("logisticPredict expects an estimator, a matrix and an optional mode");
+    }
+    const [estimator, data, mode] = args;
+    const { input, learned } = requireEstimator(estimator);
+    if (estimator.method !== "logistic") throw new Error("logisticPredict expects a logistic estimator");
+    checkLearningMatrix(data, input.features, true);
+    const predictionMode = mode == null ? "class" : mode;
+    if (!["class", "probability"].includes(predictionMode)) {
+      throw new Error("logisticPredict mode must be class or probability");
+    }
+    const probabilities = transformLearningData(data, input).map((point) => logisticProbability(learned.coefficients[0]
+      + point.reduce((sum, value, index) => sum + value * learned.coefficients[index + 1], 0)));
+    return predictionMode === "probability"
+      ? probabilities
+      : probabilities.map((probability) => (probability >= estimator.training.options.threshold ? 1 : 0));
   }
 
-  function estimatorInfo(...args) {
-    if (args.length !== 1) throw new Error("modelInfo expects one estimator");
-    const { type, method, version, input, training } = requireEstimator(args[0]);
+  function estimatorParameters(method, name, args) {
+    if (args.length !== 1) throw new Error(`${name} expects one estimator`);
+    const estimator = requireEstimator(args[0]);
+    if (estimator.method !== method) throw new Error(`${name} expects a ${method} estimator`);
+    return cloneExpressionValue(estimator.learned);
+  }
+
+  function estimatorInfo(method, name, args) {
+    if (args.length !== 1) throw new Error(`${name} expects one estimator`);
+    const estimator = requireEstimator(args[0]);
+    if (estimator.method !== method) throw new Error(`${name} expects a ${method} estimator`);
+    const { type, version, input, training } = estimator;
     return cloneExpressionValue({ type, method, version, input, ...training });
   }
 
@@ -2348,10 +2540,14 @@
       median: medianArrayValues,
       mode: modeArrayValues,
       correlation: correlationOfVectors,
-      fit: (...args) => fitKMeans(randomSource, ...args),
-      predict: predictEstimator,
-      modelParameters: estimatorParameters,
-      modelInfo: estimatorInfo,
+      kMeansFit: (...args) => kMeansFit(randomSource, ...args),
+      kMeansPredict,
+      logisticFit,
+      logisticPredict,
+      kMeansParams: (...args) => estimatorParameters("kmeans", "kMeansParams", args),
+      kMeansInfo: (...args) => estimatorInfo("kmeans", "kMeansInfo", args),
+      logisticParams: (...args) => estimatorParameters("logistic", "logisticParams", args),
+      logisticInfo: (...args) => estimatorInfo("logistic", "logisticInfo", args),
       polynomialRegression,
       linearRegression: (x, y) => polynomialRegression(x, y, 1),
       bernoulli: (...args) => bernoulliWithRandom(randomSource, args),
@@ -2944,18 +3140,46 @@
       Object.freeze({ argumentKey: "expr.guided.neighbors.toroidal", placeholder: "false", tooltipKey: "expr.guided.type.booleanExpression" }),
     ]),
   });
-  const fitGuidedEditor = Object.freeze({
+  const kMeansFitGuidedEditor = Object.freeze({
     kind: "arguments",
     arguments: Object.freeze([
-      Object.freeze({ argumentKey: "expr.guided.fit.method", placeholder: '"kmeans"', tooltipKey: "expr.guided.type.fitMethod" }),
       Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
       Object.freeze({ argumentKey: "expr.guided.fit.options", placeholder: "{k: 3}", tooltipKey: "expr.guided.type.fitOptions" }),
+    ]),
+  });
+  const logisticFitGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.targets", placeholder: "y", tooltipKey: "expr.guided.type.fitTargets" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.options", placeholder: "{l2: 0.1}", tooltipKey: "expr.guided.type.fitOptions" }),
+    ]),
+  });
+  const kMeansPredictGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.estimator", placeholder: "estimator", tooltipKey: "expr.guided.type.kmeansEstimator" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+    ]),
+  });
+  const logisticPredictGuidedEditor = Object.freeze({
+    kind: "arguments",
+    arguments: Object.freeze([
+      Object.freeze({ argumentKey: "expr.guided.estimator", placeholder: "classifier", tooltipKey: "expr.guided.type.logisticEstimator" }),
+      Object.freeze({ argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" }),
+      Object.freeze({ argumentKey: "expr.guided.predict.mode", placeholder: '"class"', tooltipKey: "expr.guided.type.logisticPredictMode" }),
     ]),
   });
   const estimatorGuidedEditor = Object.freeze({
     kind: "singleArgument",
     argumentKey: "expr.guided.estimator",
     argumentTooltipKey: "expr.guided.type.estimator",
+  });
+  const kMeansEstimatorGuidedEditor = Object.freeze({
+    kind: "singleArgument", argumentKey: "expr.guided.estimator", argumentTooltipKey: "expr.guided.type.kMeansEstimator",
+  });
+  const logisticEstimatorGuidedEditor = Object.freeze({
+    kind: "singleArgument", argumentKey: "expr.guided.estimator", argumentTooltipKey: "expr.guided.type.logisticEstimator",
   });
   const removeGuidedEditor = Object.freeze({
     kind: "variants",
@@ -3178,13 +3402,14 @@
       union: { kind: "array", signature: "union(vectorA, vectorB)", descriptionKey: "expr.help.union", insertText: "union()", cursorOffset: 6, guidedEditor: twoVectorsGuidedEditor },
 
       // Statistical and probabilistic functions
-      fit: { kind: "probability", signature: "fit(method, X, options)", descriptionKey: "expr.help.fit", insertText: "fit()", cursorOffset: 4, guidedEditor: fitGuidedEditor },
-      predict: { kind: "probability", signature: "predict(estimator, X)", descriptionKey: "expr.help.predict", insertText: "predict()", cursorOffset: 8, guidedEditor: { kind: "arguments", arguments: [
-        { argumentKey: "expr.guided.estimator", placeholder: "estimator", tooltipKey: "expr.guided.type.estimator" },
-        { argumentKey: "expr.guided.fit.data", placeholder: "X", tooltipKey: "expr.guided.type.matrix" },
-      ] } },
-      modelParameters: { kind: "probability", signature: "modelParameters(estimator)", descriptionKey: "expr.help.modelParameters", insertText: "modelParameters()", cursorOffset: 16, guidedEditor: estimatorGuidedEditor },
-      modelInfo: { kind: "probability", signature: "modelInfo(estimator)", descriptionKey: "expr.help.modelInfo", insertText: "modelInfo()", cursorOffset: 10, guidedEditor: estimatorGuidedEditor },
+      kMeansFit: { kind: "machineLearning", signature: "kMeansFit(X, options)", descriptionKey: "expr.help.kMeansFit", insertText: "kMeansFit()", cursorOffset: 10, guidedEditor: kMeansFitGuidedEditor },
+      logisticFit: { kind: "machineLearning", signature: "logisticFit(X, y[, options])", descriptionKey: "expr.help.logisticFit", insertText: "logisticFit()", cursorOffset: 12, guidedEditor: logisticFitGuidedEditor },
+      kMeansPredict: { kind: "machineLearning", signature: "kMeansPredict(estimator, X)", descriptionKey: "expr.help.kMeansPredict", insertText: "kMeansPredict()", cursorOffset: 14, guidedEditor: kMeansPredictGuidedEditor },
+      logisticPredict: { kind: "machineLearning", signature: "logisticPredict(estimator, X[, mode])", descriptionKey: "expr.help.logisticPredict", insertText: "logisticPredict()", cursorOffset: 16, guidedEditor: logisticPredictGuidedEditor },
+      kMeansParams: { kind: "machineLearning", signature: "kMeansParams(estimator)", descriptionKey: "expr.help.kMeansParams", insertText: "kMeansParams()", cursorOffset: 13, guidedEditor: kMeansEstimatorGuidedEditor },
+      kMeansInfo: { kind: "machineLearning", signature: "kMeansInfo(estimator)", descriptionKey: "expr.help.kMeansInfo", insertText: "kMeansInfo()", cursorOffset: 11, guidedEditor: kMeansEstimatorGuidedEditor },
+      logisticParams: { kind: "machineLearning", signature: "logisticParams(estimator)", descriptionKey: "expr.help.logisticParams", insertText: "logisticParams()", cursorOffset: 14, guidedEditor: logisticEstimatorGuidedEditor },
+      logisticInfo: { kind: "machineLearning", signature: "logisticInfo(estimator)", descriptionKey: "expr.help.logisticInfo", insertText: "logisticInfo()", cursorOffset: 12, guidedEditor: logisticEstimatorGuidedEditor },
       polynomialRegression: { kind: "probability", signature: "polynomialRegression(x, y[, degree])", descriptionKey: "expr.help.polynomialRegression", insertText: "polynomialRegression()", cursorOffset: 21, guidedEditor: polynomialRegressionGuidedEditor },
       linearRegression: { kind: "probability", signature: "linearRegression(x, y)", descriptionKey: "expr.help.linearRegression", insertText: "linearRegression()", cursorOffset: 17, guidedEditor: regressionVectorsGuidedEditor },
       median: { kind: "probability", signature: "median(array[, axis])", descriptionKey: "expr.help.median", insertText: "median()", cursorOffset: 7, guidedEditor: numericArrayWithAxisGuidedEditor },

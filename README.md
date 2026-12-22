@@ -1,6 +1,6 @@
 # STGraphX: Readme
 
-versione 21 dicembre 2026
+versione 22 dicembre 2026
 
 Copyright (c) 2026 Luca Mari
 
@@ -54,6 +54,7 @@ L'engine di esecuzione è implementato in JavaScript; è presente una versione s
 * Gestione solo testuale ("sorgenti") della componente matematica dei modelli attraverso un'estensione del linguaggio (**)
 * Menu, menu contestuale e pannello di configurazione aggiornato dinamicamente, con tooltip
 * Interfaccia responsive a tab per più modelli, con gestione contestuale della relazione tra modelli e sottomodelli (*)
+* Linguaggio per la definizione della componente matematica dei modelli (**)
 * Gestione dei testi dell'interfaccia utente in italiano e inglese, con scelta via query string nella shell web (`?lang=it|en`) e via parametro `--lang=it|en` nella shell Electron
 * Menu di help
 * Script per generare il manuale di riferimento delle funzioni (**)
@@ -94,7 +95,7 @@ L'engine di esecuzione è implementato in JavaScript; è presente una versione s
 * Funzioni "special form" per operare su vettori e matrici: `array`, `reduce`, `map`, `filter` (*)
 * Una funzione per leggere celle e intervalli da file dati in formato xlsx
 * Gestione di proprietà custom per il modello e i singoli nodi e funzioni `getModelProperty`/`getProperty` e `setModelProperty`/`setProperty` (**)
-* Prima implementazione di funzioni `fit` e `predict` per machine learning (**)
+* Prima implementazione di funzioni `Xfit`, `Xpredict`, `Xparams`, e `Xinfo`, con `X` che è un algoritnmo, per machine learning (**)
 * Prima gestione in logica ABM dichiarativa / funzionale, mediante variabili di sistema `self` e `$i$` (**)
 
 #### Funzionalità di interfaccia utente
