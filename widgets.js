@@ -379,6 +379,7 @@ function addXYChartWidget(at = null) {
         showArea: false,
         areaColor: defaultChartSeriesColor(0),
         pointMode: "all",
+        pointShape: "circle",
         pointSize: 2.4,
         points: [],
       },
@@ -458,7 +459,9 @@ function automaticChartAxisLabel(configuredLabel, sources, nodeMap = null) {
     return "";
   }
   const entries = uniqueSources.map((source) => {
-    const node = source === "time" ? null : (nodeMap?.get?.(source) || getNodeByName(source));
+    const componentMatch = source.match(/^(.*)\[(0|1)\]$/);
+    const nodeName = componentMatch ? componentMatch[1] : source;
+    const node = nodeName === "time" ? null : (nodeMap?.get?.(nodeName) || getNodeByName(nodeName));
     const unit = displayWidgetUnit(source === "time"
       ? graph.execution?.timeUnit || "s"
       : node?.unit || node?.inferredUnit);
@@ -479,6 +482,10 @@ function normalizeChartPointMode(value, legacyShowPoints = null) {
     return "none";
   }
   return "all";
+}
+
+function normalizeChartPointShape(value) {
+  return ["circle", "cross", "square", "diamond", "triangle"].includes(value) ? value : "circle";
 }
 
 function normalizeChartSeriesToggle(value, fallback = false) {
@@ -667,6 +674,7 @@ function sanitizeWidgetXYPairs(widget) {
       showArea: pair?.showArea === true,
       areaColor: /^#[0-9a-fA-F]{6}$/.test(String(pair?.areaColor ?? "")) ? String(pair.areaColor) : (/^#[0-9a-fA-F]{6}$/.test(String(pair?.color ?? "")) ? String(pair.color) : defaultChartSeriesColor(idx)),
       pointMode: normalizeChartPointMode(pair?.pointMode, pair?.showPoints),
+      pointShape: normalizeChartPointShape(pair?.pointShape),
       pointSize: Number.isFinite(Number(pair?.pointSize)) ? clamp(Number(pair.pointSize), 1, 12) : 2.4,
       seriesData: Array.isArray(pair?.seriesData)
         ? pair.seriesData.map((series) => ({
@@ -815,7 +823,7 @@ function chartSourceValueKind(value) {
 
 function chartPairAxisSource(pair, axis) {
   if (chartPairUsesMatrix(pair)) {
-    return String(pair?.matrixSource ?? "");
+    return `${String(pair?.matrixSource ?? "")}[${axis === "x" ? 0 : 1}]`;
   }
   return axis === "x" ? String(pair?.xSource ?? "time") : String(pair?.ySource ?? "");
 }
@@ -934,6 +942,7 @@ function chartSeriesListFromPairs(pairs) {
         showArea: pair.showArea,
         areaColor: pair.areaColor,
         pointMode: pair.pointMode,
+        pointShape: pair.pointShape,
         pointSize: pair.pointSize,
         points: series.points || [],
       })));
@@ -954,6 +963,7 @@ function chartSeriesListFromPairs(pairs) {
         showArea: pair.showArea,
         areaColor: pair.areaColor,
         pointMode: pair.pointMode === "last" ? "all" : pair.pointMode,
+        pointShape: pair.pointShape,
         pointSize: pair.pointSize,
         points: series.points || [],
       })));
@@ -1292,6 +1302,7 @@ function drawXYChart(canvas, seriesList = [], options = null) {
       showArea: s?.showArea === true,
       areaColor: /^#[0-9a-fA-F]{6}$/.test(String(s?.areaColor ?? "")) ? String(s.areaColor) : (/^#[0-9a-fA-F]{6}$/.test(String(s?.color ?? "")) ? String(s.color) : defaultChartSeriesColor(idx)),
       pointMode: normalizeChartPointMode(s?.pointMode, s?.showPoints),
+      pointShape: normalizeChartPointShape(s?.pointShape),
       pointSize: Number.isFinite(Number(s?.pointSize)) ? clamp(Number(s.pointSize), 1, 12) : 2.4,
       // Series points are normalized when the widget is loaded or edited.
       // Keep their identity while drawing: copying every point for every
@@ -1460,6 +1471,20 @@ function drawXYChart(canvas, seriesList = [], options = null) {
     return sampled;
   };
   const denseScatterThreshold = Math.max(2_000, Math.floor(plotW * plotH * 0.12));
+  const drawPointMarker = (x, y, size, shape) => {
+    if (size <= 1) { ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2); return; }
+    if (shape === "cross") {
+      ctx.beginPath(); ctx.lineWidth = Math.max(1, size * 0.45);
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.moveTo(x - size, y - size); ctx.lineTo(x + size, y + size);
+      ctx.moveTo(x + size, y - size); ctx.lineTo(x - size, y + size); ctx.stroke(); return;
+    }
+    if (shape === "square") { ctx.fillRect(x - size, y - size, size * 2, size * 2); return; }
+    ctx.beginPath();
+    if (shape === "diamond") { ctx.moveTo(x, y - size); ctx.lineTo(x + size, y); ctx.lineTo(x, y + size); ctx.lineTo(x - size, y); ctx.closePath(); ctx.fill(); return; }
+    if (shape === "triangle") { ctx.moveTo(x, y - size); ctx.lineTo(x + size, y + size); ctx.lineTo(x - size, y + size); ctx.closePath(); ctx.fill(); return; }
+    ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
+  };
   const drawScatterPoints = (series) => {
     const points = series.points;
     if (points.length <= denseScatterThreshold) {
@@ -1469,13 +1494,7 @@ function drawXYChart(canvas, seriesList = [], options = null) {
           : (series.pointColor || series.color);
         const x = sx(p.x);
         const y = sy(p.y);
-        if (series.pointSize <= 1) {
-          ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
-          return;
-        }
-        ctx.beginPath();
-        ctx.arc(x, y, series.pointSize, 0, Math.PI * 2);
-        ctx.fill();
+        drawPointMarker(x, y, series.pointSize, series.pointShape);
       });
       return;
     }
@@ -1602,13 +1621,7 @@ function drawXYChart(canvas, seriesList = [], options = null) {
         ctx.fillStyle = Number.isFinite(p.colorCode)
           ? defaultChartSeriesColor(Math.trunc(p.colorCode))
           : (series.pointColor || color);
-        if (series.pointSize <= 1) {
-          ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 2, 2);
-          return;
-        }
-        ctx.beginPath();
-        ctx.arc(x, y, series.pointSize, 0, Math.PI * 2);
-        ctx.fill();
+        drawPointMarker(x, y, series.pointSize, series.pointShape);
       } else {
         drawScatterPoints(series);
       }
@@ -6502,6 +6515,7 @@ function refreshWidgetConfigPanel(widget) {
           showArea: false,
           areaColor: defaultChartSeriesColor(widget.xyPairs.length),
           pointMode: "all",
+          pointShape: "circle",
           pointSize: 2.4,
           points: [],
         });
@@ -6730,6 +6744,19 @@ function refreshWidgetConfigPanel(widget) {
       });
     });
 
+    const pointShapeSelect = document.createElement("select");
+    ["circle", "cross", "square", "diamond", "triangle"].forEach((shape) => {
+      const option = document.createElement("option");
+      option.value = shape;
+      option.textContent = t(`widget.pointShape.${shape}`);
+      pointShapeSelect.appendChild(option);
+    });
+    pointShapeSelect.value = normalizeChartPointShape(pair.pointShape);
+    setConfigTooltip(pointShapeSelect, "tooltip.widget.pointShape");
+    pointShapeSelect.addEventListener("change", () => {
+      runAction(() => { widget.xyPairs[activePairIndex].pointShape = normalizeChartPointShape(pointShapeSelect.value); });
+    });
+
     const lineStyleSelect = document.createElement("select");
     setTooltipText(lineStyleSelect, t("widget.lineStyle"));
     ["solid", "dashed", "dotted"].forEach((mode) => {
@@ -6845,10 +6872,13 @@ function refreshWidgetConfigPanel(widget) {
       ]);
     }
     if (pointsVisible) {
+      const matrix = chartPairUsesMatrix(pair) ? getNodeByName(pair.matrixSource)?.computedValue : null;
+      const usesPointColors = Array.isArray(matrix) && matrix.some((row) => Array.isArray(row) && row.length >= 3);
       appendStyleOptions([
         ["widget.seriesPoints", pointsSelect],
         ["widget.pointSizeShort", pointSizeInput],
-        ["widget.color", pointColorInput, "tooltip.widget.pointColor"],
+        ["widget.pointShape", pointShapeSelect, "tooltip.widget.pointShape"],
+        ...(usesPointColors ? [] : [["widget.color", pointColorInput, "tooltip.widget.pointColor"]]),
       ]);
     }
     if (barsVisible) {

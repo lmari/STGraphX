@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-12-22T19:56:37.744Z
+ * Generated: 2026-12-23T16:55:09.940Z
  */
 
 /* --- i18n-inline.js --- */
@@ -1130,6 +1130,12 @@ window.STGraphXI18nBundles = {
     "widget.pointColor": "Colore punti",
     "widget.pointSize": "Dim. punto",
     "widget.pointSizeShort": "Dim",
+    "widget.pointShape": "Forma",
+    "widget.pointShape.circle": "Cerchio",
+    "widget.pointShape.cross": "Croce",
+    "widget.pointShape.square": "Quadrato",
+    "widget.pointShape.diamond": "Rombo",
+    "widget.pointShape.triangle": "Triangolo",
     "widget.removeColumn": "Rimuovi colonna",
     "widget.removePair": "Rimuovi coppia",
     "widget.restore": "Ripristina",
@@ -1650,6 +1656,7 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.outputSource": "Variabile di output visualizzato dal widget.",
     "tooltip.widget.pointColor": "Colore usato per disegnare i punti della serie.",
     "tooltip.widget.pointSize": "Dimensione dei punti della serie, in pixel.",
+    "tooltip.widget.pointShape": "Forma usata per disegnare i punti della serie.",
     "tooltip.widget.removeColumn": "Elimina questa colonna dalla tabella.",
     "tooltip.widget.removeMapping": "Rimuove questa corrispondenza testo-valore.",
     "tooltip.widget.removeOption": "Rimuove questa opzione.",
@@ -3045,6 +3052,12 @@ window.STGraphXI18nBundles = {
     "widget.pointColor": "Point color",
     "widget.pointSize": "Point size",
     "widget.pointSizeShort": "Size",
+    "widget.pointShape": "Shape",
+    "widget.pointShape.circle": "Circle",
+    "widget.pointShape.cross": "Cross",
+    "widget.pointShape.square": "Square",
+    "widget.pointShape.diamond": "Diamond",
+    "widget.pointShape.triangle": "Triangle",
     "widget.removeColumn": "Remove column",
     "widget.removePair": "Remove pair",
     "widget.restore": "Restore",
@@ -3565,6 +3578,7 @@ window.STGraphXI18nBundles = {
     "tooltip.widget.outputSource": "Output variable displayed by this widget.",
     "tooltip.widget.pointColor": "Color used to draw the series points.",
     "tooltip.widget.pointSize": "Size of the series points, in pixels.",
+    "tooltip.widget.pointShape": "Shape used to draw the series points.",
     "tooltip.widget.removeColumn": "Removes this column from the table.",
     "tooltip.widget.removeMapping": "Removes this text-value mapping.",
     "tooltip.widget.removeOption": "Removes this option.",
