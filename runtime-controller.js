@@ -24,6 +24,7 @@
       formatNumberValue,
       formatExecutionDuration,
       evalReasonText,
+      localizeExpressionErrorMessage = (message) => message,
       evaluateBreakpointConditionAtTime,
       openWatchDebugger,
       openSemanticBreakpointMessage,
@@ -264,7 +265,7 @@
       } else if (stepResult.errorCount > 0) {
         setStatusKey?.(playMode ? "error.evalPlayFailed" : "error.evalStepFailed", {
           node: stepResult.firstErrorNode,
-          reason: stepResult.firstErrorMessage || evalReasonText?.(stepResult.firstErrorReason),
+          reason: stepResult.firstErrorMessage ? localizeExpressionErrorMessage(stepResult.firstErrorMessage) : evalReasonText?.(stepResult.firstErrorReason),
           time: formatNumberValue?.(Number(nextTime)),
         });
       } else if (stepResult.rangeViolation) {
@@ -286,7 +287,10 @@
       };
     }
 
+    let activeFullRun = null;
+
     async function executeAll() {
+      if (activeFullRun) return;
       const execution = getExecution();
       if (!enforceStrictDefinitions?.()) {
         return;
@@ -303,12 +307,16 @@
         return;
       }
 
+      let finishFullRun;
+      const run = { cancelled: false, finished: new Promise((resolve) => { finishFullRun = resolve; }) };
+      activeFullRun = run;
       onFullExecutionStarted?.();
       reportExecutionProgress(cfg.t0, cfg);
       try {
         // Give the host a frame to present the active state before the
         // synchronous calculation loop occupies the JavaScript thread.
         await yieldToUi?.();
+        if (run.cancelled) return;
 
         let continuing = execution.currentTime != null && session.hasInitializedStateSnapshot();
         if (continuing && isExecutionEnded(cfg)) {
@@ -359,6 +367,7 @@
         let lastProgressUpdateAt = monotonicNowFn();
 
         for (let idx = 0; idx < timeValues.length; idx += 1) {
+          if (run.cancelled) return;
           const timeValue = timeValues[idx];
           if (continuing || idx > 0) {
             session.promotePending();
@@ -381,6 +390,7 @@
             reportExecutionProgress(timeValue, cfg);
             if (typeof yieldForProgress === "function" && idx < timeValues.length - 1) {
               await yieldForProgress();
+              if (run.cancelled) return;
             }
             lastProgressUpdateAt = monotonicNowFn();
           }
@@ -415,7 +425,7 @@
           setStatusKey?.("error.evalFailedDetailedTime", {
             node: firstErrorNode,
             count: totalErrorCount,
-            reason: firstErrorMessage || evalReasonText?.(firstErrorReason),
+            reason: firstErrorMessage ? localizeExpressionErrorMessage(firstErrorMessage) : evalReasonText?.(firstErrorReason),
             time: formatNumberValue?.(Number(firstErrorTime)),
           });
         } else if (firstRangeViolation) {
@@ -429,7 +439,9 @@
           });
         }
       } finally {
+        if (activeFullRun === run) activeFullRun = null;
         onFullExecutionStopped?.();
+        finishFullRun();
       }
     }
 
@@ -442,6 +454,11 @@
     }
 
     async function resetExecution() {
+      if (activeFullRun) {
+        const run = activeFullRun;
+        run.cancelled = true;
+        await run.finished;
+      }
       stopTimedExecution(false);
       if (!(await prepareForExecution?.())) {
         return;
@@ -480,10 +497,10 @@
       }
 
       const ended = !playMode && isExecutionEnded(cfg);
-      const isFreshStart = playMode || execution.currentTime == null || ended || !session.hasInitializedStateSnapshot();
+      const isFreshStart = execution.currentTime == null || ended || !session.hasInitializedStateSnapshot();
       if (isFreshStart) {
         clearVisualHistory?.();
-        if (ended || playMode) {
+        if (ended) {
           execution.currentTime = null;
         }
         refreshRuntimeView?.();

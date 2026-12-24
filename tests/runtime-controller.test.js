@@ -131,6 +131,13 @@ async function run() {
   assert.equal(playCalls[1].options.playMode, true, "playmode evaluation reaches the runtime core");
   await playIntervalCallback();
   assert.equal(playExecution.currentTime, 1.5, "playmode never stops at the finite execution bounds");
+  await playController.togglePlayExecution();
+  assert.equal(playTimedState.timedRunHandle, null, "playmode toggle pauses execution");
+  assert.equal(playExecution.currentTime, 1.5, "pausing preserves the current state");
+  await playController.togglePlayExecution();
+  await playIntervalCallback();
+  assert.equal(playExecution.currentTime, 2.5, "resuming playmode continues from the paused state");
+  assert.equal(playCalls.filter((call) => call.kind === "initialize").length, 1, "resuming does not reinitialize state");
   playController.stopTimedExecution(false);
 
   const errorExecution = {
@@ -160,7 +167,7 @@ async function run() {
         errorCount: 1,
         firstErrorNode: "occupiedN",
         firstErrorReason: "runtime",
-        firstErrorMessage: "neighbors expects a matrix",
+        firstErrorMessage: "integral requires matching numeric state and derivative",
       }),
     },
     getExecution: () => errorExecution,
@@ -176,6 +183,7 @@ async function run() {
     setStatusKey: (key, vars) => errorStatuses.push({ key, vars }),
     setStatus: () => {},
     formatNumberValue: (value) => String(value),
+    localizeExpressionErrorMessage: (message) => message === "integral requires matching numeric state and derivative" ? "integral richiede stato e derivata numerici compatibili" : message,
     evaluateBreakpointConditionAtTime: () => ({ hit: false, invalid: false }),
     clearVisualHistory: () => {},
     clearSimulationHistory: () => {},
@@ -185,7 +193,7 @@ async function run() {
   assert.equal(errorOutcome.runtimeError, true);
   assert.deepEqual(errorStatuses.at(-1), {
     key: "error.evalStepFailed",
-    vars: { node: "occupiedN", reason: "neighbors expects a matrix", time: "0" },
+    vars: { node: "occupiedN", reason: "integral richiede stato e derivata numerici compatibili", time: "0" },
   });
 
   const rangeStatuses = [];
@@ -312,6 +320,37 @@ async function run() {
   assert.equal(fullStopped, 1, "a full execution announces its end");
   assert.equal(fullProgress[0], 0, "a full execution starts progress at zero");
   assert.equal(fullProgress.at(-1), 1, "a full execution completes progress at one");
+  let releaseYield;
+  let reachedYield;
+  const yielded = new Promise((resolve) => { reachedYield = resolve; });
+  const statuses = [];
+  let evaluations = 0;
+  let clock = 0;
+  const cancelExecution = { t0: 0, t1: 20, dt: 1, currentTime: null };
+  const cancelController = globalThis.STGraphXRuntimeController.createRuntimeController({
+    session: {
+      hasInitializedStateSnapshot: () => false,
+      clearSubmodelState: () => {}, initializeAt: () => {}, promotePending: () => {},
+      evaluateAtTime: () => { evaluations += 1; return { successCount: 1, errorCount: 0 }; },
+    },
+    getExecution: () => cancelExecution, timedState: {}, t: (key) => key,
+    enforceStrictDefinitions: () => true, ensureBreakpointReady: () => true,
+    prepareForExecution: async () => true, isExecutionEnded: () => false,
+    refreshRuntimeView: () => {}, setStatusKey: (key) => statuses.push(key),
+    clearVisualHistory: () => {}, clearSimulationHistory: () => {},
+    monotonicNowFn: () => { clock += 50; return clock; },
+    yieldForProgress: () => new Promise((resolve) => { releaseYield = resolve; reachedYield(); }),
+  });
+  const running = cancelController.executeAll();
+  await yielded;
+  const resetting = cancelController.resetExecution();
+  assert.equal(evaluations, 1, "reset waits for the full execution to stop");
+  releaseYield();
+  await Promise.all([running, resetting]);
+  assert.equal(evaluations, 2, "only the reset preview is evaluated after cancellation");
+  assert.equal(cancelExecution.currentTime, null);
+  assert.equal(statuses.at(-1), "status.executionReset");
+  assert.ok(!statuses.includes("status.evalDoneTime"), "cancelled execution does not report completion");
   console.log("runtime-controller.test.js: ok");
 }
 

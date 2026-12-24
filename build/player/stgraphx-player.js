@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-12-23T16:55:09.940Z
+ * Generated: 2026-12-24T13:54:48.698Z
  */
 
 /* --- i18n-inline.js --- */
@@ -13,7 +13,7 @@
 
 window.STGraphXAppMeta = {
   author: "Luca Mari",
-  releaseDate: "2026.12.22",
+  releaseDate: "2026.12.24",
   license: "MPL-2.0",
   copyright: "Copyright (c) 2026 Luca Mari",
 };
@@ -1368,6 +1368,10 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.file.exportCsv": "Esporta in CSV la storia di simulazione delle variabili marcate come output.",
     "tooltip.menu.file.load": "Carica un modello da un file JSON in una nuova scheda.",
     "tooltip.menu.file.new": "Crea un nuovo modello vuoto in una nuova scheda.",
+    "tooltip.menu.file.newSource": "Crea un modello a partire da una descrizione testuale delle sue variabili ed equazioni.",
+    "tooltip.menu.file.saveSource": "Esporta il modello corrente come sorgente matematico testuale.",
+    "tooltip.menu.file.recent": "Mostra i modelli aperti di recente.",
+    "tooltip.menu.file.clearRecent": "Svuota l'elenco dei modelli recenti senza eliminare i file.",
     "tooltip.menu.file.save": "Salva il modello corrente nel file associato o apre il salvataggio se necessario.",
     "tooltip.menu.file.saveAs": "Sceglie nome e destinazione del file JSON da salvare.",
     "tooltip.menu.help": "Aiuto e documentazione integrata.",
@@ -1401,16 +1405,18 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.tools": "Strumenti di analisi del modello.",
     "tooltip.menu.tools.sensitivity": "Varia sistematicamente un input o parametro e misura l'effetto su un output.",
     "tooltip.menu.run.analyze": "Esegue controlli statici sul modello e mostra un report dei problemi trovati.",
-    "tooltip.menu.run.execute": "Esegue il modello fino a t1 o completa l'esecuzione già avviata.",
-    "tooltip.menu.run.rust": "Esegue da t0 a t1 con il motore Rust/WebAssembly sperimentale; il motore JavaScript rimane invariato.",
-    "tooltip.menu.run.reset": "Reimposta l'esecuzione a t0 e pulisce i risultati dinamici.",
+    "tooltip.menu.run.execute": "Esegue il modello completamente o completa l'esecuzione già avviata.",
+    "tooltip.menu.run.rust": "Esegue il modello completamente con il motore Rust sperimentale.",
+    "tooltip.menu.run.reset": "Reimposta il modello all'istante iniziale.",
     "tooltip.menu.run.step": "Esegue il modello per un solo passo temporale.",
-    "tooltip.menu.run.timed": "Avvia o ferma l'esecuzione temporizzata.",
-    "tooltip.menu.run.play": "Avvia o ferma il playmode: usa dt ma non rende disponibili time, t0 e t1.",
+    "tooltip.menu.run.timed": "Avvia o mette in pausa l'esecuzione temporizzata.",
+    "tooltip.menu.run.play": "Avvia o mette in pausa l'esecuzione continua (usa dt ma non time, t0 e t1).",
     "tooltip.menu.run.watch": "Apre lo strumento di watch e breakpoint per il debugging del modello.",
     "tooltip.menu.view": "Controlli di visualizzazione, zoom e griglia.",
     "tooltip.menu.view.fit": "Adatta zoom e vista al contenuto attuale di grafo e widget.",
     "tooltip.menu.view.feedbackLoops": "Individua i cicli diretti e ne classifica il segno complessivo.",
+    "tooltip.menu.view.dashboard": "Crea la dashboard oppure ne alterna la visualizzazione.",
+    "tooltip.menu.view.presentationGroups": "Organizza i nodi in gruppi e ne controlla la visibilità e il bordo.",
     "tooltip.menu.view.findNode": "Apre l'elenco alfabetico dei nodi e porta la vista sul nodo selezionato.",
     "tooltip.menu.view.gridStep": "Imposta la distanza tra le linee della griglia.",
     "tooltip.menu.view.highlightNodeEdges": "Evidenzia con colori diversi le frecce entranti e uscenti del nodo selezionato.",
@@ -3323,12 +3329,12 @@ window.STGraphXI18nBundles = {
     "tooltip.menu.tools": "Model analysis tools.",
     "tooltip.menu.tools.sensitivity": "Systematically varies one input or parameter and measures its effect on an output.",
     "tooltip.menu.run.analyze": "Runs static checks on the model and shows a report of the detected issues.",
-    "tooltip.menu.run.execute": "Runs the model up to t1 or completes an execution already in progress.",
-    "tooltip.menu.run.rust": "Runs from t0 to t1 with the experimental Rust/WebAssembly engine; the JavaScript engine remains unchanged.",
-    "tooltip.menu.run.reset": "Resets execution to t0 and clears dynamic results.",
+    "tooltip.menu.run.execute": "Runs the model completely or completes the execution already in progress.",
+    "tooltip.menu.run.rust": "Runs the model completely  with the experimental Rust engine.",
+    "tooltip.menu.run.reset": "Resets execution to initial time.",
     "tooltip.menu.run.step": "Runs the model for a single time step.",
-    "tooltip.menu.run.timed": "Starts or stops timed execution.",
-    "tooltip.menu.run.play": "Starts or stops playmode: dt is available, while time, t0, and t1 are not.",
+    "tooltip.menu.run.timed": "Starts or pauses timed execution.",
+    "tooltip.menu.run.play": "Starts or pauses continuous execution (dt is available, while time, t0, and t1 are not).",
     "tooltip.menu.run.watch": "Opens the watch and breakpoint tool for model debugging.",
     "tooltip.menu.view": "View, zoom, and grid controls.",
     "tooltip.menu.view.fit": "Fits zoom and viewport to the current graph and widget content.",
@@ -13379,6 +13385,7 @@ window.STGraphXI18nBundles = {
       formatNumberValue,
       formatExecutionDuration,
       evalReasonText,
+      localizeExpressionErrorMessage = (message) => message,
       evaluateBreakpointConditionAtTime,
       openWatchDebugger,
       openSemanticBreakpointMessage,
@@ -13619,7 +13626,7 @@ window.STGraphXI18nBundles = {
       } else if (stepResult.errorCount > 0) {
         setStatusKey?.(playMode ? "error.evalPlayFailed" : "error.evalStepFailed", {
           node: stepResult.firstErrorNode,
-          reason: stepResult.firstErrorMessage || evalReasonText?.(stepResult.firstErrorReason),
+          reason: stepResult.firstErrorMessage ? localizeExpressionErrorMessage(stepResult.firstErrorMessage) : evalReasonText?.(stepResult.firstErrorReason),
           time: formatNumberValue?.(Number(nextTime)),
         });
       } else if (stepResult.rangeViolation) {
@@ -13641,7 +13648,10 @@ window.STGraphXI18nBundles = {
       };
     }
 
+    let activeFullRun = null;
+
     async function executeAll() {
+      if (activeFullRun) return;
       const execution = getExecution();
       if (!enforceStrictDefinitions?.()) {
         return;
@@ -13658,12 +13668,16 @@ window.STGraphXI18nBundles = {
         return;
       }
 
+      let finishFullRun;
+      const run = { cancelled: false, finished: new Promise((resolve) => { finishFullRun = resolve; }) };
+      activeFullRun = run;
       onFullExecutionStarted?.();
       reportExecutionProgress(cfg.t0, cfg);
       try {
         // Give the host a frame to present the active state before the
         // synchronous calculation loop occupies the JavaScript thread.
         await yieldToUi?.();
+        if (run.cancelled) return;
 
         let continuing = execution.currentTime != null && session.hasInitializedStateSnapshot();
         if (continuing && isExecutionEnded(cfg)) {
@@ -13714,6 +13728,7 @@ window.STGraphXI18nBundles = {
         let lastProgressUpdateAt = monotonicNowFn();
 
         for (let idx = 0; idx < timeValues.length; idx += 1) {
+          if (run.cancelled) return;
           const timeValue = timeValues[idx];
           if (continuing || idx > 0) {
             session.promotePending();
@@ -13736,6 +13751,7 @@ window.STGraphXI18nBundles = {
             reportExecutionProgress(timeValue, cfg);
             if (typeof yieldForProgress === "function" && idx < timeValues.length - 1) {
               await yieldForProgress();
+              if (run.cancelled) return;
             }
             lastProgressUpdateAt = monotonicNowFn();
           }
@@ -13770,7 +13786,7 @@ window.STGraphXI18nBundles = {
           setStatusKey?.("error.evalFailedDetailedTime", {
             node: firstErrorNode,
             count: totalErrorCount,
-            reason: firstErrorMessage || evalReasonText?.(firstErrorReason),
+            reason: firstErrorMessage ? localizeExpressionErrorMessage(firstErrorMessage) : evalReasonText?.(firstErrorReason),
             time: formatNumberValue?.(Number(firstErrorTime)),
           });
         } else if (firstRangeViolation) {
@@ -13784,7 +13800,9 @@ window.STGraphXI18nBundles = {
           });
         }
       } finally {
+        if (activeFullRun === run) activeFullRun = null;
         onFullExecutionStopped?.();
+        finishFullRun();
       }
     }
 
@@ -13797,6 +13815,11 @@ window.STGraphXI18nBundles = {
     }
 
     async function resetExecution() {
+      if (activeFullRun) {
+        const run = activeFullRun;
+        run.cancelled = true;
+        await run.finished;
+      }
       stopTimedExecution(false);
       if (!(await prepareForExecution?.())) {
         return;
@@ -13835,10 +13858,10 @@ window.STGraphXI18nBundles = {
       }
 
       const ended = !playMode && isExecutionEnded(cfg);
-      const isFreshStart = playMode || execution.currentTime == null || ended || !session.hasInitializedStateSnapshot();
+      const isFreshStart = execution.currentTime == null || ended || !session.hasInitializedStateSnapshot();
       if (isFreshStart) {
         clearVisualHistory?.();
-        if (ended || playMode) {
+        if (ended) {
           execution.currentTime = null;
         }
         refreshRuntimeView?.();

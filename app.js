@@ -4218,11 +4218,11 @@ function syncExpressionEditorToSelectedNode() {
     expressionFormulaNotesInput.value = getNodeFormulaNotes(selectedNode);
   }
   syncExpressionEditorFormulaNotes();
-  syncExpressionEditorNodeIdentity(selectedNode);
+  syncExpressionEditorNodeIdentity(selectedNode, { forceName: true });
   refreshExpressionEditorValidation();
 }
 
-function syncExpressionEditorNodeIdentity(node) {
+function syncExpressionEditorNodeIdentity(node, { forceName = false } = {}) {
   const visible = Boolean(
     node
     && ui.expressionEditor?.fieldKey !== "__custom__"
@@ -4236,8 +4236,9 @@ function syncExpressionEditorNodeIdentity(node) {
   }
 
   const editable = !isEditingUiLocked();
-  if (expressionNodeNameInput && document.activeElement !== expressionNodeNameInput) {
+  if (expressionNodeNameInput && (forceName || document.activeElement !== expressionNodeNameInput)) {
     expressionNodeNameInput.value = String(node.name ?? "");
+    if (forceName) expressionNodeNameInput.classList.remove("invalid");
   }
   if (expressionNodeShapeInput) {
     expressionNodeShapeInput.value = ["ellipse", "rect", "diamond"].includes(node.shape)
@@ -5486,6 +5487,9 @@ function requestExpressionEditorSelectionChange(action, nextSelectionKey = "") {
     action();
     return true;
   }
+  if (document.activeElement === expressionNodeNameInput) {
+    expressionNodeNameInput.blur();
+  }
   if (!expressionEditorHasUnsavedChanges()) {
     action();
     return true;
@@ -5991,7 +5995,6 @@ function setExpressionHelp(entry = null) {
   const examplesText = exampleMatch ? exampleMatch[1].trim() : "";
   const guidedEditor = guidedEditorForExpressionEntry(entry);
   const hasGuidedEditor = ["singleArgument", "arguments", "variadic", "variants", "conditional"].includes(guidedEditor?.kind);
-  const compactGuidedDescription = hasGuidedEditor && bodyText.length > 140;
   expressionHelp.replaceChildren();
 
   const signatureText = String(entry.signature ?? "").trim();
@@ -6003,17 +6006,11 @@ function setExpressionHelp(entry = null) {
       const signature = document.createElement("code");
       signature.className = "expression-help-signature";
       signature.textContent = signatureText;
-      if (compactGuidedDescription) {
+      if (bodyText) {
         setTooltipText(signature, bodyText);
         signature.classList.add("has-help-tooltip");
       }
       summary.append(signature);
-    }
-    if (bodyText && !compactGuidedDescription) {
-      const body = document.createElement("span");
-      body.className = "expression-help-guided-description";
-      appendExpressionHelpInlineText(body, bodyText);
-      summary.append(body);
     }
     expressionHelp.append(summary);
   } else if (signatureText && signatureText !== entryName) {
@@ -7051,6 +7048,18 @@ function moveLibrarySelection(direction) {
   return true;
 }
 
+const expressionEditorSessionGeometry = { expanded: null, compact: null };
+
+function saveExpressionEditorGeometry() {
+  if (!expressionEditorCard || expressionEditorModal?.classList.contains("hidden") || isTabletExpressionEditorMode()) return;
+  const rect = expressionEditorCard.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    expressionEditorSessionGeometry[ui.expressionSidebarCollapsed ? "compact" : "expanded"] = {
+      left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+    };
+  }
+}
+
 function resetExpressionEditorCardPosition() {
   const card = expressionEditorModal?.querySelector(".expression-editor-card");
   if (!card) {
@@ -7061,6 +7070,26 @@ function resetExpressionEditorCardPosition() {
   card.style.left = "50%";
   card.style.top = "50%";
   card.style.transform = "translate(-50%, -50%)";
+}
+
+function restoreExpressionEditorGeometry() {
+  resetExpressionEditorCardPosition();
+  if (!expressionEditorCard || isTabletExpressionEditorMode()) return;
+  const geometry = expressionEditorSessionGeometry[ui.expressionSidebarCollapsed ? "compact" : "expanded"];
+  if (!geometry) return;
+  const width = Math.min(geometry.width, Math.max(1, window.innerWidth - 20));
+  const height = Math.min(geometry.height, Math.max(1, window.innerHeight - 20));
+  expressionEditorCard.style.position = "fixed";
+  expressionEditorCard.style.width = `${width}px`;
+  expressionEditorCard.style.height = `${height}px`;
+  expressionEditorCard.style.left = `${clamp(geometry.left, 0, Math.max(0, window.innerWidth - width))}px`;
+  expressionEditorCard.style.top = `${clamp(geometry.top, 0, Math.max(0, window.innerHeight - height))}px`;
+  expressionEditorCard.style.transform = "none";
+}
+
+function resetExpressionEditorScroll() {
+  if (expressionEditorMain) expressionEditorMain.scrollTop = 0;
+  expressionEditorModal?.querySelector(".expression-editor-layout")?.scrollTo(0, 0);
 }
 
 function resetStateTransitionEditorHeight() {
@@ -7454,6 +7483,7 @@ function closeExpressionEditor() {
   if (!expressionEditorModal) {
     return;
   }
+  saveExpressionEditorGeometry();
   expressionEditorModal.classList.add("hidden");
   closeExpressionCompletionMenu();
   closeExpressionEditorSwitchModal();
@@ -7492,7 +7522,6 @@ function closeExpressionEditor() {
   syncExpressionEditorFormulaNotes();
   ui.modalResize = null;
   resetStateTransitionEditorHeight();
-  resetExpressionEditorCardPosition();
 }
 
 function refreshExpressionEditorValidation() {
@@ -7646,6 +7675,7 @@ function openExpressionEditor(fieldKey) {
   setExpressionSidebarCollapsed(ui.expressionSidebarCollapsed);
   setExpressionEditorView("editor", { focus: false });
   syncExpressionEditorFormulaNotes();
+  restoreExpressionEditorGeometry();
   setActiveExpressionEditor(isStateNode(node) && fieldKey === "initial" ? "initial" : "main");
   refreshExpressionEditorValidation();
   if (isStateNode(node) && fieldKey === "initial" && expressionStateInitialInput) {
@@ -7655,6 +7685,7 @@ function openExpressionEditor(fieldKey) {
     expressionEditorTextarea.focus();
     expressionEditorTextarea.select();
   }
+  resetExpressionEditorScroll();
 }
 
 function openNodePrimaryEditor(node) {
@@ -7741,9 +7772,11 @@ function openCustomExpressionEditor(title, initialValue, onApply) {
   resetStateTransitionEditorHeight();
   setExpressionEditorView("editor", { focus: false });
   syncExpressionEditorFormulaNotes();
+  restoreExpressionEditorGeometry();
   refreshExpressionEditorValidation();
   expressionEditorTextarea.focus();
   expressionEditorTextarea.select();
+  resetExpressionEditorScroll();
 }
 
 function commitExpressionEditorValue(closeAfter = true) {
@@ -8652,11 +8685,10 @@ window.__stgraphxSaveBeforeClose = async function __stgraphxSaveBeforeClose() {
 };
 
 function updateFileStatusLabel(dirty = dirtySinceLastSave) {
-  if (!fileStatusText) {
-    return;
+  if (fileStatusText) {
+    const key = dirty ? "file.status.dirty" : "file.status.clean";
+    fileStatusText.textContent = t(key, { name: displayFileName() });
   }
-  const key = dirty ? "file.status.dirty" : "file.status.clean";
-  fileStatusText.textContent = t(key, { name: displayFileName() });
   if (saveJsonBtn) {
     saveJsonBtn.disabled = !dirty;
   }
@@ -10342,78 +10374,75 @@ function applyCanvasVisibility() {
 function updateModelRunButtons() {
   const blocked = hasStrictExecutionBlock();
   if (topRunEvalBtn) {
-    setTooltipText(topRunEvalBtn, `${t("menu.run.execute")} (F5)`);
+    setTooltipText(topRunEvalBtn, t("tooltip.menu.run.execute"));
     topRunEvalBtn.disabled = blocked;
   }
   if (tabletRunBtn) {
-    setTooltipText(tabletRunBtn, t("menu.run.execute"));
+    setTooltipText(tabletRunBtn, t("tooltip.menu.run.execute"));
     tabletRunBtn.disabled = blocked;
   }
   if (topRunStepBtn) {
-    setTooltipText(topRunStepBtn, `${t("menu.run.step")} (F7)`);
+    setTooltipText(topRunStepBtn, t("tooltip.menu.run.step"));
     topRunStepBtn.disabled = blocked;
   }
   if (tabletStepBtn) {
-    setTooltipText(tabletStepBtn, t("menu.run.step"));
+    setTooltipText(tabletStepBtn, t("tooltip.menu.run.step"));
     tabletStepBtn.disabled = blocked;
   }
   if (topRunTimedBtn) {
     const timedActive = ui.timedRunHandle != null && ui.timedRunMode === "timed";
-    const timedKey = timedActive ? "action.timedStop" : "action.timedStart";
     topRunTimedBtn.textContent = timedActive ? "⏸" : "▶⏱";
-    setTooltipText(topRunTimedBtn, `${t(timedKey)} (F8)`);
+    setTooltipText(topRunTimedBtn, t("tooltip.menu.run.timed"));
     topRunTimedBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !timedActive);
     topRunTimedBtn.classList.toggle("active", timedActive);
   }
   if (topRunPlayBtn) {
     const playActive = ui.timedRunHandle != null && ui.timedRunMode === "play";
     topRunPlayBtn.textContent = playActive ? "⏸" : "▶∞";
-    setTooltipText(topRunPlayBtn, `${t(playActive ? "action.playStop" : "action.playStart")} (F9)`);
+    setTooltipText(topRunPlayBtn, t("tooltip.menu.run.play"));
     topRunPlayBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !playActive);
     topRunPlayBtn.classList.toggle("active", playActive);
   }
   if (tabletTimedBtn) {
     const timedActive = ui.timedRunHandle != null && ui.timedRunMode === "timed";
-    const timedKey = timedActive ? "action.timedStop" : "action.timedStart";
     tabletTimedBtn.textContent = timedActive ? "⏸" : "▶⏱";
-    setTooltipText(tabletTimedBtn, t(timedKey));
+    setTooltipText(tabletTimedBtn, t("tooltip.menu.run.timed"));
     tabletTimedBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !timedActive);
     tabletTimedBtn.classList.toggle("active", timedActive);
   }
   if (topRunResetBtn) {
-    setTooltipText(topRunResetBtn, `${t("menu.run.reset")} (F10)`);
+    setTooltipText(topRunResetBtn, t("tooltip.menu.run.reset"));
   }
   if (tabletResetBtn) {
-    setTooltipText(tabletResetBtn, t("menu.run.reset"));
+    setTooltipText(tabletResetBtn, t("tooltip.menu.run.reset"));
   }
   if (tabletFitBtn) {
     setTooltipText(tabletFitBtn, t("menu.view.fit"));
   }
   updateTabletCanvasModeUi();
   if (runFullModelBtn) {
-    setTooltipText(runFullModelBtn, `${t("menu.run.execute")} (F5)`);
+    setTooltipText(runFullModelBtn, t("tooltip.menu.run.execute"));
     runFullModelBtn.disabled = blocked;
   }
   if (manualStepBtn) {
-    setTooltipText(manualStepBtn, `${t("menu.run.step")} (F7)`);
+    setTooltipText(manualStepBtn, t("tooltip.menu.run.step"));
     manualStepBtn.disabled = blocked;
   }
   if (timedToggleBtn) {
     const timedActive = ui.timedRunHandle != null && ui.timedRunMode === "timed";
-    const timedKey = timedActive ? "action.timedStop" : "action.timedStart";
     timedToggleBtn.textContent = timedActive ? "⏸" : "▶⏱";
-    setTooltipText(timedToggleBtn, `${t(timedKey)} (F8)`);
+    setTooltipText(timedToggleBtn, t("tooltip.menu.run.timed"));
     timedToggleBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !timedActive);
   }
   if (playToggleBtn) {
     const playActive = ui.timedRunHandle != null && ui.timedRunMode === "play";
     playToggleBtn.textContent = playActive ? "⏸" : "▶∞";
-    setTooltipText(playToggleBtn, `${t(playActive ? "action.playStop" : "action.playStart")} (F9)`);
+    setTooltipText(playToggleBtn, t("tooltip.menu.run.play"));
     playToggleBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !playActive);
     playToggleBtn.classList.toggle("active", playActive);
   }
   if (resetExecBtn) {
-    setTooltipText(resetExecBtn, `${t("menu.run.reset")} (F10)`);
+    setTooltipText(resetExecBtn, t("tooltip.menu.run.reset"));
   }
   if (runEvalBtn) {
     runEvalBtn.disabled = blocked;
@@ -10432,7 +10461,7 @@ function updateModelRunButtons() {
     const playActive = ui.timedRunHandle != null && ui.timedRunMode === "play";
     runPlayToggleBtn.querySelector("span")?.replaceChildren(document.createTextNode(t(playActive ? "action.playStop" : "menu.run.playToggle")));
     runPlayToggleBtn.disabled = (blocked && ui.timedRunHandle == null) || (ui.timedRunHandle != null && !playActive);
-    setTooltipText(runPlayToggleBtn, `${t(playActive ? "action.playStop" : "action.playStart")} (F9)`);
+    setTooltipText(runPlayToggleBtn, t("tooltip.menu.run.play"));
   }
   if (runStrictDefinitionsInput) {
     runStrictDefinitionsInput.checked = Boolean(graph.execution.strictDefinitions);
@@ -14000,7 +14029,7 @@ function render(options = {}) {
       runtimeValueLabel.textContent = runtimeValue.text;
       const title = document.createElementNS(SVG_NS, "title");
       title.textContent = runtimeValue.error
-        ? String(node.computedErrorMessage || evalReasonText(node.computedError))
+        ? (node.computedErrorMessage ? localizeExpressionErrorMessage(node.computedErrorMessage) : evalReasonText(node.computedError))
         : summarizeTooltipValue(node.computedValue);
       runtimeValueLabel.appendChild(title);
     }
@@ -15695,6 +15724,7 @@ const runtimeController = globalThis.STGraphXRuntimeController?.createRuntimeCon
   formatNumberValue: (value) => formatNumberValue(value),
   formatExecutionDuration: (ms) => formatExecutionDuration(ms),
   evalReasonText: (reason) => evalReasonText(reason),
+  localizeExpressionErrorMessage,
   evaluateBreakpointConditionAtTime: (timeValue) => {
     const result = evaluateBreakpointConditionAtTime(timeValue);
     ui.breakpointLastResult = result.hit ? { ...result, time: timeValue } : result;

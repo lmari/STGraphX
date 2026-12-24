@@ -22,23 +22,23 @@
           <button class="menu-title" type="button" data-menu="fileMenu" data-i18n="menu.file" data-title-i18n="tooltip.menu.file"></button>
           <div class="menu-panel" id="fileMenu">
             <button id="newGraphBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.new"><span data-i18n="menu.file.new"></span><span class="menu-shortcut">Alt+N</span></button>
-            <button id="newMathSourceBtn" class="menu-command" type="button" data-i18n="mathSource.new"></button>
+            <button id="newMathSourceBtn" class="menu-command" type="button" data-i18n="mathSource.new" data-title-i18n="tooltip.menu.file.newSource"></button>
             <button id="loadJsonBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.load"><span data-i18n="menu.file.load"></span><span class="menu-shortcut">Alt+O</span></button>
             <div id="recentModelsMenuRoot" class="menu-submenu hidden">
-              <button id="recentModelsMenuBtn" class="menu-submenu-toggle" type="button">
+              <button id="recentModelsMenuBtn" class="menu-submenu-toggle" type="button" data-title-i18n="tooltip.menu.file.recent">
                 <span data-i18n="menu.file.recent"></span>
                 <span class="menu-shortcut">›</span>
               </button>
               <div id="recentModelsSubmenu" class="menu-submenu-panel">
                 <div id="recentModelsSection"></div>
                 <hr id="recentModelsSep" class="menu-sep" />
-                <button id="clearRecentModelsBtn" class="menu-command" type="button"><span data-i18n="menu.file.clearRecent"></span></button>
+                <button id="clearRecentModelsBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.clearRecent"><span data-i18n="menu.file.clearRecent"></span></button>
               </div>
             </div>
             <hr class="menu-sep" />
             <button id="saveJsonBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.save"><span data-i18n="menu.file.save"></span><span class="menu-shortcut">Ctrl+S</span></button>
             <button id="saveAsJsonBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.saveAs"><span data-i18n="menu.file.saveAs"></span><span class="menu-shortcut">Ctrl+Shift+S</span></button>
-            <button id="saveMathSourceBtn" class="menu-command" type="button" data-i18n="mathSource.save"></button>
+            <button id="saveMathSourceBtn" class="menu-command" type="button" data-i18n="mathSource.save" data-title-i18n="tooltip.menu.file.saveSource"></button>
             <button id="closeModelBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.close"><span data-i18n="menu.file.close"></span><span class="menu-shortcut">Ctrl+W</span></button>
             <button id="exportCsvBtn" class="menu-command" type="button" data-title-i18n="tooltip.menu.file.exportCsv"><span data-i18n="menu.file.exportCsv"></span></button>
             <input id="loadJsonInput" type="file" accept="application/json" class="hidden-file" />
@@ -103,8 +103,8 @@
             <hr class="menu-sep" />
             <button id="toggleGraphItem" class="menu-command" type="button" data-i18n="menu.view.toggleGraph" data-title-i18n="tooltip.menu.view.toggleGraph"></button>
             <button id="toggleWidgetsItem" class="menu-command" type="button" data-i18n="menu.view.toggleWidgets" data-title-i18n="tooltip.menu.view.toggleWidgets"></button>
-            <button id="manageDashboardItem" class="menu-command" type="button" data-i18n="menu.view.dashboard"></button>
-            <button id="managePresentationGroupsItem" class="menu-command" type="button" data-i18n="menu.view.presentationGroups"></button>
+            <button id="manageDashboardItem" class="menu-command" type="button" data-i18n="menu.view.dashboard" data-title-i18n="tooltip.menu.view.dashboard"></button>
+            <button id="managePresentationGroupsItem" class="menu-command" type="button" data-i18n="menu.view.presentationGroups" data-title-i18n="tooltip.menu.view.presentationGroups"></button>
             <button id="feedbackLoopsItem" class="menu-command" type="button" data-i18n="menu.view.feedbackLoops" data-title-i18n="tooltip.menu.view.feedbackLoops"></button>
             <button id="findNodeItem" class="menu-command" type="button" data-i18n="menu.view.findNode" data-title-i18n="tooltip.menu.view.findNode"></button>
             <hr class="menu-sep" />
