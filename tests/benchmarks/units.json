@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "execution": { "t0": 0, "dt": 1, "t1": 100, "timeUnit": "s" },
+  "nodes": [
+    { "id": 1, "name": "metres", "type": "parameter", "valueExpression": "1", "unit": "m" },
+    { "id": 2, "name": "centimetres", "type": "parameter", "valueExpression": "1", "unit": "cm" },
+    { "id": 3, "name": "total", "type": "algebraic", "valueExpression": "metres+centimetres", "unit": "m", "output": true }
+  ],
+  "edges": [{ "id": 1, "from": 1, "to": 3 }, { "id": 2, "from": 2, "to": 3 }]
+}

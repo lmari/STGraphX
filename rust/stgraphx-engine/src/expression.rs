@@ -17,6 +17,11 @@ pub(crate) enum Expression {
     String(String),
     Identifier(String),
     Array(Vec<Expression>),
+    Record(Vec<(String, Expression)>),
+    Member {
+        target: Box<Expression>,
+        key: String,
+    },
     Integral(Box<Expression>),
     Call {
         name: String,
@@ -94,6 +99,10 @@ impl Expression {
         time_unit: &Unit,
     ) -> Result<(), String> {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .try_for_each(|(_, value)| value.validate_units(units, time_unit)),
+            Self::Member { target, .. } => target.validate_units(units, time_unit),
             Self::Array(items)
             | Self::Call {
                 arguments: items, ..
@@ -160,6 +169,7 @@ impl Expression {
 
     pub(crate) fn unit(&self, units: &HashMap<String, Unit>, time_unit: &Unit) -> Unit {
         match self {
+            Self::Record(_) | Self::Member { .. } => Unit::dimensionless(),
             Self::Null | Self::Number(_) | Self::String(_) => Unit::dimensionless(),
             Self::Identifier(name) => match name.as_str() {
                 "time" | "t0" | "t1" | "dt" => time_unit.clone(),
@@ -247,6 +257,10 @@ impl Expression {
 
     fn collect_references(&self, references: &mut BTreeSet<String>) {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .for_each(|(_, value)| value.collect_references(references)),
+            Self::Member { target, .. } => target.collect_references(references),
             Self::Null | Self::Number(_) | Self::String(_) => {}
             Self::Identifier(name) => {
                 references.insert(name.clone());
@@ -308,6 +322,11 @@ impl Expression {
                     argument.collect_references(references);
                 }
             }
+            Self::Call { name, arguments } if name == "reduce" && arguments.len() >= 2 => {
+                for argument in &arguments[1..] {
+                    argument.collect_references(references);
+                }
+            }
             Self::Call { name, arguments }
                 if (name == "count" && arguments.len() >= 2)
                     || (name == "indicesWhere" && arguments.len() == 2) =>
@@ -351,8 +370,17 @@ impl Expression {
 
     fn collect_calls(&self, calls: &mut BTreeSet<String>) {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .for_each(|(_, value)| value.collect_calls(calls)),
+            Self::Member { target, .. } => target.collect_calls(calls),
             Self::Call { name, arguments } => {
                 calls.insert(name.clone());
+                if name == "reduce" {
+                    if let Some(Self::Identifier(reducer)) = arguments.first() {
+                        calls.insert(reducer.clone());
+                    }
+                }
                 for argument in arguments {
                     argument.collect_calls(calls);
                 }
@@ -388,6 +416,8 @@ impl Expression {
 
     pub(crate) fn uses_integral(&self) -> bool {
         match self {
+            Self::Record(entries) => entries.iter().any(|(_, value)| value.uses_integral()),
+            Self::Member { target, .. } => target.uses_integral(),
             Self::Integral(_) => true,
             Self::Array(elements) => elements.iter().any(Self::uses_integral),
             Self::Call { arguments, .. } => arguments.iter().any(Self::uses_integral),
@@ -404,6 +434,10 @@ impl Expression {
 
     pub(crate) fn pure_integral_argument(&self) -> Option<&Expression> {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .find_map(|(_, value)| value.pure_integral_argument()),
+            Self::Member { target, .. } => target.pure_integral_argument(),
             Self::Integral(argument) => Some(argument),
             Self::Array(items)
             | Self::Call {
@@ -426,8 +460,43 @@ impl Expression {
         }
     }
 
+    pub(crate) fn integral_count(&self) -> usize {
+        match self {
+            Self::Record(entries) => entries
+                .iter()
+                .map(|(_, value)| value.integral_count())
+                .sum(),
+            Self::Member { target, .. } => target.integral_count(),
+            Self::Integral(argument) => 1 + argument.integral_count(),
+            Self::Array(items)
+            | Self::Call {
+                arguments: items, ..
+            } => items.iter().map(Self::integral_count).sum(),
+            Self::ReadData { coordinates, .. } => {
+                coordinates.iter().map(Self::integral_count).sum()
+            }
+            Self::Access { target, accessors } => {
+                target.integral_count()
+                    + accessors
+                        .iter()
+                        .flat_map(Accessor::expressions)
+                        .map(Self::integral_count)
+                        .sum::<usize>()
+            }
+            Self::Unary { argument, .. } => argument.integral_count(),
+            Self::Binary { left, right, .. } | Self::Pipeline { left, right } => {
+                left.integral_count() + right.integral_count()
+            }
+            Self::Null | Self::Number(_) | Self::String(_) | Self::Identifier(_) => 0,
+        }
+    }
+
     pub(crate) fn uses_identifier(&self, expected: &str) -> bool {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .any(|(_, value)| value.uses_identifier(expected)),
+            Self::Member { target, .. } => target.uses_identifier(expected),
             Self::Identifier(name) => name == expected,
             Self::String(_) => false,
             Self::Array(elements) => elements
@@ -462,6 +531,10 @@ impl Expression {
     // but its left-hand expression is still evaluated in the outer scope.
     fn references_current_pipeline_placeholder(&self) -> bool {
         match self {
+            Self::Record(entries) => entries
+                .iter()
+                .any(|(_, value)| value.references_current_pipeline_placeholder()),
+            Self::Member { target, .. } => target.references_current_pipeline_placeholder(),
             Self::Identifier(name) => name == "_",
             Self::Array(elements) => elements
                 .iter()
@@ -493,6 +566,12 @@ impl Expression {
 
     fn validate_pipeline_placeholders(&self, placeholder_available: bool) -> Result<(), String> {
         match self {
+            Self::Record(entries) => entries.iter().try_for_each(|(_, value)| {
+                value.validate_pipeline_placeholders(placeholder_available)
+            }),
+            Self::Member { target, .. } => {
+                target.validate_pipeline_placeholders(placeholder_available)
+            }
             Self::Identifier(name) if name == "_" && !placeholder_available => {
                 Err("'_' is only available in a pipeline right-hand expression".to_string())
             }
@@ -534,6 +613,19 @@ impl Expression {
 
     pub(crate) fn evaluate(&self, context: &EvaluationContext<'_>) -> Result<Value, String> {
         match self {
+            Self::Record(entries) => Ok(Value::Record(
+                entries
+                    .iter()
+                    .map(|(key, value)| Ok((key.clone(), value.evaluate(context)?)))
+                    .collect::<Result<_, String>>()?,
+            )),
+            Self::Member { target, key } => match target.evaluate(context)? {
+                Value::Record(entries) => entries
+                    .get(key)
+                    .cloned()
+                    .ok_or_else(|| format!("'{key}' is not defined")),
+                _ => Err("member access requires an object".to_string()),
+            },
             Self::Null => Ok(Value::null()),
             Self::Number(value) => Ok(Value::scalar(*value)),
             Self::String(_) => Err("string values are not supported".to_string()),
@@ -641,6 +733,48 @@ impl Expression {
                 if name == "grid" {
                     return evaluate_grid(arguments, context);
                 }
+                if (name == "col" && arguments.len() == 2)
+                    || (name == "setCol" && arguments.len() == 3)
+                {
+                    if let Self::String(column) = &arguments[1] {
+                        let matrix = arguments[0].evaluate(context)?;
+                        let index = matrix
+                            .as_tensor()
+                            .and_then(|tensor| tensor.column_names())
+                            .and_then(|names| names.iter().position(|name| name == column))
+                            .ok_or_else(|| format!("unknown named column '{column}'"))?;
+                        return functions::evaluate(
+                            name,
+                            &if name == "setCol" {
+                                vec![
+                                    matrix,
+                                    Value::scalar(index as f64),
+                                    arguments[2].evaluate(context)?,
+                                ]
+                            } else {
+                                vec![matrix, Value::scalar(index as f64)]
+                            },
+                            context.random,
+                        );
+                    }
+                }
+                if name == "reduce" {
+                    return evaluate_reduce(arguments, context);
+                }
+                if name == "frequency" && arguments.len() == 3 {
+                    let values = arguments[0].evaluate(context)?;
+                    let bins = arguments[1].evaluate(context)?;
+                    return match &arguments[2] {
+                        Self::String(mode) => functions::frequency_with_mode(&values, &bins, mode),
+                        argument if matches!(argument.evaluate(context)?, Value::Null) => {
+                            functions::evaluate("frequency", &[values, bins], context.random)
+                        }
+                        _ => Err(
+                            "frequency requires mode 'categories' or 'edges' when bins is a vector"
+                                .to_string(),
+                        ),
+                    };
+                }
                 if name == "count" {
                     return evaluate_count(arguments, context);
                 }
@@ -718,6 +852,20 @@ impl Expression {
             }
             Self::Access { target, accessors } => {
                 let target = target.evaluate(context)?;
+                if let [Accessor::Index(index)] = accessors.as_slice() {
+                    if let Self::String(column) = index.as_ref() {
+                        let index = target
+                            .as_tensor()
+                            .and_then(|tensor| tensor.column_names())
+                            .and_then(|names| names.iter().position(|name| name == column))
+                            .ok_or_else(|| format!("unknown named column '{column}'"))?;
+                        return functions::evaluate(
+                            "col",
+                            &[target, Value::scalar(index as f64)],
+                            context.random,
+                        );
+                    }
+                }
                 let accessors = accessors
                     .iter()
                     .map(|accessor| accessor.evaluate(context))
@@ -726,6 +874,9 @@ impl Expression {
             }
             Self::Unary { operator, argument } => {
                 let value = argument.evaluate(context)?;
+                if matches!(value, Value::Record(_) | Value::List(_)) {
+                    return Err("record cannot be used in a numeric operation".to_string());
+                }
                 Ok(match operator {
                     UnaryOperator::Plus => value,
                     UnaryOperator::Minus => value.unary(|item| -item),
@@ -1052,9 +1203,37 @@ fn evaluate_generated_array(
         return Err("array expects at least one dimension and an expression".to_string());
     }
 
-    let mut dimensions = Vec::with_capacity(arguments.len() - 1);
+    let names = match arguments.first() {
+        Some(Expression::Array(items))
+            if items
+                .iter()
+                .any(|item| matches!(item, Expression::String(_))) =>
+        {
+            if arguments.len() != 4 {
+                return Err(
+                    "named-column array expects column names, rows, columns and an expression"
+                        .to_string(),
+                );
+            }
+            Some(
+                items
+                    .iter()
+                    .map(|item| match item {
+                        Expression::String(name) => Ok(name.clone()),
+                        _ => Err("array column names must be non-empty strings".to_string()),
+                    })
+                    .collect::<Result<Vec<_>, _>>()?,
+            )
+        }
+        _ => None,
+    };
+    let dimension_start = usize::from(names.is_some());
+    let mut dimensions = Vec::with_capacity(arguments.len() - 1 - dimension_start);
     let mut total_size = 1usize;
-    for (index, argument) in arguments[..arguments.len() - 1].iter().enumerate() {
+    for (index, argument) in arguments[dimension_start..arguments.len() - 1]
+        .iter()
+        .enumerate()
+    {
         let dimension = match argument.evaluate(context)? {
             Value::Scalar(size)
                 if size.is_finite()
@@ -1116,13 +1295,24 @@ fn evaluate_generated_array(
     }
 
     let inherited_values = context.local_values.cloned().unwrap_or_default();
-    build(
+    let result = build(
         &dimensions,
         0,
         &arguments[arguments.len() - 1],
         context,
         &inherited_values,
-    )
+    )?;
+    if let Some(names) = names {
+        let tensor = if dimensions[0] == 0 {
+            Tensor::new(dimensions, Vec::new())?
+        } else if let Value::Tensor(tensor) = result {
+            tensor
+        } else {
+            return Err("named-column array requires a matrix".to_string());
+        };
+        return tensor.with_column_names(names).map(Value::Tensor);
+    }
+    Ok(result)
 }
 
 fn evaluate_with_locals(
@@ -1203,10 +1393,205 @@ fn evaluate_map(
         return Err("map expects exactly 2 arguments".to_string());
     }
     let target = arguments[1].evaluate(context)?;
+    if let Value::List(items) = &target {
+        fn map_list(
+            items: &[Value],
+            body: &Expression,
+            context: &EvaluationContext<'_>,
+            inherited: &HashMap<String, Value>,
+            depth: usize,
+        ) -> Result<Value, String> {
+            let mut values = Vec::with_capacity(items.len());
+            for (index, item) in items.iter().enumerate() {
+                let mut local = inherited.clone();
+                local.insert(format!("${depth}"), Value::scalar(index as f64));
+                values.push(match item {
+                    Value::List(nested) => map_list(nested, body, context, &local, depth + 1)?,
+                    Value::Tensor(_) => {
+                        return Err(
+                            "map does not support mixed numeric arrays and record arrays"
+                                .to_string(),
+                        )
+                    }
+                    _ => {
+                        local.insert("$value".to_string(), item.clone());
+                        evaluate_with_locals(body, context, &local)?
+                    }
+                });
+            }
+            match Value::from_array_elements(values.clone()) {
+                Ok(value) => Ok(value),
+                Err(_) => Ok(Value::List(values)),
+            }
+        }
+        return map_list(
+            items,
+            &arguments[0],
+            context,
+            &context.local_values.cloned().unwrap_or_default(),
+            0,
+        );
+    }
     let target = target
         .as_tensor()
         .ok_or_else(|| "map expects a vector or matrix".to_string())?;
     evaluate_tensor_map(&arguments[0], target, context)
+}
+
+fn evaluate_reduce(
+    arguments: &[Expression],
+    context: &EvaluationContext<'_>,
+) -> Result<Value, String> {
+    if !(2..=4).contains(&arguments.len()) {
+        return Err("reduce expects 2 to 4 arguments".to_string());
+    }
+    let operator = match &arguments[0] {
+        Expression::String(value) | Expression::Identifier(value) => value.as_str(),
+        _ => return Err("invalid reducer".to_string()),
+    };
+    if let Some(function) = context.local_functions.get(operator) {
+        if function.params.len() != 2 {
+            return Err(format!(
+                "{operator} expects exactly {} arguments",
+                function.params.len()
+            ));
+        }
+    }
+    let target = arguments[1].evaluate(context)?;
+    let tensor = target
+        .as_tensor()
+        .ok_or_else(|| "reduce expects a vector or matrix".to_string())?;
+    let shape = tensor.shape();
+    let (axis, init) = match shape {
+        [_] if arguments.len() <= 3 => (
+            None,
+            if arguments.len() == 3 {
+                Some(arguments[2].evaluate(context)?)
+            } else {
+                None
+            },
+        ),
+        [_, _] if arguments.len() >= 3 => {
+            let axis = arguments[2]
+                .evaluate(context)?
+                .as_scalar()
+                .filter(|v| *v == 0.0 || *v == 1.0)
+                .ok_or_else(|| "reduce matrix axis must be 0 or 1".to_string())?
+                as usize;
+            (
+                Some(axis),
+                if arguments.len() == 4 {
+                    Some(arguments[3].evaluate(context)?)
+                } else {
+                    None
+                },
+            )
+        }
+        _ => return Err("reduce expects a vector or matrix with a valid axis".to_string()),
+    };
+    let null_initial = matches!(init, Some(Value::Null));
+    if null_initial {
+        if !matches!(operator, "+" | "-" | "*" | "/" | "%" | "**") {
+            return Err("reduce with null initial value supports only arithmetic operators in the Rust engine".to_string());
+        }
+        if tensor.elements().is_empty() {
+            return if tensor.rank() == 1 {
+                Ok(Value::Null)
+            } else {
+                Err("reduce cannot produce a matrix of null values in the Rust engine".to_string())
+            };
+        }
+    }
+    let initial = init
+        .map(|v| {
+            if matches!(v, Value::Null) {
+                return Ok(0.0);
+            }
+            v.as_scalar()
+                .ok_or_else(|| "reduce initial value must be numeric".to_string())
+        })
+        .transpose()?;
+    let fold = |items: Vec<f64>| -> Result<f64, String> {
+        let mut iter = items.into_iter();
+        let mut accumulator = match initial {
+            Some(value) => value,
+            None => iter.next().ok_or_else(|| {
+                "reduce requires a non-empty vector when no initial value is provided".to_string()
+            })?,
+        };
+        let mut accumulator_is_boolean = false;
+        for value in iter {
+            accumulator = match operator {
+                "+" => accumulator + value,
+                "-" => accumulator - value,
+                "*" => accumulator * value,
+                "/" => accumulator / value,
+                "%" => ((accumulator % value) + value) % value,
+                "**" => accumulator.powf(value),
+                "<" => f64::from(u8::from(accumulator < value)),
+                ">" => f64::from(u8::from(accumulator > value)),
+                "<=" => f64::from(u8::from(accumulator <= value)),
+                ">=" => f64::from(u8::from(accumulator >= value)),
+                "==" => f64::from(u8::from(accumulator == value)),
+                "!=" => f64::from(u8::from(accumulator != value)),
+                "===" => f64::from(u8::from(!accumulator_is_boolean && accumulator == value)),
+                "!==" => f64::from(u8::from(accumulator_is_boolean || accumulator != value)),
+                "&&" => {
+                    if accumulator == 0.0 {
+                        accumulator
+                    } else {
+                        value
+                    }
+                }
+                "||" => {
+                    if accumulator == 0.0 {
+                        value
+                    } else {
+                        accumulator
+                    }
+                }
+                _ if functions::is_supported(operator)
+                    || context.local_functions.contains_key(operator) =>
+                {
+                    Expression::Call {
+                        name: operator.to_string(),
+                        arguments: vec![Expression::Number(accumulator), Expression::Number(value)],
+                    }
+                    .evaluate(context)?
+                    .as_scalar()
+                    .ok_or_else(|| "reduce reducer must return a numeric scalar".to_string())?
+                }
+                _ => return Err(format!("unsupported reduce function '{operator}'")),
+            };
+            accumulator_is_boolean = matches!(
+                operator,
+                "<" | ">" | "<=" | ">=" | "==" | "!=" | "===" | "!=="
+            );
+        }
+        Ok(accumulator)
+    };
+    match (shape, axis) {
+        ([_], None) => Ok(Value::scalar(fold(tensor.elements().to_vec())?)),
+        ([rows, columns], Some(0)) => Value::tensor(
+            vec![*columns],
+            (0..*columns)
+                .map(|col| {
+                    fold(
+                        (0..*rows)
+                            .map(|row| tensor.elements()[row * columns + col])
+                            .collect(),
+                    )
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        ),
+        ([rows, columns], Some(1)) => Value::tensor(
+            vec![*rows],
+            (0..*rows)
+                .map(|row| fold(tensor.elements()[row * columns..(row + 1) * columns].to_vec()))
+                .collect::<Result<Vec<_>, _>>()?,
+        ),
+        _ => Err("reduce expects a vector or matrix with a valid axis".to_string()),
+    }
 }
 
 fn evaluate_filter(
@@ -1217,6 +1602,51 @@ fn evaluate_filter(
         return Err("filter expects 2 or 3 arguments".to_string());
     }
     let target = arguments[1].evaluate(context)?;
+    if let Value::List(items) = &target {
+        if arguments.len() == 3
+            && !matches!(&arguments[2], Expression::String(mode) if mode == "elements")
+        {
+            return Err("filter mode 'rows' or 'cols' requires a matrix".to_string());
+        }
+        fn filter_list(
+            items: &[Value],
+            predicate: &Expression,
+            context: &EvaluationContext<'_>,
+            inherited: &HashMap<String, Value>,
+            depth: usize,
+        ) -> Result<Value, String> {
+            let mut selected = Vec::new();
+            for (index, item) in items.iter().enumerate() {
+                let mut local = inherited.clone();
+                local.insert(format!("${depth}"), Value::scalar(index as f64));
+                match item {
+                    Value::List(nested) => {
+                        selected.push(filter_list(nested, predicate, context, &local, depth + 1)?)
+                    }
+                    Value::Tensor(_) => {
+                        return Err(
+                            "filter does not support mixed numeric arrays and record arrays"
+                                .to_string(),
+                        )
+                    }
+                    _ => {
+                        local.insert("$value".to_string(), item.clone());
+                        if evaluate_with_locals(predicate, context, &local)?.truthy()? {
+                            selected.push(item.clone());
+                        }
+                    }
+                }
+            }
+            Ok(Value::List(selected))
+        }
+        return filter_list(
+            items,
+            &arguments[0],
+            context,
+            &context.local_values.cloned().unwrap_or_default(),
+            0,
+        );
+    }
     let target = target
         .as_tensor()
         .ok_or_else(|| "filter expects a vector or matrix".to_string())?;
@@ -1255,7 +1685,14 @@ fn evaluate_filter(
                         .extend_from_slice(&target.elements()[row * columns..(row + 1) * columns]);
                 }
             }
-            return Value::tensor(vec![selected.len() / columns, columns], selected);
+            return target
+                .rebuild_with_column_names(vec![selected.len() / columns, columns], selected);
+        }
+
+        if target.column_names().is_some() {
+            return Err(
+                "filter columns is not supported for matrices with named columns".to_string(),
+            );
         }
 
         let mut selected_columns = Vec::new();
@@ -1287,6 +1724,9 @@ fn evaluate_filter(
     }
     if mode != "elements" {
         return Err("filter mode must be 'elements', 'rows', or 'cols'".to_string());
+    }
+    if target.column_names().is_some() {
+        return Err("filter elements is not supported for matrices with named columns".to_string());
     }
 
     fn build(
@@ -1531,6 +1971,9 @@ enum TokenKind {
     RightParen,
     LeftBracket,
     RightBracket,
+    LeftBrace,
+    RightBrace,
+    Dot,
     Comma,
     Colon,
     Less,
@@ -1539,6 +1982,8 @@ enum TokenKind {
     GreaterOrEqual,
     Equal,
     NotEqual,
+    StrictEqual,
+    StrictNotEqual,
     LogicalAnd,
     LogicalOr,
     Pipeline,
@@ -1572,9 +2017,9 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
         let remaining = &source[index..];
         if remaining.starts_with("===") || remaining.starts_with("!==") {
             let kind = if remaining.starts_with("===") {
-                TokenKind::Equal
+                TokenKind::StrictEqual
             } else {
-                TokenKind::NotEqual
+                TokenKind::StrictNotEqual
             };
             tokens.push(Token { kind, position });
             index += 3;
@@ -1656,6 +2101,18 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
             '[' => {
                 index += 1;
                 TokenKind::LeftBracket
+            }
+            '{' => {
+                index += 1;
+                TokenKind::LeftBrace
+            }
+            '}' => {
+                index += 1;
+                TokenKind::RightBrace
+            }
+            '.' if !bytes.get(index + 1).is_some_and(u8::is_ascii_digit) => {
+                index += 1;
+                TokenKind::Dot
             }
             ']' => {
                 index += 1;
@@ -1846,9 +2303,12 @@ impl Parser {
     fn parse_equality(&mut self) -> Result<Expression, String> {
         let mut left = self.parse_comparison()?;
         loop {
-            let operator = if self.consume(&TokenKind::Equal) {
+            let operator = if self.consume(&TokenKind::Equal)
+                || self.consume(&TokenKind::StrictEqual)
+            {
                 Some(BinaryOperator::Equal)
-            } else if self.consume(&TokenKind::NotEqual) {
+            } else if self.consume(&TokenKind::NotEqual) || self.consume(&TokenKind::StrictNotEqual)
+            {
                 Some(BinaryOperator::NotEqual)
             } else {
                 None
@@ -1965,12 +2425,28 @@ impl Parser {
 
     fn parse_postfix(&mut self) -> Result<Expression, String> {
         let mut expression = self.parse_primary()?;
-        while self.consume(&TokenKind::LeftBracket) {
-            let accessors = self.parse_accessors()?;
-            expression = Expression::Access {
-                target: Box::new(expression),
-                accessors,
-            };
+        loop {
+            if self.consume(&TokenKind::LeftBracket) {
+                let accessors = self.parse_accessors()?;
+                expression = Expression::Access {
+                    target: Box::new(expression),
+                    accessors,
+                };
+            } else if self.consume(&TokenKind::Dot) {
+                let token = self.advance();
+                let TokenKind::Identifier(key) = token.kind else {
+                    return Err(format!(
+                        "expected a field name at position {}",
+                        token.position
+                    ));
+                };
+                expression = Expression::Member {
+                    target: Box::new(expression),
+                    key,
+                };
+            } else {
+                break;
+            }
         }
         Ok(expression)
     }
@@ -2054,7 +2530,35 @@ impl Parser {
                 }
                 let mut arguments = Vec::new();
                 if !self.consume(&TokenKind::RightParen) {
-                    arguments.push(self.parse_pipeline()?);
+                    let reducer = if name == "reduce" {
+                        match &self.peek().kind {
+                            TokenKind::Plus => Some("+"),
+                            TokenKind::Minus => Some("-"),
+                            TokenKind::Star => Some("*"),
+                            TokenKind::Slash => Some("/"),
+                            TokenKind::Percent => Some("%"),
+                            TokenKind::Power => Some("**"),
+                            TokenKind::Less => Some("<"),
+                            TokenKind::Greater => Some(">"),
+                            TokenKind::LessOrEqual => Some("<="),
+                            TokenKind::GreaterOrEqual => Some(">="),
+                            TokenKind::Equal => Some("=="),
+                            TokenKind::NotEqual => Some("!="),
+                            TokenKind::StrictEqual => Some("==="),
+                            TokenKind::StrictNotEqual => Some("!=="),
+                            TokenKind::LogicalAnd => Some("&&"),
+                            TokenKind::LogicalOr => Some("||"),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some(operator) = reducer {
+                        self.advance();
+                        arguments.push(Expression::String(operator.to_string()));
+                    } else {
+                        arguments.push(self.parse_pipeline()?);
+                    }
                     while self.consume(&TokenKind::Comma) {
                         arguments.push(self.parse_pipeline()?);
                     }
@@ -2089,6 +2593,35 @@ impl Parser {
                 Ok(Expression::Call { name, arguments })
             }
             TokenKind::String(value) => Ok(Expression::String(value)),
+            TokenKind::LeftBrace => {
+                let mut entries = Vec::new();
+                let mut keys = std::collections::HashSet::new();
+                if !self.consume(&TokenKind::RightBrace) {
+                    loop {
+                        let token = self.advance();
+                        let key = match token.kind {
+                            TokenKind::Identifier(key) | TokenKind::String(key) => key,
+                            _ => return Err("expected a record field name".to_string()),
+                        };
+                        if matches!(key.as_str(), "__proto__" | "prototype" | "constructor")
+                            || !keys.insert(key.clone())
+                        {
+                            return Err(format!("invalid or duplicate record field: {key}"));
+                        }
+                        if !self.consume(&TokenKind::Colon) {
+                            return Err("expected ':' after record field".to_string());
+                        }
+                        entries.push((key, self.parse_pipeline()?));
+                        if !self.consume(&TokenKind::Comma) {
+                            break;
+                        }
+                    }
+                    if !self.consume(&TokenKind::RightBrace) {
+                        return Err("expected '}'".to_string());
+                    }
+                }
+                Ok(Expression::Record(entries))
+            }
             TokenKind::LeftBracket => {
                 if self.consume(&TokenKind::RightBracket) {
                     return Ok(Expression::Array(Vec::new()));

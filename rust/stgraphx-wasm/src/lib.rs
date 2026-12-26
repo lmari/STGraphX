@@ -7,7 +7,9 @@
 #![doc = "WebAssembly bridge for the platform-independent STGraphX engine."]
 
 use serde_json::{json, Map, Value as JsonValue};
-use stgraphx_engine::{compile_json, engine_info, Evaluation, Tensor, Value};
+use stgraphx_engine::{
+    check_compatibility_json, compile_json, engine_info, Evaluation, Tensor, Value,
+};
 use wasm_bindgen::prelude::*;
 
 fn tensor_axis_json(tensor: &Tensor, dimension: usize, element_index: &mut usize) -> JsonValue {
@@ -31,6 +33,13 @@ fn value_json(value: &Value) -> JsonValue {
             let mut element_index = 0;
             tensor_axis_json(tensor, 0, &mut element_index)
         }
+        Value::Record(entries) => JsonValue::Object(
+            entries
+                .iter()
+                .map(|(key, value)| (key.clone(), value_json(value)))
+                .collect(),
+        ),
+        Value::List(entries) => JsonValue::Array(entries.iter().map(value_json).collect()),
     }
 }
 
@@ -57,16 +66,71 @@ fn execute_model(source: &str) -> Result<String, String> {
     let model = compile_json(source).map_err(|error| error.to_string())?;
     // A complete execution spans the configured time base even when there are
     // no state nodes: algebraic expressions may still depend on `time`.
-    let snapshots = model
-        .simulate()
-        .map_err(|error| error.to_string())?
+    let simulation = model.simulate().map_err(|error| error.to_string())?;
+    fn collect_nested_columns(
+        node: &str,
+        value: &Value,
+        path: &mut Vec<JsonValue>,
+        out: &mut Vec<JsonValue>,
+    ) {
+        match value {
+            Value::Record(entries) => {
+                for (key, entry) in entries {
+                    path.push(json!(key));
+                    collect_nested_columns(node, entry, path, out);
+                    path.pop();
+                }
+            }
+            Value::List(entries) => {
+                for (index, entry) in entries.iter().enumerate() {
+                    path.push(json!(index));
+                    collect_nested_columns(node, entry, path, out);
+                    path.pop();
+                }
+            }
+            Value::Tensor(tensor) if !path.is_empty() => {
+                if let Some(names) = tensor.column_names() {
+                    out.push(json!({ "node": node, "path": path, "names": names }));
+                }
+            }
+            _ => {}
+        }
+    }
+    let snapshots = simulation
         .snapshots()
         .iter()
         .map(|snapshot| {
-            json!({
+            let column_names = snapshot
+                .evaluation()
+                .values()
+                .iter()
+                .filter_map(|node| {
+                    node.value
+                        .as_tensor()
+                        .and_then(Tensor::column_names)
+                        .map(|names| (node.name.clone(), json!(names)))
+                })
+                .collect::<Map<_, _>>();
+            let mut result = json!({
                 "time": snapshot.time(),
                 "values": evaluation_json(snapshot.evaluation()),
-            })
+            });
+            if !column_names.is_empty() {
+                result["columnNames"] = JsonValue::Object(column_names);
+            }
+            let mut nested_column_names = Vec::new();
+            for node in snapshot.evaluation().values() {
+                collect_nested_columns(
+                    &node.name,
+                    &node.value,
+                    &mut Vec::new(),
+                    &mut nested_column_names,
+                );
+            }
+            if !nested_column_names.is_empty() {
+                result["nestedColumnNames"] = JsonValue::Array(nested_column_names);
+            }
+            result
         })
         .collect::<Vec<_>>();
 
@@ -83,6 +147,14 @@ fn execute_model(source: &str) -> Result<String, String> {
 #[wasm_bindgen(js_name = engineInfoJson)]
 pub fn engine_info_json() -> String {
     engine_info_value().to_string()
+}
+
+/// Reports statically identifiable incompatibilities before executing a model.
+#[wasm_bindgen(js_name = compatibilityJson)]
+pub fn compatibility_json(source: &str) -> Result<String, JsValue> {
+    let issues =
+        check_compatibility_json(source).map_err(|error| JsValue::from_str(&error.to_string()))?;
+    serde_json::to_string(&issues).map_err(|error| JsValue::from_str(&error.to_string()))
 }
 
 /// Compiles and executes one complete model, returning every snapshot as JSON.

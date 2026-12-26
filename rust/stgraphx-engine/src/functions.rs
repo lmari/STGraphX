@@ -10,6 +10,7 @@ pub(crate) fn is_supported(name: &str) -> bool {
     matches!(
         name,
         "array"
+            | "reduce"
             | "argmax"
             | "argmin"
             | "append"
@@ -93,6 +94,22 @@ pub(crate) fn evaluate(
     arguments: &[Value],
     random: Option<&RandomGenerator>,
 ) -> Result<Value, String> {
+    if arguments
+        .iter()
+        .any(|value| matches!(value, Value::List(_)))
+        || (matches!(name, "append" | "setAt")
+            && arguments
+                .iter()
+                .any(|value| matches!(value, Value::Record(_))))
+    {
+        return evaluate_list_function(name, arguments);
+    }
+    if arguments
+        .iter()
+        .any(|value| matches!(value, Value::Record(_)))
+    {
+        return Err(format!("{name} does not accept a record"));
+    }
     match name {
         "array" => Err("array requires an expression body".to_string()),
         "argmax" => extremum_index(arguments, true, "argmax"),
@@ -170,6 +187,105 @@ pub(crate) fn evaluate(
         "intersection" => intersection(arguments),
         "uniform" => uniform(arguments, random),
         _ => Err(format!("unsupported function '{name}'")),
+    }
+}
+
+fn evaluate_list_function(name: &str, arguments: &[Value]) -> Result<Value, String> {
+    fn items(value: &Value) -> Result<Vec<Value>, String> {
+        match value {
+            Value::List(values) => Ok(values.clone()),
+            Value::Tensor(tensor) if tensor.rank() == 1 => Ok(tensor
+                .elements()
+                .iter()
+                .copied()
+                .map(Value::scalar)
+                .collect()),
+            _ => Err("expected a vector".to_string()),
+        }
+    }
+    match (name, arguments) {
+        ("size", [Value::List(values)]) | ("size", [Value::List(values), Value::Null]) => {
+            list_size(values, None)
+        }
+        ("size", [Value::List(values), Value::Scalar(axis)]) => list_size(values, Some(*axis)),
+        ("append", values) if values.len() >= 2 => {
+            if matches!(values[0], Value::Record(_) | Value::Scalar(_))
+                && !matches!(values[1], Value::List(_) | Value::Tensor(_))
+            {
+                return Err("append expects a vector or matrix as first argument, or a scalar followed by a vector".to_string());
+            }
+            let mut result = match &values[0] {
+                Value::List(_) | Value::Tensor(_) => items(&values[0])?,
+                Value::Record(_) | Value::Scalar(_) => vec![values[0].clone()],
+                _ => return Err("append expects a vector".to_string()),
+            };
+            for value in &values[1..] {
+                match value {
+                    Value::List(_) | Value::Tensor(_) => result.extend(items(value)?),
+                    _ => result.push(value.clone()),
+                }
+            }
+            Ok(Value::List(result))
+        }
+        ("remove", [Value::List(values), Value::Scalar(count)])
+        | ("remove", [Value::Scalar(count), Value::List(values)]) => {
+            if !count.is_finite() || *count < 0.0 || count.fract() != 0.0 {
+                return Err("remove must be a non-negative integer".to_string());
+            }
+            let count = (*count as usize).min(values.len());
+            let from_start = matches!(arguments[0], Value::Scalar(_));
+            Ok(Value::List(if from_start {
+                values[count..].to_vec()
+            } else {
+                values[..values.len() - count].to_vec()
+            }))
+        }
+        ("setAt", [Value::List(values), Value::Scalar(index), replacement]) => {
+            let mut result = values.clone();
+            let index = function_index(*index, result.len(), "setAt")?;
+            result[index] = replacement.clone();
+            Ok(Value::List(result))
+        }
+        ("setAt", [Value::Tensor(tensor), Value::Scalar(index), replacement])
+            if tensor.rank() == 1 =>
+        {
+            let mut result = items(&arguments[0])?;
+            let index = function_index(*index, result.len(), "setAt")?;
+            result[index] = replacement.clone();
+            Ok(Value::List(result))
+        }
+        ("removeAt", [Value::List(values), Value::Scalar(index)]) => {
+            let mut result = values.clone();
+            let index = function_index(*index, result.len(), "removeAt")?;
+            result.remove(index);
+            Ok(Value::List(result))
+        }
+        _ => Err(format!("{name} does not support arrays of records")),
+    }
+}
+
+fn list_size(values: &[Value], axis: Option<f64>) -> Result<Value, String> {
+    let length = |value: &Value| match value {
+        Value::List(items) => Some(items.len()),
+        Value::Tensor(tensor) => Some(tensor.shape()[0]),
+        _ => None,
+    };
+    let matrix = !values.is_empty() && values.iter().all(|row| length(row).is_some());
+    if !matrix {
+        return match axis {
+            None | Some(0.0) => Ok(Value::scalar(values.len() as f64)),
+            _ => Err("size axis for vectors must be 0".to_string()),
+        };
+    }
+    let columns = length(&values[0]).expect("matrix row must have a length");
+    if values.iter().any(|row| length(row) != Some(columns)) {
+        return Err("size expects a rectangular matrix".to_string());
+    }
+    match axis {
+        None => Value::tensor(vec![2], vec![values.len() as f64, columns as f64]),
+        Some(0.0) => Ok(Value::scalar(values.len() as f64)),
+        Some(1.0) => Ok(Value::scalar(columns as f64)),
+        _ => Err("size axis for matrices must be 0 or 1".to_string()),
     }
 }
 
@@ -263,7 +379,9 @@ pub(crate) fn grid_with_options(
                         .to_string(),
                 )
             }
-            Value::Null => return Err("grid type values must be numeric".to_string()),
+            Value::Null | Value::Record(_) | Value::List(_) => {
+                return Err("grid type values must be numeric".to_string())
+            }
         },
         None => vec![1.0; coordinates.len()],
     };
@@ -710,7 +828,7 @@ fn uniform(arguments: &[Value], random: Option<&RandomGenerator>) -> Result<Valu
     };
     if mode == 2
         && !match value {
-            Value::Null => false,
+            Value::Null | Value::Record(_) | Value::List(_) => false,
             Value::Scalar(value) => (0.0..=1.0).contains(value),
             Value::Tensor(tensor) => tensor
                 .elements()
@@ -786,7 +904,7 @@ fn exponential(arguments: &[Value], random: Option<&RandomGenerator>) -> Result<
     };
     if mode == 2
         && !match value {
-            Value::Null => false,
+            Value::Null | Value::Record(_) | Value::List(_) => false,
             Value::Scalar(value) => (0.0..1.0).contains(value),
             Value::Tensor(tensor) => tensor
                 .elements()
@@ -864,7 +982,7 @@ fn bernoulli(arguments: &[Value], random: Option<&RandomGenerator>) -> Result<Va
     };
     if mode == 2
         && !match value {
-            Value::Null => false,
+            Value::Null | Value::Record(_) | Value::List(_) => false,
             Value::Scalar(value) => (0.0..=1.0).contains(value),
             Value::Tensor(tensor) => tensor
                 .elements()
@@ -959,7 +1077,7 @@ fn binomial(arguments: &[Value], random: Option<&RandomGenerator>) -> Result<Val
     }
     if mode == 2
         && !match value {
-            Value::Null => false,
+            Value::Null | Value::Record(_) | Value::List(_) => false,
             Value::Scalar(value) => (0.0..=1.0).contains(value),
             Value::Tensor(tensor) => tensor
                 .elements()
@@ -1107,7 +1225,7 @@ fn poisson(arguments: &[Value], random: Option<&RandomGenerator>) -> Result<Valu
     }
     if mode == 2
         && !match value {
-            Value::Null => false,
+            Value::Null | Value::Record(_) | Value::List(_) => false,
             Value::Scalar(value) => (0.0..=1.0).contains(value),
             Value::Tensor(tensor) => tensor
                 .elements()
@@ -1276,7 +1394,7 @@ fn unit_interval(value: &Value, closed: bool) -> bool {
         }
     };
     match value {
-        Value::Null => false,
+        Value::Null | Value::Record(_) | Value::List(_) => false,
         Value::Scalar(item) => contains(*item),
         Value::Tensor(tensor) => tensor.elements().iter().all(|item| contains(*item)),
     }
@@ -1499,7 +1617,7 @@ fn set_at(arguments: &[Value]) -> Result<Value, String> {
         [rows, columns] => {
             let mut elements = target.elements().to_vec();
             match index {
-                Value::Null => {
+                Value::Null | Value::Record(_) | Value::List(_) => {
                     return Err("setAt expects integer indices".to_string());
                 }
                 Value::Tensor(pair) => {
@@ -1527,7 +1645,7 @@ fn set_at(arguments: &[Value]) -> Result<Value, String> {
                     elements[start..start + *columns].copy_from_slice(replacement.elements());
                 }
             }
-            Value::tensor(vec![*rows, *columns], elements)
+            target.rebuild_with_column_names(vec![*rows, *columns], elements)
         }
         _ => Err("setAt expects a rectangular matrix".to_string()),
     }
@@ -1571,9 +1689,15 @@ fn remove_at(arguments: &[Value]) -> Result<Value, String> {
                         elements.extend_from_slice(row);
                     }
                 }
-                Value::tensor(vec![rows - 1, *columns], elements)
+                target.rebuild_with_column_names(vec![rows - 1, *columns], elements)
             } else {
                 let index = function_index(index, *columns, "removeAt")?;
+                if target.column_names().is_some() {
+                    return Err(
+                        "removeAt axis 1 is not supported for matrices with named columns"
+                            .to_string(),
+                    );
+                }
                 let mut elements = Vec::with_capacity(rows * (columns - 1));
                 for row in target.elements().chunks(*columns) {
                     elements.extend(row.iter().enumerate().filter_map(|(column_index, value)| {
@@ -1767,7 +1891,7 @@ fn set_matrix_row(arguments: &[Value]) -> Result<Value, String> {
     let replacement = matrix_replacement(&arguments[2], columns, "setRow")?;
     let mut elements = matrix.elements().to_vec();
     elements[row * columns..(row + 1) * columns].copy_from_slice(&replacement);
-    Value::tensor(matrix.shape().to_vec(), elements)
+    matrix.rebuild_with_column_names(matrix.shape().to_vec(), elements)
 }
 
 fn set_matrix_column(arguments: &[Value]) -> Result<Value, String> {
@@ -1789,7 +1913,7 @@ fn set_matrix_column(arguments: &[Value]) -> Result<Value, String> {
     for row in 0..rows {
         elements[row * columns + column] = replacement[row];
     }
-    Value::tensor(matrix.shape().to_vec(), elements)
+    matrix.rebuild_with_column_names(matrix.shape().to_vec(), elements)
 }
 
 fn append_matrix_row(arguments: &[Value]) -> Result<Value, String> {
@@ -1801,7 +1925,7 @@ fn append_matrix_row(arguments: &[Value]) -> Result<Value, String> {
     let replacement = matrix_replacement(&arguments[1], columns, "appendRow")?;
     let mut elements = matrix.elements().to_vec();
     elements.extend(replacement);
-    Value::tensor(vec![matrix.shape()[0] + 1, columns], elements)
+    matrix.rebuild_with_column_names(vec![matrix.shape()[0] + 1, columns], elements)
 }
 
 fn remove_matrix_row(arguments: &[Value]) -> Result<Value, String> {
@@ -1819,7 +1943,7 @@ fn remove_matrix_row(arguments: &[Value]) -> Result<Value, String> {
     let columns = matrix.shape()[1];
     let mut elements = matrix.elements().to_vec();
     elements.drain(row * columns..(row + 1) * columns);
-    Value::tensor(vec![matrix.shape()[0] - 1, columns], elements)
+    matrix.rebuild_with_column_names(vec![matrix.shape()[0] - 1, columns], elements)
 }
 
 fn resize_dimension(value: &Value) -> Result<usize, String> {
@@ -1850,18 +1974,97 @@ fn resize(arguments: &[Value]) -> Result<Value, String> {
             let columns = resize_dimension(&arguments[2])?;
             let old_rows = tensor.shape()[0];
             let old_columns = tensor.shape()[1];
+            if tensor.column_names().is_some() && columns != old_columns {
+                return Err(
+                    "resize must preserve the column count of a matrix with named columns"
+                        .to_string(),
+                );
+            }
             let mut elements = vec![0.0; rows.saturating_mul(columns)];
             for row in 0..rows.min(old_rows) {
                 let copied = columns.min(old_columns);
                 let source = &tensor.elements()[row * old_columns..row * old_columns + copied];
                 elements[row * columns..row * columns + copied].copy_from_slice(source);
             }
-            Value::tensor(vec![rows, columns], elements)
+            tensor.rebuild_with_column_names(vec![rows, columns], elements)
         }
         (1, _) => Err("resize expects a vector and one dimension".to_string()),
         (2, _) => Err("resize expects a matrix and two dimensions".to_string()),
         _ => Err("resize expects a vector or matrix".to_string()),
     }
+}
+
+pub(crate) fn frequency_with_mode(
+    values: &Value,
+    bins: &Value,
+    mode: &str,
+) -> Result<Value, String> {
+    let values = values
+        .as_tensor()
+        .filter(|t| t.rank() == 1 && !t.elements().is_empty())
+        .ok_or_else(|| "frequency expects a non-empty numeric vector".to_string())?
+        .elements();
+    if !values.iter().all(|v| v.is_finite()) {
+        return Err("frequency expects a non-empty numeric vector".to_string());
+    }
+    let bins = bins
+        .as_tensor()
+        .filter(|t| t.rank() == 1)
+        .ok_or_else(|| "frequency expects a vector of categories or edges".to_string())?
+        .elements();
+    if !bins.iter().all(|v| v.is_finite()) {
+        return Err("frequency categories or edges must be finite numbers".to_string());
+    }
+    let pairs: Vec<(f64, f64)> = match mode {
+        "categories" => {
+            for (index, value) in bins.iter().enumerate() {
+                if bins[..index].contains(value) {
+                    return Err("frequency categories must be distinct".to_string());
+                }
+            }
+            bins.iter()
+                .map(|category| {
+                    (
+                        *category,
+                        values.iter().filter(|v| *v == category).count() as f64,
+                    )
+                })
+                .collect()
+        }
+        "edges" => {
+            if bins.len() < 2 || bins.windows(2).any(|w| w[0] >= w[1]) {
+                return Err(
+                    "frequency edges must contain at least two strictly increasing values"
+                        .to_string(),
+                );
+            }
+            let mut counts = vec![0usize; bins.len() - 1];
+            for value in values {
+                if *value < bins[0] || *value > bins[bins.len() - 1] {
+                    continue;
+                }
+                let index = bins[1..]
+                    .iter()
+                    .position(|edge| *value < *edge)
+                    .unwrap_or(counts.len() - 1);
+                counts[index] += 1;
+            }
+            bins.windows(2)
+                .zip(counts)
+                .map(|(w, count)| ((w[0] + w[1]) / 2.0, count as f64))
+                .collect()
+        }
+        _ => {
+            return Err(
+                "frequency requires mode 'categories' or 'edges' when bins is a vector".to_string(),
+            )
+        }
+    };
+    let mut elements = Vec::with_capacity(pairs.len() * 2);
+    for (center, count) in pairs {
+        elements.extend([center, count]);
+    }
+    Value::tensor(vec![elements.len() / 2, 2], elements)
 }
 
 fn frequency(arguments: &[Value]) -> Result<Value, String> {
@@ -2091,7 +2294,7 @@ fn remove(arguments: &[Value]) -> Result<Value, String> {
             };
             let start = start_row * columns;
             let end = end_row * columns;
-            Value::tensor(
+            target.rebuild_with_column_names(
                 vec![end_row - start_row, columns],
                 target.elements()[start..end].to_vec(),
             )
@@ -2153,6 +2356,10 @@ fn append_matrix_vector(
     let rows = matrix.shape()[0];
     let columns = matrix.shape()[1];
 
+    if axis == 1 && matrix.column_names().is_some() {
+        return Err("append axis 1 is not supported for matrices with named columns".to_string());
+    }
+
     match axis {
         0 if vector.elements().len() == columns => {
             let output_rows = rows
@@ -2166,7 +2373,7 @@ fn append_matrix_vector(
                 elements.extend_from_slice(matrix.elements());
                 elements.extend_from_slice(vector.elements());
             }
-            Value::tensor(vec![output_rows, columns], elements)
+            matrix.rebuild_with_column_names(vec![output_rows, columns], elements)
         }
         0 => Err("appended row length does not match matrix column count".to_string()),
         1 if vector.elements().len() == rows => {
@@ -2223,6 +2430,10 @@ fn append_matrices(
     let appended_rows = appended.shape()[0];
     let appended_columns = appended.shape()[1];
 
+    if axis == 1 && (matrix.column_names().is_some() || appended.column_names().is_some()) {
+        return Err("append axis 1 is not supported for matrices with named columns".to_string());
+    }
+
     match axis {
         0 if columns == appended_columns => {
             let output_rows = rows
@@ -2237,7 +2448,7 @@ fn append_matrices(
                 elements.extend_from_slice(matrix.elements());
                 elements.extend_from_slice(appended.elements());
             }
-            Value::tensor(vec![output_rows, columns], elements)
+            matrix.rebuild_with_column_names(vec![output_rows, columns], elements)
         }
         0 => Err("appended matrix column count does not match".to_string()),
         1 if rows == appended_rows => {

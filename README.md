@@ -1,6 +1,6 @@
 # STGraphX: Readme
 
-versione 24 dicembre 2026
+versione 26 dicembre 2026
 
 Copyright (c) 2026 Luca Mari
 

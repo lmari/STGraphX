@@ -17,32 +17,42 @@
     "zoom": 0.5,
     "showGrid": true,
     "highlightNodeEdges": true,
+    "showNodeValues": true,
+    "checkUnits": true,
     "gridSize": 20,
     "tooltipDelayMs": 300,
-    "scrollLeft": 21,
-    "scrollTop": 75
+    "scrollLeft": 0,
+    "scrollTop": 0
   },
   "debug": {
     "watches": [],
     "breakpointEnabled": false,
-    "breakpointExpression": ""
+    "breakpointExpression": "",
+    "breakpointMessage": ""
   },
   "modelProperties": [],
-  "nodeCounter": 48,
-  "edgeCounter": 107,
-  "widgetCounter": 22,
-  "textItemCounter": 15,
-  "presentationGroupCounter": 1,
+  "unitDefinitions": [],
+  "scenarios": [],
+  "nodeCounter": 49,
+  "edgeCounter": 108,
+  "widgetCounter": 23,
+  "textItemCounter": 16,
+  "presentationGroupCounter": 2,
   "presentationGroups": [],
   "dashboard": null,
   "execution": {
     "t0": 0,
     "dt": 0.1,
-    "t1": 100,
+    "timeUnit": "s",
+    "t1": 300,
     "delayMs": 1,
+    "renderEverySteps": 1,
     "decimals": 4,
     "integrator": "rk4",
-    "strictDefinitions": false
+    "strictDefinitions": false,
+    "stopOnRuntimeError": false,
+    "checkRanges": false,
+    "randomSeed": null
   },
   "nodes": [
     {
@@ -57,6 +67,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -81,6 +92,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -105,6 +117,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -129,6 +142,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -153,6 +167,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -177,6 +192,7 @@
       "height": 70,
       "fillColor": "#dff6ec",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -201,6 +217,7 @@
       "height": 80,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -225,6 +242,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -250,6 +268,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -275,6 +294,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -300,6 +320,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -325,6 +346,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -350,6 +372,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -375,6 +398,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -400,6 +424,7 @@
       "height": 78,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -425,6 +450,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -450,6 +476,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -475,6 +502,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -500,6 +528,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -525,6 +554,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -550,6 +580,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -575,6 +606,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -600,6 +632,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -625,6 +658,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -650,6 +684,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -675,6 +710,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -700,6 +736,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -725,6 +762,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -750,6 +788,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -775,6 +814,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -800,6 +840,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -825,6 +866,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -850,6 +892,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -875,6 +918,7 @@
       "height": 76,
       "fillColor": "",
       "strokeColor": "",
+      "unit": "",
       "properties": [
         {
           "key": "note formula",
@@ -894,417 +938,558 @@
       "id": 1,
       "from": 8,
       "to": 16,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 2,
       "from": 10,
       "to": 16,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 4,
       "from": 8,
       "to": 17,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 5,
       "from": 12,
       "to": 17,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 7,
       "from": 8,
       "to": 18,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 8,
       "from": 14,
       "to": 18,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 10,
       "from": 10,
       "to": 19,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 11,
       "from": 12,
       "to": 19,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 13,
       "from": 10,
       "to": 20,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 14,
       "from": 14,
       "to": 20,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 16,
       "from": 12,
       "to": 21,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 17,
       "from": 14,
       "to": 21,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 23,
       "from": 10,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 24,
       "from": 12,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 25,
       "from": 14,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 26,
       "from": 8,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 27,
       "from": 16,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 28,
       "from": 17,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 29,
       "from": 18,
       "to": 22,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 34,
       "from": 8,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 35,
       "from": 10,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 36,
       "from": 12,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 37,
       "from": 14,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 38,
       "from": 16,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 39,
       "from": 19,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 40,
       "from": 20,
       "to": 23,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 45,
       "from": 8,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 46,
       "from": 10,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 47,
       "from": 12,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 48,
       "from": 14,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 49,
       "from": 17,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 50,
       "from": 19,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 51,
       "from": 21,
       "to": 24,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 56,
       "from": 8,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 57,
       "from": 10,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 58,
       "from": 12,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 59,
       "from": 14,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 60,
       "from": 18,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 61,
       "from": 20,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 62,
       "from": 21,
       "to": 25,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 63,
       "from": 9,
       "to": 8,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 64,
       "from": 22,
       "to": 9,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 65,
       "from": 11,
       "to": 10,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 66,
       "from": 23,
       "to": 11,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 67,
       "from": 13,
       "to": 12,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 68,
       "from": 24,
       "to": 13,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 69,
       "from": 15,
       "to": 14,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 70,
       "from": 25,
       "to": 15,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 71,
       "from": 7,
       "to": 26,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 72,
       "from": 8,
       "to": 26,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 73,
       "from": 10,
       "to": 26,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 74,
       "from": 12,
       "to": 26,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 75,
       "from": 14,
       "to": 26,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 76,
       "from": 8,
       "to": 27,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 77,
       "from": 26,
       "to": 27,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 78,
       "from": 8,
       "to": 28,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 79,
       "from": 26,
       "to": 28,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 80,
       "from": 10,
       "to": 29,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 81,
       "from": 26,
       "to": 29,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 82,
       "from": 10,
       "to": 30,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 83,
       "from": 26,
       "to": 30,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 84,
       "from": 12,
       "to": 31,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 85,
       "from": 26,
       "to": 31,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 86,
       "from": 12,
       "to": 32,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 87,
       "from": 26,
       "to": 32,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 88,
       "from": 14,
       "to": 33,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 89,
       "from": 26,
       "to": 33,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 90,
       "from": 14,
       "to": 34,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     },
     {
       "id": 91,
       "from": 26,
       "to": 34,
+      "color": "",
+      "influence": "none",
       "controlPoints": []
     }
   ],
+  "notes": {
+    "markdown": ""
+  },
   "textItems": [
     {
       "id": 1,
@@ -1329,18 +1514,27 @@
       "height": 630,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": "auto",
       "xMax": "auto",
       "yMin": "auto",
       "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
-      "legendPosition": "top-right",
+      "showAxes": true,
+      "equalScale": true,
+      "legendPosition": "none",
+      "objects": [],
       "source": "",
       "showNumericValues": true,
       "showIndices": true,
@@ -1351,6 +1545,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0,
       "max": 100,
       "step": 1,
@@ -1364,54 +1563,86 @@
         {
           "xSource": "xs",
           "ySource": "ys",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
           "color": "#f1c40f",
           "pointColor": "#f1c40f",
           "showLine": true,
-          "lineWidth": 2.2,
+          "lineWidth": 2,
           "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#f1c40f",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#f1c40f",
           "pointMode": "last",
-          "pointSize": 4
+          "pointSize": 12
         },
         {
           "xSource": "x1",
           "ySource": "y1",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
-          "color": "#1f77b4",
-          "pointColor": "#1f77b4",
+          "color": "#b31e1e",
+          "pointColor": "#b31e1e",
           "showLine": true,
-          "lineWidth": 2.2,
+          "lineWidth": 2,
           "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#1f77b4",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#1f77b4",
           "pointMode": "last",
-          "pointSize": 4
+          "pointSize": 8
         },
         {
           "xSource": "x2",
           "ySource": "y2",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
-          "color": "#d62728",
-          "pointColor": "#d62728",
+          "color": "#3328d7",
+          "pointColor": "#4528d7",
           "showLine": true,
-          "lineWidth": 2.2,
+          "lineWidth": 2,
           "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#d62728",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#d62728",
           "pointMode": "last",
-          "pointSize": 4
+          "pointSize": 8
         },
         {
           "xSource": "xm",
           "ySource": "ym",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
           "color": "#2ca02c",
           "pointColor": "#2ca02c",
           "showLine": true,
-          "lineWidth": 1.8,
+          "lineWidth": 2,
           "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#2ca02c",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#2ca02c",
           "pointMode": "last",
-          "pointSize": 4
+          "pointSize": 6
         }
       ]
     },
@@ -1425,18 +1656,27 @@
       "height": 280,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": "auto",
       "xMax": "auto",
       "yMin": 0,
       "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "",
       "showNumericValues": true,
       "showIndices": true,
@@ -1447,6 +1687,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0,
       "max": 100,
       "step": 1,
@@ -1460,6 +1705,8 @@
         {
           "xSource": "time",
           "ySource": "n1",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
           "color": "#1f77b4",
@@ -1467,12 +1714,20 @@
           "showLine": true,
           "lineWidth": 2,
           "lineStyle": "dashed",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#1f77b4",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#1f77b4",
           "pointMode": "none",
           "pointSize": 2.4
         },
         {
           "xSource": "time",
           "ySource": "n2",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
           "color": "#d62728",
@@ -1480,12 +1735,20 @@
           "showLine": true,
           "lineWidth": 2,
           "lineStyle": "dashed",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#d62728",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#d62728",
           "pointMode": "none",
           "pointSize": 2.4
         },
         {
           "xSource": "time",
           "ySource": "n2m",
+          "sourceMode": "xy",
+          "matrixSource": "",
           "showTimeSeries": true,
           "showInstantProfile": false,
           "color": "#2ca02c",
@@ -1493,6 +1756,12 @@
           "showLine": true,
           "lineWidth": 2,
           "lineStyle": "solid",
+          "barMode": "none",
+          "showBars": false,
+          "barColor": "#2ca02c",
+          "barWidth": 2.2,
+          "showArea": false,
+          "areaColor": "#2ca02c",
           "pointMode": "none",
           "pointSize": 2.4
         }
@@ -1508,18 +1777,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": "auto",
       "xMax": "auto",
       "yMin": "auto",
       "yMax": "auto",
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "",
       "showNumericValues": true,
       "showIndices": true,
@@ -1530,6 +1808,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0,
       "max": 100,
       "step": 1,
@@ -1556,18 +1839,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": 0,
       "xMax": 0,
       "yMin": 0,
       "yMax": 0,
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "Ms",
       "showNumericValues": true,
       "showIndices": true,
@@ -1578,6 +1870,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0.7,
       "max": 1.3,
       "step": 0.01,
@@ -1599,18 +1896,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": 0,
       "xMax": 0,
       "yMin": 0,
       "yMax": 0,
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "M1",
       "showNumericValues": true,
       "showIndices": true,
@@ -1621,6 +1927,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0.0002,
       "max": 0.002,
       "step": 0.0001,
@@ -1642,18 +1953,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": 0,
       "xMax": 0,
       "yMin": 0,
       "yMax": 0,
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "M2",
       "showNumericValues": true,
       "showIndices": true,
@@ -1664,6 +1984,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0.001,
       "max": 0.006,
       "step": 0.0001,
@@ -1685,18 +2010,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": 0,
       "xMax": 0,
       "yMin": 0,
       "yMax": 0,
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "Mm",
       "showNumericValues": true,
       "showIndices": true,
@@ -1707,6 +2041,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0,
       "max": 0.00002,
       "step": 0.000001,
@@ -1728,18 +2067,27 @@
       "height": 110,
       "dashboardPageId": null,
       "minimized": false,
+      "showTitleBar": true,
+      "fontSize": 13,
       "outputOnly": false,
       "showHistory": false,
       "expandNonScalarValues": false,
-      "tableFontSize": 13,
       "tableTextAlign": "left",
       "tableDecimalDigits": 0,
+      "tableColumnFormats": {},
       "xMin": 0,
       "xMax": 0,
       "yMin": 0,
       "yMax": 0,
+      "xGridStep": null,
+      "yGridStep": null,
+      "xAxisLabel": "",
+      "yAxisLabel": "",
       "showGrid": true,
+      "showAxes": true,
+      "equalScale": true,
       "legendPosition": "top-right",
+      "objects": [],
       "source": "frameBody",
       "showNumericValues": true,
       "showIndices": true,
@@ -1750,6 +2098,11 @@
       "displayRows": null,
       "displayCols": null,
       "colorScheme": "blue",
+      "viewMode": "grid",
+      "surfaceStyle": "solid",
+      "surfaceAzimuth": 45,
+      "surfaceElevation": 32,
+      "surfaceHeightScale": 1,
       "min": 0,
       "max": 3,
       "step": 1,

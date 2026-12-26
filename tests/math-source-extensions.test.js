@@ -39,7 +39,11 @@ function constant() = 1
   assert.equal(codec.parse('function f(\narg\n) = arg\nx = f(1)').localFunctions[0].params[0],'arg');
   const literal=codec.parse('function caption() = "caption( ; // #"\nx = caption()');
   assert.equal((await run(literal)).values.x,'caption( ; // #','string contents are not calls');
-  reject('function plus(a,b)=a+b\noutput total=reduce(plus,[1,2,3])','unsupported');
+  const reduced = codec.parse('function plus(a,b)=a+b\noutput total=reduce(plus,[1,2,3])');
+  assert.equal((await run(reduced)).values.total, 6);
+  const matrixReduced = codec.parse('function combine(a,b)=a*2+b\noutput result=reduce(combine,[[1,2],[3,4]],1,0)');
+  assert.deepEqual((await run(matrixReduced)).values.result, [4, 10]);
+  reject('function one(a)=a\noutput total=reduce(one,[1,2])','functionArity');
   reject('function f=1\nx=1','functionDefinition',1);
   reject('function f(x,x)=x\ny=1','functionParameter',1,'f');
   reject('function f(x,)=x\ny=1','functionParameter');
@@ -53,7 +57,7 @@ function constant() = 1
   reject('function f()=integral(1)\nx=1','expression');
   reject('function f(x)=f(x)\ny=1','functionCycle',1,'f');
   reject('function f(x)=g(x)\nfunction g(x)=f(x)\ny=1','functionCycle');
-  reject('function f(a,b)=reduce(f,[a,b])\ny=1','unsupported');
+  reject('function f(a,b)=reduce(f,[a,b])\ny=1','functionCycle');
   reject('function f(x)=x\ny=f()','functionArity',2,'y');
   reject('function f(x)=g(x,x)\nfunction g(x)=x\ny=1','functionArity',1,'f');
   reject('function f()=readData("a.xlsx","Dati",1,1)\nx=1','unsupported',1,'f');

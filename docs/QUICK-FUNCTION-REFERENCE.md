@@ -1,6 +1,6 @@
 # STGraphX - Quick Function Reference
 
-Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.21).
+Generated automatically from `i18n-inline.js` and `graph-functions.js` (release 2026.12.24).
 
 Regenerate with `npm run docs:functions`.
 
@@ -189,7 +189,7 @@ Reads values from an XLSX file relative to the model folder. With four arguments
 
 **Signature:** `reduce(op|fn, vector[, init]) | reduce(op|fn, matrix, axis[, init])`
 
-Progressive reduction of a vector or matrix. For matrices axis=0 reduces columns, axis=1 reduces rows.
+Progressive reduction of a vector or matrix using an operator or a built-in or local function of two arguments (accumulator and element). For matrices axis=0 reduces columns, axis=1 reduces rows.
 
 *Examples*
 - `reduce(+, [1,2,3])`

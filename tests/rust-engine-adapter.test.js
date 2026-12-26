@@ -13,6 +13,8 @@ const vm = require("vm");
 const source = fs.readFileSync(path.join(__dirname, "..", "rust-engine-adapter.js"), "utf8");
 const context = vm.createContext({ console });
 context.globalThis = context;
+context.window = context;
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "graph-functions.js"), "utf8"), context, { filename: "graph-functions.js" });
 vm.runInContext(source, context, { filename: "rust-engine-adapter.js" });
 
 async function main() {
@@ -25,6 +27,9 @@ async function main() {
     },
     engineInfoJson() {
       return JSON.stringify({ name: "test", version: "0.1.0", apiVersion: 1, capabilities: [] });
+    },
+    compatibilityJson() {
+      return JSON.stringify([{ subject: "a", field: "valueExpression", code: "unsupportedFunction", detail: "agents" }]);
     },
     executeModelJson(modelSource) {
       receivedModel = JSON.parse(modelSource);
@@ -50,6 +55,8 @@ async function main() {
   assert.strictEqual(loadCount, 0, "the WebAssembly module should be loaded lazily");
   const info = await adapter.info();
   assert.strictEqual(info.name, "test");
+  const issues = await adapter.checkCompatibility({ version: 1, nodes: [] });
+  assert.strictEqual(issues[0].detail, "agents");
   const result = await adapter.executeModel({ version: 1, nodes: [] });
   assert.strictEqual(loadCount, 1, "the WebAssembly module should be loaded once");
   assert.strictEqual(initCount, 1, "the WebAssembly module should be initialized once");
@@ -57,6 +64,9 @@ async function main() {
   assert.strictEqual(receivedModel.execution.randomSeed, 987654321);
   assert.strictEqual(result.snapshots[1].values.vector[1], 4);
   assert.strictEqual(result.snapshots[1].values.nullable, null);
+  const records = context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify({ schemaVersion: 1, engine: { apiVersion: 1 }, snapshots: [{ time: 0, values: { n: { a: 123, b: [0, 1], nested: { x: 4 } } } }] }));
+  assert.strictEqual(records.snapshots[0].values.n.nested.x, 4);
+  assert.throws(() => context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify({ schemaVersion: 1, engine: { apiVersion: 1 }, snapshots: [{ time: 0, values: { n: { a: "bad" } } }] })), /invalid value/u);
 
   const explicitlySeeded = { version: 1, execution: { randomSeed: -1 }, nodes: [] };
   await adapter.executeModel(explicitlySeeded);
@@ -94,7 +104,70 @@ async function main() {
     /invalid value/u,
   );
 
+  const namedPayload = {
+    schemaVersion: 1,
+    engine: { apiVersion: 1 },
+    snapshots: [{ time: 0, values: { m: [[1, 2]], empty: [] }, columnNames: { m: ["a", "b"], empty: ["a", "b"] } }],
+  };
+  const namedResult = context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(namedPayload));
+  const helpers = context.GraphFunctions.helpers;
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(namedResult.snapshots[0].values.m)), ["a", "b"]);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(namedResult.snapshots[0].values.empty)), ["a", "b"]);
+  assert.equal(JSON.stringify(namedResult.snapshots[0].values.m), "[[1,2]]");
+  for (const invalid of [{ m: ["a", "a"] }, { m: ["a"] }, { missing: ["a"] }, { m: [" a", "b"] }]) {
+    namedPayload.snapshots[0].columnNames = invalid;
+    assert.throws(() => context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(namedPayload)), /invalid column names/u);
+  }
+  const nestedPayload = {
+    schemaVersion: 1, engine: { apiVersion: 1 }, snapshots: [{ time: 0,
+      values: { n: { outer: { "a.b": [[7, 7]] }, empty: [] } },
+      nestedColumnNames: [
+        { node: "n", path: ["outer", "a.b"], names: ["x", "y"] },
+        { node: "n", path: ["empty"], names: ["i", "j"] },
+      ],
+    }],
+  };
+  const nestedResult = context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(nestedPayload));
+  const nested = nestedResult.snapshots[0].values.n;
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(nested.outer["a.b"])), ["x", "y"]);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(nested.empty)), ["i", "j"]);
+  const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const cloneStart = appSource.indexOf("function cloneSimulationOutputValue(");
+  const cloneEnd = appSource.indexOf("function firstDeclaredRangeViolation(", cloneStart);
+  assert.ok(cloneStart >= 0 && cloneEnd > cloneStart);
+  context.structuredClone = structuredClone;
+  context.deepClone = (value) => JSON.parse(JSON.stringify(value));
+  vm.runInContext(appSource.slice(cloneStart, cloneEnd), context);
+  const cloned = context.cloneSimulationOutputValue(nested);
+  assert.notStrictEqual(cloned, nested);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(cloned.outer["a.b"])), ["x", "y"]);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(cloned.empty)), ["i", "j"]);
+  context.structuredClone = undefined;
+  const fallbackClone = context.cloneSimulationOutputValue(nested);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(fallbackClone.outer["a.b"])), ["x", "y"]);
+  for (const bad of [
+    { node: "n", path: ["outer", "missing"], names: ["x"] },
+    { node: "n", path: ["outer", "a.b"], names: ["x"] },
+    { node: "n", path: [], names: ["x"] },
+    { node: "missing", path: ["x"], names: ["x"] },
+  ]) {
+    nestedPayload.snapshots[0].nestedColumnNames = [bad];
+    assert.throws(() => context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(nestedPayload)), /invalid .*column names/u);
+  }
+  const arrayPayload = { schemaVersion: 1, engine: { apiVersion: 1 }, snapshots: [{ time: 0,
+    values: { n: [{ matrix: [[7, 7]] }] }, nestedColumnNames: [{ node: "n", path: [0, "matrix"], names: ["x", "y"] }],
+  }] };
+  const arrayResult = context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(arrayPayload));
+  const arrayCopy = context.cloneSimulationOutputValue(arrayResult.snapshots[0].values.n);
+  assert.deepStrictEqual(Array.from(helpers.getNamedColumnNames(arrayCopy[0].matrix)), ["x", "y"]);
+  arrayPayload.snapshots[0].nestedColumnNames[0].path = ["0", "matrix"];
+  assert.throws(() => context.STGraphXRustEngine.normalizeExecutionResult(JSON.stringify(arrayPayload)), /invalid nested column names/u);
+
   const rustErrors = context.STGraphXRustEngine;
+  assert.deepStrictEqual(
+    JSON.parse(JSON.stringify(rustErrors.parseEngineErrorMessage("RK4 currently supports at most one integral in state node 'plant__x'"))),
+    { code: "unsupportedRk4Transition", node: "plant.x" },
+  );
   assert.equal(rustErrors.formatNodeReference("plant__temperature"), "plant.temperature");
   assert.deepStrictEqual(
     JSON.parse(JSON.stringify(rustErrors.parseEngineErrorMessage("cannot evaluate node 'plant__temperature': null cannot be used in a numeric operation"))),

@@ -1183,7 +1183,7 @@
     }
   }
 
-  function applyReducer(accumulator, value, reducer, scope) {
+  function applyReducer(accumulator, value, reducer, scope, hooks) {
     if (!reducer || typeof reducer !== "object") {
       throw new Error("invalid reducer");
     }
@@ -1191,6 +1191,12 @@
       return scalarBinaryOperation(reducer.name, accumulator, value);
     }
     if (reducer.refKind === "function") {
+      const localFunctions = hooks?.localFunctions instanceof Map ? hooks.localFunctions : normalizeLocalFunctionDefinitions(hooks?.localFunctions || []);
+      if (localFunctions.has(reducer.name)) {
+        return evaluateAstNode({ type: "call", name: reducer.name, args: [
+          { type: "literal", value: accumulator }, { type: "literal", value },
+        ] }, scope, hooks);
+      }
       const fn = scope?.[reducer.name];
       if (typeof fn !== "function") {
         throw new Error(`${reducer.name} is not callable`);
@@ -1200,20 +1206,20 @@
     throw new Error("invalid reducer");
   }
 
-  function reduceArrayElements(values, reducer, scope, hasInit = false, initValue = null) {
+  function reduceArrayElements(values, reducer, scope, hasInit = false, initValue = null, hooks = null) {
     if (!Array.isArray(values)) {
       throw new Error("reduce expects a vector or matrix");
     }
     if (hasInit) {
-      return values.reduce((acc, value) => applyReducer(acc, value, reducer, scope), initValue);
+      return values.reduce((acc, value) => applyReducer(acc, value, reducer, scope, hooks), initValue);
     }
     if (values.length === 0) {
       throw new Error("reduce requires a non-empty vector when no initial value is provided");
     }
-    return values.slice(1).reduce((acc, value) => applyReducer(acc, value, reducer, scope), values[0]);
+    return values.slice(1).reduce((acc, value) => applyReducer(acc, value, reducer, scope, hooks), values[0]);
   }
 
-  function reduceMatrixAlongAxis(matrix, axis, reducer, scope, hasInit = false, initValue = null) {
+  function reduceMatrixAlongAxis(matrix, axis, reducer, scope, hasInit = false, initValue = null, hooks = null) {
     if (!isNumericMatrix(matrix) && !Array.isArray(matrix)) {
       throw new Error("reduce expects a vector or matrix");
     }
@@ -1231,10 +1237,10 @@
     if (axis === 0) {
       return Array.from({ length: colCount }, (_, colIdx) => {
         const values = Array.from({ length: rowCount }, (_, rowIdx) => matrix[rowIdx][colIdx]);
-        return reduceArrayElements(values, reducer, scope, hasInit, initValue);
+        return reduceArrayElements(values, reducer, scope, hasInit, initValue, hooks);
       });
     }
-    return matrix.map((row) => reduceArrayElements(row, reducer, scope, hasInit, initValue));
+    return matrix.map((row) => reduceArrayElements(row, reducer, scope, hasInit, initValue, hooks));
   }
 
   function isAppendMatrix(value) {
@@ -2142,6 +2148,8 @@
           if (!reducer || reducer.type !== "callable-ref") {
             throw new Error("reduce expects an operator or function as first argument");
           }
+          const localReducer = hooks?.localFunctions instanceof Map ? hooks.localFunctions.get(reducer.name) : null;
+          if (localReducer && localReducer.params.length !== 2) throw new Error(`${reducer.name} expects exactly ${localReducer.params.length} arguments`);
           const target = evaluateAstNode(node.args[1], scope, hooks);
           const isMatrix = Array.isArray(target) && target.length > 0 && target.every((row) => Array.isArray(row));
           if (!Array.isArray(target)) {
@@ -2150,7 +2158,7 @@
           if (!isMatrix) {
             const hasInit = node.args.length >= 3;
             const initValue = hasInit ? evaluateAstNode(node.args[2], scope, hooks) : null;
-            return reduceArrayElements(target, reducer, scope, hasInit, initValue);
+            return reduceArrayElements(target, reducer, scope, hasInit, initValue, hooks);
           }
           if (node.args.length < 3) {
             throw new Error("reduce on matrices requires an axis argument");
@@ -2161,7 +2169,7 @@
           }
           const hasInit = node.args.length >= 4;
           const initValue = hasInit ? evaluateAstNode(node.args[3], scope, hooks) : null;
-          return reduceMatrixAlongAxis(target, axis, reducer, scope, hasInit, initValue);
+          return reduceMatrixAlongAxis(target, axis, reducer, scope, hasInit, initValue, hooks);
         }
         if (node.name === "append") {
           if (node.args.length < 2) {

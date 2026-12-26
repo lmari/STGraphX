@@ -7,15 +7,42 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import init, { engineInfoJson, executeModelJson } from "../rust-engine-wasm/stgraphx_wasm.js";
+import init, { compatibilityJson, engineInfoJson, executeModelJson } from "../rust-engine-wasm/stgraphx_wasm.js";
 
 const bytes = fs.readFileSync(new URL("../rust-engine-wasm/stgraphx_wasm_bg.wasm", import.meta.url));
 await init({ module_or_path: bytes });
 
 const info = JSON.parse(engineInfoJson());
+const recordSource = fs.readFileSync(new URL("../rust/stgraphx-engine/tests/fixtures/records.json", import.meta.url), "utf8");
+assert.deepEqual(JSON.parse(compatibilityJson(recordSource)), []);
+const recordResult = JSON.parse(executeModelJson(recordSource));
+assert.deepEqual(recordResult.snapshots[0].values.n1, { a: 123, b: [0,1,2,3,4,5,6,7,8,9], nested: { x: 4 } });
+assert.equal(recordResult.snapshots[0].values.n2, 129);
+const nestedNames = JSON.parse(executeModelJson(JSON.stringify({ version: 1, execution: { t0: 0, t1: 0, dt: 1 }, nodes: [
+  { id: 1, name: "n", type: "algebraic", valueExpression: '{outer:{"a.b":array(["x","y"],1,2,7)},empty:array(["i","j"],0,2,0)}' },
+], edges: [] })));
+assert.deepEqual(nestedNames.snapshots[0].values.n, { outer: { "a.b": [[7, 7]] }, empty: [] });
+assert.deepEqual(nestedNames.snapshots[0].nestedColumnNames, [
+  { node: "n", path: ["empty"], names: ["i", "j"] },
+  { node: "n", path: ["outer", "a.b"], names: ["x", "y"] },
+]);
+const recordArraySource = fs.readFileSync(new URL("../rust/stgraphx-engine/tests/fixtures/record-arrays.json", import.meta.url), "utf8");
+const recordArrayResult = JSON.parse(executeModelJson(recordArraySource));
+assert.deepEqual(recordArrayResult.snapshots[0].values.mapped, [0, 1, 2]);
+assert.deepEqual(recordArrayResult.snapshots[0].values.selected, [{ x: 2, y: 20 }, { x: 0, y: 0 }]);
+const arrayNestedNames = JSON.parse(executeModelJson(JSON.stringify({ version: 1, execution: { t0: 0, t1: 0, dt: 1 }, nodes: [
+  { id: 1, name: "n", type: "algebraic", valueExpression: '[{matrix:array(["x","y"],1,2,7)}]' },
+], edges: [] })));
+assert.deepEqual(arrayNestedNames.snapshots[0].nestedColumnNames, [{ node: "n", path: [0, "matrix"], names: ["x", "y"] }]);
+const compatibility = JSON.parse(compatibilityJson(JSON.stringify({ version: 1, nodes: [
+  { id: 1, name: "a", type: "algebraic", valueExpression: "agents(3)" },
+  { id: 2, name: "b", type: "algebraic", valueExpression: "missing(1)" },
+], edges: [] })));
+assert.deepEqual(compatibility.map((issue) => [issue.subject, issue.detail]), [["a", "agents"], ["b", "missing"]]);
 assert.equal(info.name, "STGraphX Rust engine");
 assert.equal(info.apiVersion, 1);
 assert.ok(info.capabilities.includes("generated-arrays"));
+assert.ok(info.capabilities.includes("record-arrays"));
 assert.ok(info.capabilities.includes("numeric-range"));
 assert.ok(info.capabilities.includes("seeded-random"));
 assert.ok(info.capabilities.includes("random-collection-functions"));
@@ -45,6 +72,59 @@ assert.ok(info.capabilities.includes("coordinate-grid-functions"));
 assert.ok(info.capabilities.includes("polynomial-regression"));
 assert.ok(info.capabilities.includes("tensor-resize"));
 assert.ok(info.capabilities.includes("frequency-tables"));
+const namedMatrixResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1, execution: { t0: 0, dt: 1, t1: 0 },
+  nodes: [
+    { id: 1, name: "m", type: "parameter", valueExpression: 'array(["a","b"],3,2,$0*10+$1)' },
+    { id: 2, name: "empty", type: "parameter", valueExpression: 'array(["x","y"],0,2,0)' },
+    { id: 3, name: "updated", type: "algebraic", valueExpression: 'setCol(m,"a",9)' },
+  ], edges: [{ id: 1, from: 1, to: 3 }],
+})));
+assert.deepEqual(namedMatrixResult.snapshots[0].values.m, [[0, 1], [10, 11], [20, 21]]);
+assert.deepEqual(namedMatrixResult.snapshots[0].values.updated, [[9, 1], [9, 11], [9, 21]]);
+assert.deepEqual(namedMatrixResult.snapshots[0].columnNames, { m: ["a", "b"], empty: ["x", "y"], updated: ["a", "b"] });
+assert.throws(() => executeModelJson(JSON.stringify({
+  version: 1, execution: { t0: 0, dt: 1, t1: 1, integrator: "rk4" },
+  nodes: [{ id: 1, name: "x", type: "state", initialState: "1", stateTransition: "integral(1)+integral(2)" }], edges: [],
+})), /at most one integral/u);
+const reduceResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 0 },
+  localFunctions: [{ name: "combine", params: ["a", "b"], expression: "a*2+b" }],
+  nodes: [
+    { id: 1, name: "total", type: "algebraic", valueExpression: "reduce(+, [1,2,3], 10)" },
+    { id: 2, name: "columns", type: "algebraic", valueExpression: "reduce(*, [[1,2],[3,4]], 0, 2)" },
+    { id: 3, name: "power", type: "algebraic", valueExpression: "reduce(pow,[2,3,2])" },
+    { id: 4, name: "local", type: "algebraic", valueExpression: "reduce(combine,[[1,2],[3,4]],1,0)" },
+    { id: 5, name: "less", type: "algebraic", valueExpression: "reduce(<,[1,3,2])" },
+    { id: 6, name: "logical", type: "algebraic", valueExpression: "reduce(&&,[1,2,3])" },
+    { id: 7, name: "strict", type: "algebraic", valueExpression: "reduce(===,[1,1,1])" },
+    { id: 8, name: "nullInit", type: "algebraic", valueExpression: "reduce(+,[1,2],null)" },
+    { id: 9, name: "emptyInit", type: "algebraic", valueExpression: "reduce(+,[],null)" },
+  ], edges: [],
+})));
+assert.equal(reduceResult.snapshots[0].values.total, 16);
+assert.deepEqual(reduceResult.snapshots[0].values.columns, [6, 16]);
+assert.equal(reduceResult.snapshots[0].values.power, 64);
+assert.deepEqual(reduceResult.snapshots[0].values.local, [4, 10]);
+assert.equal(reduceResult.snapshots[0].values.less, 1);
+assert.equal(reduceResult.snapshots[0].values.logical, 3);
+assert.equal(reduceResult.snapshots[0].values.strict, 0);
+assert.equal(reduceResult.snapshots[0].values.nullInit, 3);
+assert.equal(reduceResult.snapshots[0].values.emptyInit, null);
+const frequencyResult = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1,
+  execution: { t0: 0, dt: 1, t1: 0 },
+  nodes: [
+    { id: 1, name: "cats", type: "algebraic", valueExpression: 'frequency([0,1,1,2],[2,0,9],"categories")' },
+    { id: 2, name: "edges", type: "algebraic", valueExpression: 'frequency([0,1,1,2],[0,1,2],"edges")' },
+    { id: 3, name: "nullMode", type: "algebraic", valueExpression: 'frequency([0,1,1,2],2,null)' },
+  ],
+  edges: [],
+})));
+assert.deepEqual(frequencyResult.snapshots[0].values.cats, [[2, 1], [0, 1], [9, 0]]);
+assert.deepEqual(frequencyResult.snapshots[0].values.edges, [[0.5, 1], [1.5, 3]]);
+assert.deepEqual(frequencyResult.snapshots[0].values.nullMode, [[0.5, 1], [1.5, 3]]);
 assert.ok(info.capabilities.includes("vector-sort"));
 assert.ok(info.capabilities.includes("tensor-extremum-indices"));
 assert.ok(info.capabilities.includes("statistical-reducers"));
@@ -68,6 +148,11 @@ const timeOnlyResult = JSON.parse(executeModelJson(JSON.stringify({
   nodes: [{ id: 1, name: "n1", type: "algebraic", valueExpression: "time" }],
   edges: [],
 })));
+const mixedRk4Result = JSON.parse(executeModelJson(JSON.stringify({
+  version: 1, execution: { t0: 0, dt: 0.1, t1: 0.1, integrator: "rk4" },
+  nodes: [{ id: 1, name: "x", type: "state", initialState: "1", stateTransition: "integral(-this)*0.5", output: true }], edges: [],
+})));
+assert.ok(Math.abs(mixedRk4Result.snapshots.at(-1).values.x - 0.47165130208333333) < 1e-12);
 assert.equal(timeOnlyResult.snapshots.length, 11);
 assert.equal(timeOnlyResult.snapshots.at(-1).values.n1, 10);
 

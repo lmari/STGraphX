@@ -1,6 +1,6 @@
 # STGraphX - Riferimento rapido alle funzioni
 
-Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.21).
+Generato automaticamente da `i18n-inline.js` e `graph-functions.js` (release 2026.12.24).
 
 Rigenerare con `npm run docs:functions`.
 
@@ -189,7 +189,7 @@ Legge valori da un file XLSX relativo alla cartella del modello. Con quattro arg
 
 **Firma:** `reduce(op|fn, vector[, init]) | reduce(op|fn, matrix, axis[, init])`
 
-Riduzione progressiva di un vettore o di una matrice mediante un operatore o una funzione. Per le matrici axis=0 riduce per colonne, axis=1 per righe.
+Riduzione progressiva di un vettore o di una matrice mediante un operatore o una funzione integrata o locale a due argomenti (accumulatore ed elemento). Per le matrici axis=0 riduce per colonne, axis=1 per righe.
 
 *Esempi*
 - `reduce(+, [1,2,3])`

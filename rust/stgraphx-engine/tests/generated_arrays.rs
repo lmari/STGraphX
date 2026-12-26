@@ -8,6 +8,93 @@ use stgraphx_engine::{compile_json, Evaluation, Value};
 const FIXTURE: &str = include_str!("fixtures/generated-arrays.json");
 const BOUNDED_OSCILLATOR: &str = include_str!("../../../examples/bounded oscillator.json");
 
+#[test]
+fn named_matrix_operations_preserve_column_access() {
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/named-column-operations.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let expression = case["expression"].as_str().unwrap();
+        let model = serde_json::json!({"version":1,"nodes":[
+            {"id":1,"name":"m","type":"parameter","valueExpression":"array([\"a\",\"b\"],3,2,$0*10+$1)"},
+            {"id":2,"name":"result","type":"algebraic","valueExpression":expression},
+            {"id":3,"name":"column","type":"algebraic","valueExpression":"result[\"a\"]"}
+        ],"edges":[{"id":1,"from":1,"to":2},{"id":2,"from":2,"to":3}]});
+        let evaluation = compile_json(&model.to_string())
+            .unwrap()
+            .evaluate()
+            .unwrap_or_else(|error| panic!("{expression}: {error}"));
+        let tensor = evaluation.value("result").unwrap().as_tensor().unwrap();
+        assert_eq!(tensor.column_names().unwrap(), &["a", "b"], "{expression}");
+        let rows = case["values"].as_array().unwrap();
+        let expected = rows
+            .iter()
+            .flat_map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|value| value.as_f64().unwrap())
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(tensor.shape(), &[rows.len(), 2], "{expression}");
+        assert_eq!(tensor.elements(), expected, "{expression}");
+        let column = expected.chunks(2).map(|row| row[0]).collect::<Vec<_>>();
+        assert_eq!(
+            evaluation
+                .value("column")
+                .unwrap()
+                .as_tensor()
+                .unwrap()
+                .elements(),
+            column,
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn named_matrix_operations_reject_changes_to_columns() {
+    for (expression, message) in [
+        ("append(m,[1,2,3],1)", "append axis 1"),
+        ("removeAt(m,0,1)", "removeAt axis 1"),
+        ("resize(m,3,3)", "resize must preserve"),
+        ("filter(true,m,\"cols\")", "filter columns"),
+        ("filter(true,m)", "filter elements"),
+    ] {
+        let model = serde_json::json!({"version":1,"nodes":[
+            {"id":1,"name":"m","type":"parameter","valueExpression":"array([\"a\",\"b\"],3,2,0)"},
+            {"id":2,"name":"result","type":"algebraic","valueExpression":expression}
+        ],"edges":[{"id":1,"from":1,"to":2}]});
+        let error = compile_json(&model.to_string())
+            .unwrap()
+            .evaluate()
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(message), "{expression}: {error}");
+    }
+}
+
+#[test]
+fn named_matrix_columns_are_available_to_expressions() {
+    let source = r#"{"version":1,"nodes":[
+        {"id":1,"name":"m","type":"parameter","valueExpression":"array([\"a\",\"b\"], 3, 2, $0*10+$1)"},
+        {"id":2,"name":"a","type":"algebraic","valueExpression":"m[\"a\"]"},
+        {"id":3,"name":"b","type":"algebraic","valueExpression":"col(m,\"b\")"}
+    ],"edges":[{"id":1,"from":1,"to":2},{"id":2,"from":1,"to":3}]}"#;
+    let evaluation = compile_json(source).unwrap().evaluate().unwrap();
+    assert_eq!(
+        evaluation
+            .value("m")
+            .unwrap()
+            .as_tensor()
+            .unwrap()
+            .column_names()
+            .unwrap(),
+        &["a", "b"]
+    );
+    assert_evaluation_tensor(&evaluation, "a", &[3], &[0.0, 10.0, 20.0]);
+    assert_evaluation_tensor(&evaluation, "b", &[3], &[1.0, 11.0, 21.0]);
+}
+
 fn assert_tensor(value: Option<&Value>, shape: &[usize], elements: &[f64]) {
     let tensor = value
         .and_then(Value::as_tensor)

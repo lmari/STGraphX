@@ -2512,6 +2512,14 @@ function localizeExpressionErrorMessage(message) {
   if (lower === "integral requires matching numeric state and derivative") {
     return t("expr.error.integralStateDerivativeMismatch");
   }
+  const recordArrayError = raw.match(/^(.+) does not support arrays of records$/iu);
+  if (recordArrayError) {
+    return t("error.rustEngineRecordArrayUnsupported", { name: recordArrayError[1] });
+  }
+  const mixedArrayError = raw.match(/^(map|filter) does not support mixed numeric arrays and record arrays$/iu);
+  if (mixedArrayError) {
+    return t("error.rustEngineMixedRecordArrays", { name: mixedArrayError[1] });
+  }
   if (lower === "operator arguments must have matching shapes" || lower === "function arguments must have matching shapes" || lower === "if arguments must have matching shapes" || lower === "tensor shape mismatch") {
     return t("expr.error.matchingShapes");
   }
@@ -15794,15 +15802,30 @@ function cloneSimulationOutputValue(value) {
   if (value === null || value === undefined) {
     return value;
   }
+  const preserveSchemas = (source, target, visited = new WeakSet()) => {
+    if (!source || typeof source !== "object" || !target || typeof target !== "object" || visited.has(source)) return target;
+    visited.add(source);
+    if (Array.isArray(source)) {
+      const result = window.GraphFunctions?.helpers?.preserveMatrixColumnSchema(source, target) ?? target;
+      source.forEach((item, index) => {
+        if (item && typeof item === "object") preserveSchemas(item, target[index], visited);
+      });
+      return result;
+    }
+    Object.keys(source).forEach((key) => preserveSchemas(source[key], target[key], visited));
+    return target;
+  };
   try {
     if (typeof structuredClone === "function") {
-      return structuredClone(value);
+      const cloned = structuredClone(value);
+      return preserveSchemas(value, cloned);
     }
   } catch (_err) {
     // Fall through.
   }
   try {
-    return deepClone(value);
+    const cloned = deepClone(value);
+    return preserveSchemas(value, cloned);
   } catch (_err) {
     return value;
   }
@@ -16473,6 +16496,22 @@ async function executeModelWithRustEngine() {
     await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
     const modelDocument = await buildRustEngineModelDocument();
     await rustEngineAdapter.load();
+    const compatibilityIssues = await rustEngineAdapter.checkCompatibility(modelDocument);
+    if (compatibilityIssues.length) {
+      const lines = compatibilityIssues.map((issue) => {
+        const subject = globalThis.STGraphXRustEngine.formatNodeReference(issue.subject);
+        const reason = issue.code === "unsupportedFunction"
+          ? t("error.rustEngineUnsupportedFunction", { name: issue.detail })
+          : issue.code === "multipleIntegrals"
+            ? t("error.rustEnginePreflightIntegrals")
+            : t("error.rustEnginePreflightSyntax");
+        return `${subject}: ${reason}`;
+      });
+      const message = `${t("error.rustEnginePreflight")}\n\n${lines.join("\n")}`;
+      setStatus(t("error.rustEnginePreflight"), true);
+      window.alert(message);
+      return;
+    }
     const startedAt = performance.now();
     const result = await rustEngineAdapter.executeModel(modelDocument);
 

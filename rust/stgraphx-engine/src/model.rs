@@ -184,6 +184,83 @@ pub fn compile_json(source: &str) -> Result<CompiledModel, EngineError> {
     CompiledModel::compile(flatten_submodels(document)?)
 }
 
+/// A statically identifiable incompatibility, not a guarantee of runtime validity.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CompatibilityIssue {
+    pub subject: String,
+    pub field: &'static str,
+    pub code: &'static str,
+    pub detail: String,
+}
+
+/// Checks expressions in a resolved model bundle without evaluating the model.
+pub fn check_compatibility_json(source: &str) -> Result<Vec<CompatibilityIssue>, EngineError> {
+    let document: ModelDocument = serde_json::from_str(source)
+        .map_err(|error| EngineError::InvalidJson(error.to_string()))?;
+    let document = flatten_submodels(document)?;
+    let local_names = document
+        .local_functions
+        .iter()
+        .map(|f| f.name.as_str())
+        .collect::<HashSet<_>>();
+    let mut issues = Vec::new();
+    let mut inspect = |subject: &str, field: &'static str, source: &str| {
+        if source.trim().is_empty() {
+            return;
+        }
+        match expression::parse(source) {
+            Ok(expression) => {
+                for call in expression.calls() {
+                    if call != "if"
+                        && !functions::is_supported(&call)
+                        && !local_names.contains(call.as_str())
+                    {
+                        issues.push(CompatibilityIssue {
+                            subject: subject.to_string(),
+                            field,
+                            code: "unsupportedFunction",
+                            detail: call,
+                        });
+                    }
+                }
+                if field == "stateTransition"
+                    && document.execution.integrator.eq_ignore_ascii_case("rk4")
+                    && expression.integral_count() > 1
+                {
+                    issues.push(CompatibilityIssue {
+                        subject: subject.to_string(),
+                        field,
+                        code: "multipleIntegrals",
+                        detail: String::new(),
+                    });
+                }
+            }
+            Err(message) => issues.push(CompatibilityIssue {
+                subject: subject.to_string(),
+                field,
+                code: "syntax",
+                detail: message,
+            }),
+        }
+    };
+    for node in &document.nodes {
+        match node.node_type.as_str() {
+            "parameter" | "algebraic" => {
+                inspect(&node.name, "valueExpression", &node.value_expression)
+            }
+            "state" => {
+                inspect(&node.name, "initialState", &node.initial_state);
+                inspect(&node.name, "stateTransition", &node.state_transition);
+            }
+            _ => {}
+        }
+    }
+    for function in &document.local_functions {
+        inspect(&function.name, "localFunction", &function.expression);
+    }
+    Ok(issues)
+}
+
 /// Lowers a bundle of hierarchical STGraphX documents to one flat numeric
 /// graph. A child node is given a qualified internal name, and references such
 /// as `plant.temperature` are rewritten to that name before expression parsing.
@@ -431,8 +508,28 @@ fn rewrite_expression(source: &str, replacements: &HashMap<String, String>) -> S
     let bytes = source.as_bytes();
     let mut output = String::with_capacity(source.len());
     let mut index = 0;
+    let mut delimiters = Vec::new();
+    let mut previous = None;
     while index < bytes.len() {
         let character = bytes[index] as char;
+        if character == '"' {
+            let start = index;
+            index += 1;
+            while index < bytes.len() {
+                if bytes[index] == b'\\' && index + 1 < bytes.len() {
+                    index += 2;
+                    continue;
+                }
+                if bytes[index] == b'"' {
+                    index += 1;
+                    break;
+                }
+                index += 1;
+            }
+            output.push_str(&source[start..index]);
+            previous = Some('"');
+            continue;
+        }
         if character.is_ascii_alphabetic() || character == '_' || character == '$' {
             let start = index;
             index += 1;
@@ -445,9 +542,39 @@ fn rewrite_expression(source: &str, replacements: &HashMap<String, String>) -> S
                 }
             }
             let token = &source[start..index];
-            output.push_str(replacements.get(token).map(String::as_str).unwrap_or(token));
+            let next = source[index..].chars().find(|ch| !ch.is_whitespace());
+            let is_key = delimiters.last() == Some(&'{')
+                && matches!(previous, Some('{') | Some(','))
+                && next == Some(':');
+            if is_key {
+                output.push_str(token);
+            } else if let Some(replacement) = replacements.get(token) {
+                output.push_str(replacement);
+            } else if let Some((position, replacement)) =
+                token.match_indices('.').rev().find_map(|(position, _)| {
+                    replacements
+                        .get(&token[..position])
+                        .map(|value| (position, value))
+                })
+            {
+                output.push_str(replacement);
+                output.push_str(&token[position..]);
+            } else {
+                output.push_str(token);
+            }
+            previous = Some('a');
         } else {
             output.push(character);
+            match character {
+                '{' | '[' | '(' => delimiters.push(character),
+                '}' | ']' | ')' => {
+                    delimiters.pop();
+                }
+                _ => {}
+            }
+            if !character.is_ascii_whitespace() {
+                previous = Some(character);
+            }
             index += 1;
         }
     }
@@ -683,7 +810,9 @@ impl CompiledModel {
             if execution.integrator == Integrator::Rk4 {
                 for index in &state_indices {
                     let node = &nodes[*index];
-                    if node.expression.uses_integral() && node.integral_derivative.is_none() {
+                    if node.expression.integral_count() > 1
+                        || (node.expression.uses_integral() && node.integral_derivative.is_none())
+                    {
                         return Err(EngineError::UnsupportedRk4Transition(node.name.clone()));
                     }
                 }
@@ -994,21 +1123,57 @@ impl CompiledModel {
         }
 
         let k1 = self.evaluate_rk4_derivatives(state_values, computed, time, random)?;
-        let stage2 = self.rk4_stage_values(state_values, &k1, self.execution.dt / 2.0)?;
-        let k2 = self.evaluate_rk4_derivatives_at_state(
+        let stage2 = self.rk4_stage_values(
+            state_values,
+            &k1,
+            self.execution.dt / 2.0,
+            state_values,
+            computed,
+            time + self.execution.dt / 2.0,
+            random,
+        )?;
+        let (computed2, _) = self.evaluate_current_values(
             &stage2,
             parameter_values,
             time + self.execution.dt / 2.0,
             random,
         )?;
-        let stage3 = self.rk4_stage_values(state_values, &k2, self.execution.dt / 2.0)?;
-        let k3 = self.evaluate_rk4_derivatives_at_state(
+        let k2 = self.evaluate_rk4_derivatives(
+            &stage2,
+            &computed2,
+            time + self.execution.dt / 2.0,
+            random,
+        )?;
+        let stage3 = self.rk4_stage_values(
+            state_values,
+            &k2,
+            self.execution.dt / 2.0,
+            &stage2,
+            &computed2,
+            time + self.execution.dt / 2.0,
+            random,
+        )?;
+        let (computed3, _) = self.evaluate_current_values(
             &stage3,
             parameter_values,
             time + self.execution.dt / 2.0,
             random,
         )?;
-        let stage4 = self.rk4_stage_values(state_values, &k3, self.execution.dt)?;
+        let k3 = self.evaluate_rk4_derivatives(
+            &stage3,
+            &computed3,
+            time + self.execution.dt / 2.0,
+            random,
+        )?;
+        let stage4 = self.rk4_stage_values(
+            state_values,
+            &k3,
+            self.execution.dt,
+            &stage3,
+            &computed3,
+            time + self.execution.dt,
+            random,
+        )?;
         let k4 = self.evaluate_rk4_derivatives_at_state(
             &stage4,
             parameter_values,
@@ -1097,11 +1262,16 @@ impl CompiledModel {
         Ok(derivatives)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn rk4_stage_values(
         &self,
         current_values: &[Option<Value>],
         derivatives: &[Option<Value>],
         factor: f64,
+        previous_values: &[Option<Value>],
+        previous_computed: &HashMap<String, Value>,
+        time: f64,
+        random: &RandomGenerator,
     ) -> Result<Vec<Option<Value>>, EngineError> {
         let mut stage_values = current_values.to_vec();
         for index in &self.rk4_state_indices {
@@ -1121,6 +1291,25 @@ impl CompiledModel {
             if !stage.is_finite() {
                 return Err(EngineError::NonFiniteValue(node.name.clone()));
             }
+            let stage = if matches!(node.expression, Expression::Integral(_)) {
+                stage
+            } else {
+                let previous = previous_values[*index]
+                    .as_ref()
+                    .expect("RK4 state must exist");
+                self.evaluate_expression(
+                    node,
+                    &node.expression,
+                    previous_computed,
+                    time,
+                    ExpressionMode::State {
+                        value: previous,
+                        allow_integral: true,
+                    },
+                    random,
+                    Some(&stage),
+                )?
+            };
             stage_values[*index] = Some(stage);
         }
         Ok(stage_values)

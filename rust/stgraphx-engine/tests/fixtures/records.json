@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "execution": { "t0": 0, "dt": 1, "t1": 0 },
+  "nodes": [
+    { "id": 1, "name": "n1", "type": "algebraic", "output": true, "valueExpression": "{a:123,b:range(10),nested:{x:4}}" },
+    { "id": 2, "name": "n2", "type": "algebraic", "output": true, "valueExpression": "n1.a+n1.b[2]+n1.nested.x" }
+  ],
+  "edges": [{ "id": 1, "from": 1, "to": 2 }]
+}

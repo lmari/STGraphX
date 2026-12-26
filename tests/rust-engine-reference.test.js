@@ -427,6 +427,76 @@ async function checkLogarithms(rootDir) {
 
 async function main() {
   const rootDir = path.resolve(__dirname, "..");
+  const records = await loadFixture(rootDir, "records.json");
+  await records.evaluate();
+  assert.deepStrictEqual(records.getValues(["n1", "n2"]), { n1: { a: 123, b: [0,1,2,3,4,5,6,7,8,9], nested: { x: 4 } }, n2: 129 });
+  const recordArrays = await loadFixture(rootDir, "record-arrays.json");
+  await recordArrays.evaluate();
+  const recordValues = recordArrays.getOutputs();
+  assert.deepStrictEqual(recordValues.d, [{x:0,y:0},{x:1,y:10},{x:2,y:20}]);
+  assert.deepStrictEqual(recordValues.selected, [{x:2,y:20},{x:0,y:0}]);
+  assert.deepStrictEqual(recordValues.mapped, [0,1,2]);
+  assert.deepStrictEqual(recordValues.filtered, [{x:1,y:10},{x:2,y:20}]);
+  assert.deepStrictEqual(recordValues.changed, [{x:0,y:0},{x:9,y:90},{x:2,y:20}]);
+  assert.deepStrictEqual(recordValues.gridSize, [2,2]);
+  assert.deepStrictEqual(recordValues.gridMapped, [[0,1],[10,11]]);
+  assert.strictEqual(recordValues.gridValue, 10);
+  assert.strictEqual(recordValues.gridCoordinate, 10);
+  assert.deepStrictEqual(recordValues.gridCoordinates, [{x:0},{x:11}]);
+  assert.deepStrictEqual(recordValues.fromNumeric, [{x:9},2]);
+  assert.deepStrictEqual(recordValues.fromEmpty, [{x:1}]);
+  assert.deepStrictEqual(recordValues.raggedMapped, [[1],[2,3]]);
+  const nestedRecord = globalThis.GraphSemantics.evaluateValueExpression('{inner:{data:array(["x","y"],2,2,$0*10+$1)}}', {});
+  assert.strictEqual(nestedRecord.ok, true);
+  const nestedColumn = globalThis.GraphSemantics.evaluateValueExpression('col(d.inner.data,"x")', { d: nestedRecord.value });
+  assert.strictEqual(nestedColumn.ok, true);
+  assert.deepStrictEqual(nestedColumn.value, [0, 10]);
+  const named = await STGraphXHeadlessRuntime.loadFromObject({
+    version: 1,
+    nodes: [
+      { id: 1, name: "m", type: "parameter", valueExpression: 'array(["a","b"],3,2,$0*10+$1)' },
+      { id: 2, name: "a", type: "algebraic", valueExpression: 'm["a"]' },
+      { id: 3, name: "b", type: "algebraic", valueExpression: 'col(m,"b")' },
+    ],
+    edges: [{ id: 1, from: 1, to: 2 }, { id: 2, from: 1, to: 3 }],
+  });
+  await named.evaluate();
+  assert.deepStrictEqual(named.getValues(["a", "b"]), { a: [0, 10, 20], b: [1, 11, 21] });
+  const namedCases = JSON.parse(fs.readFileSync(path.join(rootDir, "rust/stgraphx-engine/tests/fixtures/named-column-operations.json"), "utf8"));
+  const matrix = globalThis.GraphSemantics.evaluateValueExpression('array(["a","b"],3,2,$0*10+$1)', {}).value;
+  for (const testCase of namedCases) {
+    const result = globalThis.GraphSemantics.evaluateValueExpression(testCase.expression, { m: matrix });
+    assert.strictEqual(result.ok, true, `${testCase.expression}: ${result.message || ""}`);
+    assert.deepStrictEqual(result.value, testCase.values, testCase.expression);
+    assert.deepStrictEqual(globalThis.GraphFunctions.helpers.getNamedColumnNames(result.value), ["a", "b"], testCase.expression);
+  }
+  for (const expression of ['append(m,[1,2,3],1)', 'removeAt(m,0,1)', 'resize(m,3,3)', 'filter(true,m,"cols")', 'filter(true,m)']) {
+    assert.strictEqual(globalThis.GraphSemantics.evaluateValueExpression(expression, { m: matrix }).ok, false, expression);
+  }
+  const mixedRk4 = await STGraphXHeadlessRuntime.loadFromObject({
+    version: 1, execution: { t0: 0, dt: 0.1, t1: 0.1, integrator: "rk4" },
+    nodes: [{ id: 1, name: "x", type: "state", initialState: "1", stateTransition: "integral(-this)*0.5", output: true }], edges: [],
+  });
+  await mixedRk4.run();
+  assertClose(mixedRk4.getValues(["x"]).x, 0.47165130208333333, 1e-12, "mixed RK4 transition");
+  const evaluate = (source) => globalThis.GraphSemantics.evaluateValueExpression(source, {}).value;
+  assert.deepStrictEqual(evaluate("reduce(+, [1,2,3], 10)"), 16);
+  assert.deepStrictEqual(evaluate("reduce(*, [[1,2],[3,4]], 0, 2)"), [6, 16]);
+  assert.deepStrictEqual(evaluate("reduce(+, [[1,2],[3,4]], 1)"), [3, 7]);
+  assert.equal(evaluate("reduce(<,[1,3,2])"), 1);
+  assert.equal(evaluate("reduce(&&,[1,2,3])"), 3);
+  assert.equal(evaluate("reduce(||,[0,0,7])"), 7);
+  assert.equal(evaluate("reduce(==,[1,1,1])"), 1);
+  assert.equal(evaluate("reduce(===,[1,1,1])"), 0);
+  assert.equal(evaluate("reduce(!=,[1,2,1])"), 0);
+  assert.equal(evaluate("reduce(!==,[1,2,1])"), 1);
+  assert.equal(evaluate("reduce(+,[1,2],null)"), 3);
+  assert.equal(evaluate("reduce(+,[],null)"), null);
+  assert.deepStrictEqual(evaluate("reduce(+,[[1,2],[3,4]],0,null)"), [4, 6]);
+  assert.equal(globalThis.GraphSemantics.evaluateValueExpression("reduce(pow,[2,3,2])", globalThis.GraphFunctions.createMathScope()).value, 64);
+  const frequency = globalThis.GraphFunctions.createMathScope().frequency;
+  assert.deepStrictEqual(frequency([0, 1, 1, 2], [2, 0, 9], "categories"), [[2, 1], [0, 1], [9, 0]]);
+  assert.deepStrictEqual(frequency([0, 1, 1, 2], [0, 1, 2], "edges"), [[0.5, 1], [1.5, 3]]);
   await checkScalarAlgebraic(rootDir);
   await checkScalarStateEuler(rootDir);
   await checkTensorStateEuler(rootDir);

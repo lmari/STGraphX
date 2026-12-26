@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "execution": { "t0": 0, "dt": 1, "t1": 3 },
+  "nodes": [
+    { "id": 1, "name": "history", "type": "state", "output": true, "initialState": "[]", "stateTransition": "append(this,{x:time})" },
+    { "id": 2, "name": "countHistory", "type": "algebraic", "output": true, "valueExpression": "size(history)" }
+  ],
+  "edges": [{ "id": 1, "from": 1, "to": 2 }]
+}

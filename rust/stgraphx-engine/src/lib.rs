@@ -20,8 +20,8 @@ pub use document::{
 };
 pub use error::EngineError;
 pub use model::{
-    compile_json, CompiledModel, Evaluation, ExecutionConfig, Integrator, NodeKind, NodeValue,
-    Simulation, SimulationSnapshot,
+    check_compatibility_json, compile_json, CompatibilityIssue, CompiledModel, Evaluation,
+    ExecutionConfig, Integrator, NodeKind, NodeValue, Simulation, SimulationSnapshot,
 };
 pub use value::{Tensor, Value};
 
@@ -94,6 +94,7 @@ pub const fn engine_info() -> EngineInfo {
             "unit-aware-arithmetic",
             "numeric-read-data",
             "nullable-conditional-results",
+            "record-arrays",
         ],
     }
 }

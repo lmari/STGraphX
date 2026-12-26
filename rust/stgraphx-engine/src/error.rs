@@ -155,7 +155,7 @@ impl fmt::Display for EngineError {
             }
             Self::UnsupportedRk4Transition(node) => write!(
                 formatter,
-                "RK4 currently requires state node '{node}' to use integral(derivative) as its complete transition"
+                "RK4 currently supports at most one integral in state node '{node}'"
             ),
             Self::SimulationStepLimit(limit) => {
                 write!(formatter, "the simulation requires at least {limit} steps")

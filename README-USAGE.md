@@ -202,6 +202,10 @@ Riduce progressivamente:
 - un vettore a uno scalare
 - una matrice lungo un asse
 
+Il riduttore può essere anche una funzione locale con esattamente due
+argomenti: il primo riceve l'accumulatore e il secondo l'elemento corrente.
+Le funzioni locali ricorsive non sono ammesse.
+
 Per le matrici:
 
 - `asse = 0` riduce per colonne
@@ -211,6 +215,7 @@ Esempi:
 
 - `reduce(+, [1,2,3])` -> `6`
 - `reduce(max, [3,7,2])` -> `7`
+- `reduce(combine, [1,2,3], 0)` con `combine(a,b) = a*2+b` -> `11`
 - `reduce(+, [[1,2],[3,4]], 0)` -> `[4,6]`
 - `reduce(+, [[1,2],[3,4]], 1)` -> `[3,7]`
 

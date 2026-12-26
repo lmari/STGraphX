@@ -79,15 +79,15 @@
 
     function localFunctionCallNames(expression, availableNames) {
       const names = new Set();
-      const source = String(expression ?? "");
-      const pattern = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
-      let match = null;
-      while ((match = pattern.exec(source))) {
-        const name = String(match[1] ?? "").trim();
-        if (name && availableNames.has(name)) {
-          names.add(name);
-        }
-      }
+      const visit = (value) => {
+        if (!value || typeof value !== "object") return;
+        if ((value.type === "call" || value.type === "callable-ref") && availableNames.has(value.name)) names.add(value.name);
+        Object.values(value).forEach((child) => {
+          if (Array.isArray(child)) child.forEach(visit);
+          else if (child && typeof child === "object") visit(child);
+        });
+      };
+      visit(semantics.parseExpressionAst(String(expression ?? "")));
       return names;
     }
 

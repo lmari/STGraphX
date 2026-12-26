@@ -208,9 +208,8 @@
             if (/^(readData|getProperty|setProperty|getModelProperty|setModelProperty)$/.test(value.name)) fail("unsupported", location, value.name);
             const called = functions.get(value.name);
             if (called) {
-              // The reference engine does not expose local functions as reducer callbacks.
-              if (value.type === "callable-ref") fail("unsupported", location, `reduce(${value.name}, ...)`);
               calls.add(value.name);
+              if (value.type === "callable-ref" && called.params.length !== 2) fail("functionArity", location, `${value.name} (${called.params.length})`);
               if (value.type === "call" && value.args.length !== called.params.length) fail("functionArity", location, `${value.name} (${called.params.length})`);
             }
           }

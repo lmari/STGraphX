@@ -1,6 +1,6 @@
 /*!
  * STGraphX Embedded Player Bundle
- * Generated: 2026-12-24T13:54:48.698Z
+ * Generated: 2026-12-24T22:10:50.141Z
  */
 
 /* --- i18n-inline.js --- */
@@ -685,7 +685,7 @@ window.STGraphXI18nBundles = {
     "expr.guided.type.booleanCondition": "Espressione che restituisce vero o falso, oppure un array di valori booleani.",
     "expr.guided.type.mapExpression": "Espressione applicata a ogni elemento; può usare $value e gli indici locali $0, $1, ... .",
     "expr.guided.type.propertyName": "Stringa con il nome della proprietà.",
-    "expr.guided.type.reduceOperator": "Operatore binario come +, *, min o max, oppure espressione/funzione binaria.",
+    "expr.guided.type.reduceOperator": "Operatore binario come + o *, oppure funzione integrata o locale con due argomenti.",
     "expr.guided.type.nonNegativeIntegerVector": "Vettore non annidato di interi non negativi.",
     "expr.guided.type.gridSize": "Vettore [numero righe, numero colonne] di interi non negativi.",
     "expr.guided.type.gridCollisionMode": "Stringa \"error\", \"first\" o \"sum\"; se omessa vale \"error\".",
@@ -761,7 +761,7 @@ window.STGraphXI18nBundles = {
     "expr.help.randInt": "Numero intero casuale da una distribuzione di probabilità uniforme. Con un argomento restituisce un intero tra `0` e `max`; con due argomenti tra `min` e `max`. Esempi: randInt(5) ; randInt(2, 7).",
     "expr.help.range": "Una successione numerica con estremo finale escluso. Esempio: `range(4) -> [0,1,2,3]`.",
     "expr.help.readData": "Legge valori da un file XLSX relativo alla cartella del modello. Con quattro argomenti restituisce una cella; con sei argomenti legge un intervallo con estremi inclusi, restituendo uno scalare, un vettore o una matrice. Righe e colonne iniziano da 1 e possono essere espressioni che producono interi positivi. Esempi:\n`readData(\"data/values.xlsx\", \"Dati\", time+1, 3)`\n`readData(\"data/values.xlsx\", \"Dati\", 2, 1, 10, 4)`.",
-    "expr.help.reduce": "Riduzione progressiva di un vettore o di una matrice mediante un operatore o una funzione. Per le matrici axis=0 riduce per colonne, axis=1 per righe. Esempi: reduce(+, [1,2,3]) ; reduce(max, [3,7,2]) ; reduce(+, [[1,2],[3,4]], 0).",
+    "expr.help.reduce": "Riduzione progressiva di un vettore o di una matrice mediante un operatore o una funzione integrata o locale a due argomenti (accumulatore ed elemento). Per le matrici axis=0 riduce per colonne, axis=1 per righe. Esempi: reduce(+, [1,2,3]) ; reduce(max, [3,7,2]) ; reduce(+, [[1,2],[3,4]], 0).",
     "expr.help.remove": "Copia di un vettore senza gli ultimi n elementi, oppure senza i primi n elementi se n è il primo argomento. Per una matrice rimuove righe. n deve essere un intero non negativo; se supera la dimensione restituisce un array vuoto. Esempi: remove([1,2,3,4], 2) -> [1,2] ; remove(2, [1,2,3,4]) -> [3,4] ; remove([[1,2],[3,4],[5,6]], 1) -> [[1,2],[3,4]].",
     "expr.help.removeAt": "Una copia senza l'elemento indicato del vettore oppure senza la riga o la colonna indicate della matrice. Per le matrici axis=0 rimuove una riga, axis=1 una colonna. Esempi: removeAt([1,2,3], 1) -> [1,3] ; removeAt([[1,2],[3,4]], 0) -> [[3,4]] ; removeAt([[1,2],[3,4]], 1, 1) -> [[1],[3]].",
     "expr.help.removeRow": "Una copia della matrice senza la riga i. Per matrici agents elimina l'agente i. Esempi: `removeRow([[1,2],[3,4]], 0) -> [[3,4]]` ; `removeRow(agents, 2)`.",
@@ -2613,7 +2613,7 @@ window.STGraphXI18nBundles = {
     "expr.guided.type.booleanCondition": "Expression that produces true or false, or an array of Boolean values.",
     "expr.guided.type.mapExpression": "Expression applied to every element; it may use $value and local indices $0, $1, ... .",
     "expr.guided.type.propertyName": "String containing the property name.",
-    "expr.guided.type.reduceOperator": "Binary operator such as +, *, min, or max, or a binary expression/function.",
+    "expr.guided.type.reduceOperator": "Binary operator such as + or *, or a built-in or local function with two arguments.",
     "expr.guided.type.nonNegativeIntegerVector": "Non-nested vector of non-negative integers.",
     "expr.guided.type.gridSize": "[row count, column count] vector of non-negative integers.",
     "expr.guided.type.gridCollisionMode": "String \"error\", \"first\", or \"sum\"; defaults to \"error\" when omitted.",
@@ -2689,7 +2689,7 @@ window.STGraphXI18nBundles = {
     "expr.help.randInt": "Uniform random integer, with inclusive upper bound. With one argument it returns an integer between 0 and max; with two arguments between min and max. Examples: randInt(5) ; randInt(2, 7).",
     "expr.help.range": "A numeric sequence with exclusive end value. Example: `range(4) -> [0,1,2,3]`.",
     "expr.help.readData": "Reads values from an XLSX file relative to the model folder. With four arguments it returns a cell; with six arguments it reads an inclusive range, returning a scalar, vector, or matrix. Rows and columns start at 1 and can be expressions that evaluate to positive integers. Examples:\n`readData(\"data/values.xlsx\", \"Data\", time+1, 3)`\n`readData(\"data/values.xlsx\", \"Data\", 2, 1, 10, 4)`.",
-    "expr.help.reduce": "Progressive reduction of a vector or matrix. For matrices axis=0 reduces columns, axis=1 reduces rows. Examples: reduce(+, [1,2,3]) ; reduce(max, [3,7,2]) ; reduce(+, [[1,2],[3,4]], 0).",
+    "expr.help.reduce": "Progressive reduction of a vector or matrix using an operator or a built-in or local function of two arguments (accumulator and element). For matrices axis=0 reduces columns, axis=1 reduces rows. Examples: reduce(+, [1,2,3]) ; reduce(max, [3,7,2]) ; reduce(+, [[1,2],[3,4]], 0).",
     "expr.help.remove": "A copy of a vector without its last n elements, or without its first n elements when n is the first argument. For a matrix it removes rows. n must be a non-negative integer; if it exceeds the size, the result is an empty array. Examples: remove([1,2,3,4], 2) -> [1,2] ; remove(2, [1,2,3,4]) -> [3,4] ; remove([[1,2],[3,4],[5,6]], 1) -> [[1,2],[3,4]].",
     "expr.help.removeAt": "A copy without the selected vector element or without the selected matrix row or column. For matrices axis=0 removes a row, axis=1 a column. Examples: removeAt([1,2,3], 1) -> [1,3] ; removeAt([[1,2],[3,4]], 0) -> [[3,4]] ; removeAt([[1,2],[3,4]], 1, 1) -> [[1],[3]].",
     "expr.help.removeRow": "A copy of the matrix without row i. For agent matrices it removes agent i. Examples: `removeRow([[1,2],[3,4]], 0) -> [[3,4]]` ; `removeRow(agents, 2)`.",
@@ -9256,7 +9256,7 @@ window.STGraphXI18nBundles = {
     }
   }
 
-  function applyReducer(accumulator, value, reducer, scope) {
+  function applyReducer(accumulator, value, reducer, scope, hooks) {
     if (!reducer || typeof reducer !== "object") {
       throw new Error("invalid reducer");
     }
@@ -9264,6 +9264,12 @@ window.STGraphXI18nBundles = {
       return scalarBinaryOperation(reducer.name, accumulator, value);
     }
     if (reducer.refKind === "function") {
+      const localFunctions = hooks?.localFunctions instanceof Map ? hooks.localFunctions : normalizeLocalFunctionDefinitions(hooks?.localFunctions || []);
+      if (localFunctions.has(reducer.name)) {
+        return evaluateAstNode({ type: "call", name: reducer.name, args: [
+          { type: "literal", value: accumulator }, { type: "literal", value },
+        ] }, scope, hooks);
+      }
       const fn = scope?.[reducer.name];
       if (typeof fn !== "function") {
         throw new Error(`${reducer.name} is not callable`);
@@ -9273,20 +9279,20 @@ window.STGraphXI18nBundles = {
     throw new Error("invalid reducer");
   }
 
-  function reduceArrayElements(values, reducer, scope, hasInit = false, initValue = null) {
+  function reduceArrayElements(values, reducer, scope, hasInit = false, initValue = null, hooks = null) {
     if (!Array.isArray(values)) {
       throw new Error("reduce expects a vector or matrix");
     }
     if (hasInit) {
-      return values.reduce((acc, value) => applyReducer(acc, value, reducer, scope), initValue);
+      return values.reduce((acc, value) => applyReducer(acc, value, reducer, scope, hooks), initValue);
     }
     if (values.length === 0) {
       throw new Error("reduce requires a non-empty vector when no initial value is provided");
     }
-    return values.slice(1).reduce((acc, value) => applyReducer(acc, value, reducer, scope), values[0]);
+    return values.slice(1).reduce((acc, value) => applyReducer(acc, value, reducer, scope, hooks), values[0]);
   }
 
-  function reduceMatrixAlongAxis(matrix, axis, reducer, scope, hasInit = false, initValue = null) {
+  function reduceMatrixAlongAxis(matrix, axis, reducer, scope, hasInit = false, initValue = null, hooks = null) {
     if (!isNumericMatrix(matrix) && !Array.isArray(matrix)) {
       throw new Error("reduce expects a vector or matrix");
     }
@@ -9304,10 +9310,10 @@ window.STGraphXI18nBundles = {
     if (axis === 0) {
       return Array.from({ length: colCount }, (_, colIdx) => {
         const values = Array.from({ length: rowCount }, (_, rowIdx) => matrix[rowIdx][colIdx]);
-        return reduceArrayElements(values, reducer, scope, hasInit, initValue);
+        return reduceArrayElements(values, reducer, scope, hasInit, initValue, hooks);
       });
     }
-    return matrix.map((row) => reduceArrayElements(row, reducer, scope, hasInit, initValue));
+    return matrix.map((row) => reduceArrayElements(row, reducer, scope, hasInit, initValue, hooks));
   }
 
   function isAppendMatrix(value) {
@@ -10215,6 +10221,8 @@ window.STGraphXI18nBundles = {
           if (!reducer || reducer.type !== "callable-ref") {
             throw new Error("reduce expects an operator or function as first argument");
           }
+          const localReducer = hooks?.localFunctions instanceof Map ? hooks.localFunctions.get(reducer.name) : null;
+          if (localReducer && localReducer.params.length !== 2) throw new Error(`${reducer.name} expects exactly ${localReducer.params.length} arguments`);
           const target = evaluateAstNode(node.args[1], scope, hooks);
           const isMatrix = Array.isArray(target) && target.length > 0 && target.every((row) => Array.isArray(row));
           if (!Array.isArray(target)) {
@@ -10223,7 +10231,7 @@ window.STGraphXI18nBundles = {
           if (!isMatrix) {
             const hasInit = node.args.length >= 3;
             const initValue = hasInit ? evaluateAstNode(node.args[2], scope, hooks) : null;
-            return reduceArrayElements(target, reducer, scope, hasInit, initValue);
+            return reduceArrayElements(target, reducer, scope, hasInit, initValue, hooks);
           }
           if (node.args.length < 3) {
             throw new Error("reduce on matrices requires an axis argument");
@@ -10234,7 +10242,7 @@ window.STGraphXI18nBundles = {
           }
           const hasInit = node.args.length >= 4;
           const initValue = hasInit ? evaluateAstNode(node.args[3], scope, hooks) : null;
-          return reduceMatrixAlongAxis(target, axis, reducer, scope, hasInit, initValue);
+          return reduceMatrixAlongAxis(target, axis, reducer, scope, hasInit, initValue, hooks);
         }
         if (node.name === "append") {
           if (node.args.length < 2) {

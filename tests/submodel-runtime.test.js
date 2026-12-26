@@ -9,6 +9,9 @@ async function run() {
 
   const submodel = runtime._runtimeModel.nodes.find((node) => node.name === "sottomodello");
   assert.ok(submodel, "the parent test model must contain its submodel node");
+  const source = runtime._runtimeModel.nodes.find((node) => node.name === "n1");
+  assert.ok(source, "the parent test model must contain the input source");
+  source.valueExpression = "5";
   runtime._runtimeModel.nodes.push({
     id: 99,
     name: "gain",
@@ -20,6 +23,7 @@ async function run() {
     computedError: "",
   });
   submodel.inputBindings.input = "n1 + gain";
+  runtime._core.invalidateExecutionPlan(runtime._runtimeModel);
 
   const outputs = await runtime.step();
   assert.equal(outputs.n2, 14, "a binding can use a global parameter from the parent model");
@@ -33,6 +37,7 @@ async function run() {
   await undefinedInputRuntime.load({ src: "tests/x2.json" });
   const undefinedSource = undefinedInputRuntime._runtimeModel.nodes.find((node) => node.name === "n1");
   undefinedSource.valueExpression = "";
+  undefinedInputRuntime._core.invalidateExecutionPlan(undefinedInputRuntime._runtimeModel);
   const undefinedOutputs = await undefinedInputRuntime.step();
   assert.equal(
     undefinedOutputs.n2,

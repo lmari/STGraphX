@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Copyright (c) 2026 Luca Mari
 
-use stgraphx_engine::compile_json;
+use stgraphx_engine::{compile_json, EngineError};
 
 const FIXTURE: &str = include_str!("fixtures/rk4-state.json");
 
@@ -91,4 +91,25 @@ fn rk4_evaluates_a_transition_wrapping_an_integral() {
         (-1.0_f64).exp(),
         1e-6,
     );
+}
+
+#[test]
+fn rk4_applies_outer_expression_to_intermediate_stages() {
+    let source = r#"{"version":1,"execution":{"t0":0,"dt":0.1,"t1":0.1,"integrator":"rk4"},"nodes":[{"id":1,"name":"x","type":"state","initialState":"1","stateTransition":"integral(-this)*0.5"}],"edges":[]}"#;
+    let result = compile_json(source).unwrap().simulate().unwrap();
+    assert_close(
+        result.final_snapshot().unwrap().scalar("x").unwrap(),
+        0.47165130208333333,
+        1e-12,
+    );
+}
+
+#[test]
+fn rk4_rejects_multiple_integrals_instead_of_silently_using_one() {
+    let source = r#"{"version":1,"execution":{"t0":0,"dt":1,"t1":1,"integrator":"rk4"},"nodes":[{"id":1,"name":"x","type":"state","initialState":"1","stateTransition":"integral(1)+integral(2)"}],"edges":[]}"#;
+    assert!(
+        matches!(compile_json(source), Err(EngineError::UnsupportedRk4Transition(name)) if name == "x")
+    );
+    let euler = source.replace("\"rk4\"", "\"euler\"");
+    assert!(compile_json(&euler).unwrap().simulate().is_ok());
 }

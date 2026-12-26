@@ -50,8 +50,8 @@
     if (match) return { code: "missingSubmodel", node: formatNodeReference(match[1]), path: match[2] };
     match = raw.match(/^submodel node '(.+)' binds unknown input '(.+)'$/iu);
     if (match) return { code: "invalidSubmodelInput", node: formatNodeReference(match[1]), input: match[2] };
-    match = raw.match(/^RK4 currently requires state node '(.+)' to use integral\(derivative\) as its complete transition$/iu);
-    if (match) return { code: "unsupportedRk4Transition", node: formatNodeReference(match[1]) };
+    match = raw.match(/^RK4 currently (?:requires state node '(.+)' to use integral\(derivative\) as its complete transition|supports at most one integral in state node '(.+)')$/iu);
+    if (match) return { code: "unsupportedRk4Transition", node: formatNodeReference(match[1] || match[2]) };
     if (raw === "the simulation time step cannot be zero") return { code: "invalidTimeStep" };
     if (raw === "the simulation time step points away from the end time") return { code: "invalidTimeDirection" };
     return { code: "technical", detail: raw };
@@ -96,6 +96,10 @@
       value.forEach((entry, index) => validateNumericValue(entry, `${path}[${index}]`));
       return;
     }
+    if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+      Object.entries(value).forEach(([key, entry]) => validateNumericValue(entry, `${path}.${key}`));
+      return;
+    }
     throw new Error(`Rust engine returned an invalid value at ${path}`);
   }
 
@@ -120,6 +124,49 @@
       Object.entries(snapshot.values).forEach(([name, value]) => {
         validateNumericValue(value, `snapshots[${snapshotIndex}].values.${name}`);
       });
+      function attachValidatedColumns(matrix, names, label) {
+        if (!Array.isArray(names) || names.length === 0
+            || names.some((entry) => typeof entry !== "string" || !entry.trim() || entry !== entry.trim())
+            || new Set(names).size !== names.length || !Array.isArray(matrix)
+            || matrix.some((row) => !Array.isArray(row) || row.length !== names.length)) {
+          throw new Error(`Rust engine returned invalid column names for ${label} at snapshot ${snapshotIndex}`);
+        }
+        const attach = global.GraphFunctions?.helpers?.attachNamedColumns;
+        if (typeof attach !== "function") throw new Error("Named-column matrix support is unavailable");
+        attach(matrix, names);
+      }
+      if (snapshot.columnNames !== undefined) {
+        if (!snapshot.columnNames || typeof snapshot.columnNames !== "object" || Array.isArray(snapshot.columnNames)) {
+          throw new Error(`Rust engine returned invalid column names at snapshot ${snapshotIndex}`);
+        }
+        Object.entries(snapshot.columnNames).forEach(([name, names]) => {
+          const matrix = snapshot.values[name];
+          if (!Object.prototype.hasOwnProperty.call(snapshot.values, name)) {
+            throw new Error(`Rust engine returned invalid column names for ${name} at snapshot ${snapshotIndex}`);
+          }
+          attachValidatedColumns(matrix, names, name);
+        });
+      }
+      if (snapshot.nestedColumnNames !== undefined) {
+        if (!Array.isArray(snapshot.nestedColumnNames)) throw new Error(`Rust engine returned invalid nested column names at snapshot ${snapshotIndex}`);
+        snapshot.nestedColumnNames.forEach(({ node, path, names } = {}) => {
+          if (typeof node !== "string" || !Array.isArray(path) || path.length === 0
+              || path.some((key) => typeof key !== "string" && (!Number.isSafeInteger(key) || key < 0))
+              || !Object.prototype.hasOwnProperty.call(snapshot.values, node)) {
+            throw new Error(`Rust engine returned invalid nested column names at snapshot ${snapshotIndex}`);
+          }
+          let value = snapshot.values[node];
+          for (const key of path) {
+            if (!value || typeof value !== "object"
+                || (Array.isArray(value) ? !Number.isSafeInteger(key) : typeof key !== "string")
+                || !Object.prototype.hasOwnProperty.call(value, key)) {
+              throw new Error(`Rust engine returned invalid nested column names at snapshot ${snapshotIndex}`);
+            }
+            value = value[key];
+          }
+          attachValidatedColumns(value, names, [node, ...path].join("."));
+        });
+      }
     });
     return payload;
   }
@@ -199,10 +246,27 @@
       return normalizeExecutionResult(module.executeModelJson(source));
     }
 
+    async function checkCompatibility(modelDocument) {
+      if (!modelDocument || typeof modelDocument !== "object" || Array.isArray(modelDocument)) {
+        throw new Error("A complete STGraphX model document is required");
+      }
+      const module = await load();
+      if (typeof module.compatibilityJson !== "function") {
+        throw new Error("Rust engine compatibility check is unavailable");
+      }
+      const issues = parseJsonPayload(module.compatibilityJson(JSON.stringify(modelDocument)), "Rust engine");
+      if (!Array.isArray(issues) || issues.some((issue) => !issue || typeof issue.subject !== "string"
+        || typeof issue.field !== "string" || typeof issue.code !== "string" || typeof issue.detail !== "string")) {
+        throw new Error("Rust engine returned invalid compatibility diagnostics");
+      }
+      return issues;
+    }
+
     return {
       moduleUrl,
       load,
       info,
+      checkCompatibility,
       executeModel,
     };
   }

@@ -10,6 +10,7 @@ use std::fmt;
 pub struct Tensor {
     shape: Vec<usize>,
     elements: Vec<f64>,
+    column_names: Option<Vec<String>>,
 }
 
 impl Tensor {
@@ -28,7 +29,47 @@ impl Tensor {
                 elements.len()
             ));
         }
-        Ok(Self { shape, elements })
+        Ok(Self {
+            shape,
+            elements,
+            column_names: None,
+        })
+    }
+
+    /// Associates a validated column schema with a two-dimensional tensor.
+    pub fn with_column_names(mut self, names: Vec<String>) -> Result<Self, String> {
+        if self.rank() != 2 || names.len() != self.shape[1] || names.is_empty() {
+            return Err("array column names must match the matrix column count".to_string());
+        }
+        let names = names
+            .into_iter()
+            .map(|name| name.trim().to_string())
+            .collect::<Vec<_>>();
+        if names.iter().any(String::is_empty) {
+            return Err("array column names must be non-empty strings".to_string());
+        }
+        let mut unique = std::collections::HashSet::new();
+        if names.iter().any(|name| !unique.insert(name)) {
+            return Err("array column names must be unique".to_string());
+        }
+        self.column_names = Some(names);
+        Ok(self)
+    }
+
+    pub fn column_names(&self) -> Option<&[String]> {
+        self.column_names.as_deref()
+    }
+
+    pub(crate) fn rebuild_with_column_names(
+        &self,
+        shape: Vec<usize>,
+        elements: Vec<f64>,
+    ) -> Result<Value, String> {
+        let result = Self::new(shape, elements)?;
+        Ok(Value::Tensor(match &self.column_names {
+            Some(names) => result.with_column_names(names.clone())?,
+            None => result,
+        }))
     }
 
     pub fn shape(&self) -> &[usize] {
@@ -47,6 +88,7 @@ impl Tensor {
         Self {
             shape: self.shape.clone(),
             elements: self.elements.iter().copied().map(operation).collect(),
+            column_names: self.column_names.clone(),
         }
     }
 
@@ -63,6 +105,10 @@ impl Tensor {
                 .zip(other.elements.iter().copied())
                 .map(|(left, right)| operation(left, right))
                 .collect(),
+            column_names: self
+                .column_names
+                .clone()
+                .or_else(|| other.column_names.clone()),
         })
     }
 
@@ -89,12 +135,14 @@ impl Tensor {
     }
 }
 
-/// Numeric value produced by the execution engine.
+/// Value produced by the execution engine, including numeric tensors and records.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Null,
     Scalar(f64),
     Tensor(Tensor),
+    Record(std::collections::BTreeMap<String, Value>),
+    List(Vec<Value>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -134,6 +182,8 @@ impl Value {
             Self::Null => None,
             Self::Scalar(value) => Some(*value),
             Self::Tensor(_) => None,
+            Self::Record(_) => None,
+            Self::List(_) => None,
         }
     }
 
@@ -142,6 +192,8 @@ impl Value {
             Self::Null => None,
             Self::Scalar(_) => None,
             Self::Tensor(tensor) => Some(tensor),
+            Self::Record(_) => None,
+            Self::List(_) => None,
         }
     }
 
@@ -150,6 +202,8 @@ impl Value {
             Self::Null => true,
             Self::Scalar(value) => value.is_finite(),
             Self::Tensor(tensor) => tensor.elements.iter().all(|value| value.is_finite()),
+            Self::Record(entries) => entries.values().all(Self::is_finite),
+            Self::List(entries) => entries.iter().all(Self::is_finite),
         }
     }
 
@@ -158,6 +212,8 @@ impl Value {
             Self::Null => Err("null cannot be used as a condition".to_string()),
             Self::Scalar(value) => Ok(*value != 0.0),
             Self::Tensor(_) => Err("a tensor cannot be used as one scalar condition".to_string()),
+            Self::Record(_) => Err("a record cannot be used as one scalar condition".to_string()),
+            Self::List(_) => Err("an array cannot be used as one scalar condition".to_string()),
         }
     }
 
@@ -165,9 +221,17 @@ impl Value {
         if elements.is_empty() {
             return Self::tensor(vec![0], Vec::new());
         }
+        if elements
+            .iter()
+            .any(|value| matches!(value, Self::Record(_) | Self::List(_)))
+        {
+            return Ok(Self::List(elements));
+        }
 
         match &elements[0] {
-            Self::Null => Err("array elements must be numeric".to_string()),
+            Self::Null | Self::Record(_) | Self::List(_) => {
+                Err("array elements must be numeric".to_string())
+            }
             Self::Scalar(_) => {
                 let mut data = Vec::with_capacity(elements.len());
                 for element in elements {
@@ -211,6 +275,8 @@ impl Value {
             Self::Null => Self::Null,
             Self::Scalar(value) => Self::Scalar(operation(*value)),
             Self::Tensor(tensor) => Self::Tensor(tensor.map(operation)),
+            Self::Record(_) => self.clone(),
+            Self::List(_) => self.clone(),
         }
     }
 
@@ -224,6 +290,9 @@ impl Value {
         operation: impl Fn(f64, f64) -> f64 + Copy,
     ) -> Result<Self, String> {
         match (self, other) {
+            (Self::Record(_) | Self::List(_), _) | (_, Self::Record(_) | Self::List(_)) => {
+                Err("record cannot be used in a numeric operation".to_string())
+            }
             (Self::Null, _) | (_, Self::Null) => {
                 Err("null cannot be used in a numeric operation".to_string())
             }
@@ -316,7 +385,9 @@ impl Value {
 
         let branch_elements = |value: &Self| -> Result<Vec<f64>, String> {
             match value {
-                Self::Null => Err("null cannot be selected element-wise".to_string()),
+                Self::Null | Self::Record(_) | Self::List(_) => {
+                    Err("null or record cannot be selected element-wise".to_string())
+                }
                 Self::Scalar(scalar) => Ok(vec![*scalar; condition.elements.len()]),
                 Self::Tensor(tensor) if tensor.shape == condition.shape => {
                     Ok(tensor.elements.clone())
@@ -343,10 +414,71 @@ impl Value {
     }
 
     pub(crate) fn access(&self, accessors: &[TensorAccessor]) -> Result<Self, String> {
-        let Self::Tensor(tensor) = self else {
-            return Err("indexing requires an array or matrix".to_string());
-        };
-        tensor.access(accessors)
+        match self {
+            Self::Tensor(tensor) => tensor.access(accessors),
+            Self::List(values) => {
+                let is_matrix = !values.is_empty()
+                    && values
+                        .iter()
+                        .all(|value| matches!(value, Self::List(_) | Self::Tensor(_)));
+                if is_matrix {
+                    if let [TensorAccessor::Index(Self::Tensor(indices))] = accessors {
+                        let cell = |row: f64, column: f64| -> Result<Self, String> {
+                            let row = normalize_index(row, values.len(), 0, 2)?;
+                            values[row].access(&[TensorAccessor::Index(Self::scalar(column))])
+                        };
+                        if indices.shape() == [2] {
+                            return cell(indices.elements()[0], indices.elements()[1]);
+                        }
+                        if indices.rank() == 2 && indices.shape()[1] == 2 {
+                            return Ok(Self::List(
+                                indices
+                                    .elements()
+                                    .chunks_exact(2)
+                                    .map(|pair| cell(pair[0], pair[1]))
+                                    .collect::<Result<Vec<_>, _>>()?,
+                            ));
+                        }
+                    }
+                }
+                let Some((first, rest)) = accessors.split_first() else {
+                    return Ok(self.clone());
+                };
+                match first {
+                    TensorAccessor::Index(Self::Scalar(index)) => {
+                        values[normalize_index(*index, values.len(), 0, 1)?].access_or_value(rest)
+                    }
+                    TensorAccessor::Index(Self::Tensor(indices)) if indices.rank() == 1 => {
+                        let selected = indices
+                            .elements()
+                            .iter()
+                            .map(|index| {
+                                values[normalize_index(*index, values.len(), 0, 1)?]
+                                    .access_or_value(rest)
+                            })
+                            .collect::<Result<Vec<_>, String>>()?;
+                        Ok(Self::List(selected))
+                    }
+                    TensorAccessor::Slice { start, end, step } => {
+                        let selected = slice_indices(values.len(), *start, *end, *step)?
+                            .into_iter()
+                            .map(|index| values[index].access_or_value(rest))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        Ok(Self::List(selected))
+                    }
+                    _ => Err("array index must be an integer or a vector of integers".to_string()),
+                }
+            }
+            _ => Err("indexing requires an array or matrix".to_string()),
+        }
+    }
+
+    fn access_or_value(&self, rest: &[TensorAccessor]) -> Result<Self, String> {
+        if rest.is_empty() {
+            Ok(self.clone())
+        } else {
+            self.access(rest)
+        }
     }
 }
 
@@ -384,7 +516,7 @@ impl Tensor {
             let selection =
                 match accessors.get(axis) {
                     Some(TensorAccessor::Index(value)) => match value {
-                        Value::Null => {
+                        Value::Null | Value::Record(_) | Value::List(_) => {
                             return Err("array index must be an integer or a vector of integers"
                                 .to_string())
                         }
@@ -567,6 +699,8 @@ impl fmt::Display for Value {
             Self::Null => formatter.write_str("null"),
             Self::Scalar(value) => write!(formatter, "{value}"),
             Self::Tensor(tensor) => fmt::Display::fmt(tensor, formatter),
+            Self::Record(entries) => write!(formatter, "{:?}", entries),
+            Self::List(entries) => write!(formatter, "{:?}", entries),
         }
     }
 }
@@ -574,6 +708,40 @@ impl fmt::Display for Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_columns_are_validated_and_preserved_by_numeric_operations() {
+        let names = || vec![" a ".to_string(), "b".to_string()];
+        let tensor = Tensor::new(vec![2, 2], vec![1.0, 2.0, 3.0, 4.0])
+            .unwrap()
+            .with_column_names(names())
+            .unwrap();
+        assert_eq!(tensor.column_names().unwrap(), &["a", "b"]);
+        let value = Value::Tensor(tensor.clone());
+        let result = value.binary(&Value::scalar(2.0), |a, b| a * b).unwrap();
+        assert_eq!(
+            result.as_tensor().unwrap().column_names().unwrap(),
+            &["a", "b"]
+        );
+        let plain = Value::tensor(vec![2, 2], vec![0.0; 4]).unwrap();
+        let result = plain.binary(&value, |a, b| a + b).unwrap();
+        assert_eq!(
+            result.as_tensor().unwrap().column_names().unwrap(),
+            &["a", "b"]
+        );
+        assert!(Tensor::new(vec![2], vec![1.0, 2.0])
+            .unwrap()
+            .with_column_names(names())
+            .is_err());
+        assert!(Tensor::new(vec![1, 2], vec![1.0, 2.0])
+            .unwrap()
+            .with_column_names(vec!["a".into(), " a ".into()])
+            .is_err());
+        assert!(Tensor::new(vec![1, 2], vec![1.0, 2.0])
+            .unwrap()
+            .with_column_names(vec!["a".into(), " ".into()])
+            .is_err());
+    }
 
     #[test]
     fn nested_array_elements_form_a_rectangular_tensor() {
